@@ -1,2 +1,20 @@
-var __importDefault=function(a){return a&&a.__esModule?a:{default:a}},SearchAndPaginParams_1=(Object.defineProperty(exports,"__esModule",{value:!0}),exports.SearchAndPaginParamsMemo=void 0,require("../../Extension/SearchAndPaginParams")),ProTableFactory_1=__importDefault(require("../../ProTableFactory")),SearchEditableRowDragSortTable_1=__importDefault(require("./SearchEditableRowDragSortTable"));exports.SearchAndPaginParamsMemo=SearchAndPaginParams_1.MemoManager.create(),exports.default=(0,ProTableFactory_1.default)(SearchEditableRowDragSortTable_1.default,exports.SearchAndPaginParamsMemo);
-//# sourceMappingURL=ProSearchEditableRowDragSortTable.js.map
+"use strict";
+
+var __importDefault = void 0 && (void 0).__importDefault || function (mod) {
+  return mod && mod.__esModule ? mod : {
+    "default": mod
+  };
+};
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.SearchAndPaginParamsMemo = void 0;
+var SearchAndPaginParams_1 = require("../../Extension/SearchAndPaginParams");
+var ProTableFactory_1 = __importDefault(require("../../ProTableFactory"));
+var SearchEditableRowDragSortTable_1 = __importDefault(require("./SearchEditableRowDragSortTable"));
+exports.SearchAndPaginParamsMemo = SearchAndPaginParams_1.MemoManager.create();
+/**
+ * ProSearchEditableRowDragSortTable
+ * @classdesc 可以进行编辑单元格且进行行拖拽排序的高级表格
+ */
+exports.default = (0, ProTableFactory_1.default)(SearchEditableRowDragSortTable_1.default, exports.SearchAndPaginParamsMemo);

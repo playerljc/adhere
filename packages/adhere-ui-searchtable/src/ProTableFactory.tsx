@@ -527,13 +527,19 @@ export default (SuperClass, searchAndPaginationParamsMemo) =>
 
     /**
      * getPathName
-     * @description 不同路由模式下获取pathname的方法
+     * @description 优先使用路由监听所在的 history 获取缓存路径，缺少路由路径时从地址栏解析。
      */
     getPathName() {
+      const pathname = this.props?.history?.location?.pathname;
+
+      if (pathname != null) {
+        return pathname;
+      }
+
       const publicPath = this?.props?.publicPath ?? '/';
       const router = this?.props?.router ?? 'browser';
 
-      return Util.getPathName(publicPath, router); /*window.location.pathname;*/
+      return Util.getPathName(publicPath, router);
     }
 
     /**

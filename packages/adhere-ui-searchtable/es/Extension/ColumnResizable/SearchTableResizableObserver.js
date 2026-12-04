@@ -1,2 +1,27 @@
-Object.defineProperty(exports,"__esModule",{value:!0}),exports.default=function(l){var r=new MutationObserver(function(e){var t,e=e.filter(function(e){return"childList"===e.type&&"colgroup"===e.target.tagName.toLowerCase()});e.length&&(t=l.getTableColumns(),e.length-1===t.length)&&(null!=(e=null==r?void 0:r.disconnect)&&e.call(r),null!=(t=null==l?void 0:l.forceUpdate))&&t.call(l)});return r.observe(l.tableWrapRef.current,{attributes:!1,childList:!0,subtree:!0}),r};
-//# sourceMappingURL=SearchTableResizableObserver.js.map
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.default = function (context) {
+  var observer = new MutationObserver(function (mutationsList) {
+    var _a, _b;
+    var list = mutationsList.filter(function (t) {
+      return t.type === 'childList' && t.target.tagName.toLowerCase() === 'colgroup';
+    });
+    if (list.length) {
+      var columns = context.getTableColumns();
+      if (list.length - 1 === columns.length) {
+        // 停止监控
+        (_a = observer === null || observer === void 0 ? void 0 : observer.disconnect) === null || _a === void 0 ? void 0 : _a.call(observer);
+        (_b = context === null || context === void 0 ? void 0 : context.forceUpdate) === null || _b === void 0 ? void 0 : _b.call(context);
+      }
+    }
+  });
+  observer.observe(context.tableWrapRef.current, {
+    attributes: false,
+    childList: true,
+    subtree: true
+  });
+  return observer;
+};

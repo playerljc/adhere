@@ -1,2 +1,275 @@
-var __assign=function(){return(__assign=Object.assign||function(e){for(var t,a=1,r=arguments.length;a<r;a++)for(var n in t=arguments[a])Object.prototype.hasOwnProperty.call(t,n)&&(e[n]=t[n]);return e}).apply(this,arguments)},__createBinding=Object.create?function(e,t,a,r){void 0===r&&(r=a);var n=Object.getOwnPropertyDescriptor(t,a);n&&("get"in n?t.__esModule:!n.writable&&!n.configurable)||(n={enumerable:!0,get:function(){return t[a]}}),Object.defineProperty(e,r,n)}:function(e,t,a,r){e[r=void 0===r?a:r]=t[a]},__setModuleDefault=Object.create?function(e,t){Object.defineProperty(e,"default",{enumerable:!0,value:t})}:function(e,t){e.default=t},__importStar=(()=>{var n=function(e){return(n=Object.getOwnPropertyNames||function(e){var t,a=[];for(t in e)Object.prototype.hasOwnProperty.call(e,t)&&(a[a.length]=t);return a})(e)};return function(e){if(e&&e.__esModule)return e;var t={};if(null!=e)for(var a=n(e),r=0;r<a.length;r++)"default"!==a[r]&&__createBinding(t,e,a[r]);return __setModuleDefault(t,e),t}})(),__rest=function(e,t){var a={};for(n in e)Object.prototype.hasOwnProperty.call(e,n)&&t.indexOf(n)<0&&(a[n]=e[n]);if(null!=e&&"function"==typeof Object.getOwnPropertySymbols)for(var r=0,n=Object.getOwnPropertySymbols(e);r<n.length;r++)t.indexOf(n[r])<0&&Object.prototype.propertyIsEnumerable.call(e,n[r])&&(a[n[r]]=e[n[r]]);return a},__importDefault=function(e){return e&&e.__esModule?e:{default:e}},antd_1=(Object.defineProperty(exports,"__esModule",{value:!0}),require("antd")),classnames_1=__importDefault(require("classnames")),react_1=__importStar(require("react")),react_dom_1=require("react-dom"),icons_1=require("@ant-design/icons"),adhere_ui_conditionalrender_1=__importDefault(require("@baifendian/adhere-ui-conditionalrender")),adhere_ui_configprovider_1=__importDefault(require("@baifendian/adhere-ui-configprovider")),adhere_ui_flexlayout_1=__importDefault(require("@baifendian/adhere-ui-flexlayout")),adhere_ui_slidelayout_1=__importDefault(require("@baifendian/adhere-ui-slidelayout")),adhere_ui_space_1=__importDefault(require("@baifendian/adhere-ui-space")),adhere_ui_tablegridlayout_1=__importDefault(require("@baifendian/adhere-ui-tablegridlayout")),adhere_util_intl_1=__importDefault(require("@baifendian/adhere-util-intl")),SearchTable_1=require("../../SearchTable"),VerticalFlexLayout=adhere_ui_flexlayout_1.default.VerticalFlexLayout,ScrollLayout=adhere_ui_flexlayout_1.default.ScrollLayout,renderGridSearchFormGroup=adhere_ui_tablegridlayout_1.default.renderGridSearchFormGroup,Overlay=adhere_ui_slidelayout_1.default.Overlay,_selectorPrefix="".concat(SearchTable_1.selectorPrefix,"-advanced-search-panel"),AdvancedSearchPanel=(0,react_1.memo)(function(e){var t=e.advancedSearchConfig,a=t.advancedSearch,r=a.getPopupContainer,n=__rest(a,["getPopupContainer"]),a=t.showStrategy,l=void 0===a?"all":a,c=t.renderTitleLabel,o=t.renderCollapse,a=t.renderSearch,t=t.renderReset,i=e.tableGridLayoutConfig,u=void 0===i?{layout:"horizontal",bordered:!1}:i,i=e.groupData,d=void 0===i?[]:i,i=e.remainingGroupData,_=void 0===i?[]:i,f=e.onSearch,s=e.onReset,i=(0,react_1.useState)(n.collapse),m=i[0],h=i[1],i=(0,react_1.useRef)({});return(0,react_1.useEffect)(function(){h(n.collapse)},[n.collapse]),(0,react_dom_1.createPortal)(react_1.default.createElement(Overlay,__assign({ref:i},n,{className:(0,classnames_1.default)("".concat(_selectorPrefix),null!=(i=n.className)?i:""),collapse:m}),react_1.default.createElement(VerticalFlexLayout,{className:"".concat(_selectorPrefix,"-inner"),renderTop:react_1.default.createElement("header",{className:"".concat(_selectorPrefix,"-header")},react_1.default.createElement("div",{className:"".concat(_selectorPrefix,"-title")},react_1.default.createElement(adhere_ui_conditionalrender_1.default,{conditional:!c,noMatch:function(){return null==c?void 0:c()}},function(){return react_1.default.createElement(adhere_ui_space_1.default.Group,{direction:"horizontal",size:5},react_1.default.createElement(icons_1.FilterOutlined,{className:"".concat(_selectorPrefix,"-title-icon")}),react_1.default.createElement("strong",{className:"".concat(_selectorPrefix,"-title-text")},adhere_util_intl_1.default.get("advanced_search")))})),react_1.default.createElement("div",{className:"".concat(_selectorPrefix,"-collapse"),onClick:function(){return h(!m)}},react_1.default.createElement(adhere_ui_conditionalrender_1.default,{conditional:!o,noMatch:function(){return null==o?void 0:o(m)}},function(){return react_1.default.createElement(adhere_ui_conditionalrender_1.default,{conditional:m,noMatch:function(){return react_1.default.createElement(adhere_ui_space_1.default.Group,{direction:"horizontal",size:5},react_1.default.createElement(icons_1.RightCircleOutlined,{className:"".concat(_selectorPrefix,"-collapse-icon")}),react_1.default.createElement("strong",{className:"".concat(_selectorPrefix,"-collapse-text")},adhere_util_intl_1.default.get("expand")))}},function(){return react_1.default.createElement(adhere_ui_space_1.default.Group,{direction:"horizontal",size:5},react_1.default.createElement(icons_1.LeftCircleOutlined,{className:"".concat(_selectorPrefix,"-collapse-icon")}),react_1.default.createElement("strong",{className:"".concat(_selectorPrefix,"-collapse-text")},adhere_util_intl_1.default.get("collapse")))})}))),renderMain:react_1.default.createElement("div",{className:"".concat(_selectorPrefix,"-main")},react_1.default.createElement("div",{className:"".concat(_selectorPrefix,"-scroll")},react_1.default.createElement(ScrollLayout,{scrollY:!0,className:"".concat(_selectorPrefix,"-scroll-inner")},null!=(i=null==(i=null==e?void 0:e.children)?void 0:i.call(e,__assign({},e)))?i:react_1.default.createElement(adhere_ui_configprovider_1.default.Context.Consumer,null,function(e){e=e.media;return renderGridSearchFormGroup("all"===l?d:_,u,e)}))),react_1.default.createElement("footer",{className:"".concat(_selectorPrefix,"-footer")},react_1.default.createElement("div",{className:"".concat(_selectorPrefix,"-item")},null!=(e=null==a?void 0:a(function(){return f().then(function(){return h(!1)})}))?e:react_1.default.createElement(antd_1.Button,{type:"primary",icon:react_1.default.createElement(icons_1.SearchOutlined,null),onClick:function(){return f().then(function(){return h(!1)})}},adhere_util_intl_1.default.get("confirm"))),react_1.default.createElement("div",{className:"".concat(_selectorPrefix,"-item")},null!=(i=null==t?void 0:t(function(){return s().then(function(){return h(!1)})}))?i:react_1.default.createElement(antd_1.Button,{icon:react_1.default.createElement(icons_1.ReloadOutlined,null),onClick:function(){return s().then(function(){return h(!1)})}},adhere_util_intl_1.default.get("reset")))))})),r())});AdvancedSearchPanel.defaultProps={groupData:[],tableGridLayoutConfig:{layout:"horizontal",bordered:!1},remainingGroupData:[],advancedSearchConfig:{rowCount:"auto",showStrategy:"all",advancedSearch:{className:"",style:{},width:"30%",mask:!0,zIndex:19999,time:300,direction:"right",collapse:!1,onBeforeShow:function(){},onBeforeClose:function(){},onAfterShow:function(){},onAfterClose:function(){},getPopupContainer:function(){return document.body}}}},AdvancedSearchPanel.displayName="AdvancedSearchPanel",exports.default=AdvancedSearchPanel;
-//# sourceMappingURL=index.js.map
+"use strict";
+
+var __assign = void 0 && (void 0).__assign || function () {
+  __assign = Object.assign || function (t) {
+    for (var s, i = 1, n = arguments.length; i < n; i++) {
+      s = arguments[i];
+      for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p)) t[p] = s[p];
+    }
+    return t;
+  };
+  return __assign.apply(this, arguments);
+};
+var __createBinding = void 0 && (void 0).__createBinding || (Object.create ? function (o, m, k, k2) {
+  if (k2 === undefined) k2 = k;
+  var desc = Object.getOwnPropertyDescriptor(m, k);
+  if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+    desc = {
+      enumerable: true,
+      get: function () {
+        return m[k];
+      }
+    };
+  }
+  Object.defineProperty(o, k2, desc);
+} : function (o, m, k, k2) {
+  if (k2 === undefined) k2 = k;
+  o[k2] = m[k];
+});
+var __setModuleDefault = void 0 && (void 0).__setModuleDefault || (Object.create ? function (o, v) {
+  Object.defineProperty(o, "default", {
+    enumerable: true,
+    value: v
+  });
+} : function (o, v) {
+  o["default"] = v;
+});
+var __importStar = void 0 && (void 0).__importStar || function () {
+  var ownKeys = function (o) {
+    ownKeys = Object.getOwnPropertyNames || function (o) {
+      var ar = [];
+      for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+      return ar;
+    };
+    return ownKeys(o);
+  };
+  return function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+    __setModuleDefault(result, mod);
+    return result;
+  };
+}();
+var __rest = void 0 && (void 0).__rest || function (s, e) {
+  var t = {};
+  for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0) t[p] = s[p];
+  if (s != null && typeof Object.getOwnPropertySymbols === "function") for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
+    if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i])) t[p[i]] = s[p[i]];
+  }
+  return t;
+};
+var __importDefault = void 0 && (void 0).__importDefault || function (mod) {
+  return mod && mod.__esModule ? mod : {
+    "default": mod
+  };
+};
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+var antd_1 = require("antd");
+var classnames_1 = __importDefault(require("classnames"));
+var react_1 = __importStar(require("react"));
+var react_dom_1 = require("react-dom");
+var icons_1 = require("@ant-design/icons");
+var adhere_ui_conditionalrender_1 = __importDefault(require("@baifendian/adhere-ui-conditionalrender"));
+var adhere_ui_configprovider_1 = __importDefault(require("@baifendian/adhere-ui-configprovider"));
+var adhere_ui_flexlayout_1 = __importDefault(require("@baifendian/adhere-ui-flexlayout"));
+var adhere_ui_slidelayout_1 = __importDefault(require("@baifendian/adhere-ui-slidelayout"));
+var adhere_ui_space_1 = __importDefault(require("@baifendian/adhere-ui-space"));
+var adhere_ui_tablegridlayout_1 = __importDefault(require("@baifendian/adhere-ui-tablegridlayout"));
+var adhere_util_intl_1 = __importDefault(require("@baifendian/adhere-util-intl"));
+var SearchTable_1 = require("../../SearchTable");
+var VerticalFlexLayout = adhere_ui_flexlayout_1.default.VerticalFlexLayout,
+  ScrollLayout = adhere_ui_flexlayout_1.default.ScrollLayout;
+var renderGridSearchFormGroup = adhere_ui_tablegridlayout_1.default.renderGridSearchFormGroup;
+var Overlay = adhere_ui_slidelayout_1.default.Overlay;
+var _selectorPrefix = "".concat(SearchTable_1.selectorPrefix, "-advanced-search-panel");
+/**
+ * AdvancedSearchPanel
+ * @param props
+ * @return {React.ReactPortal}
+ * @constructor
+ */
+var AdvancedSearchPanel = (0, react_1.memo)(function (props) {
+  var _a, _b, _c, _d, _e;
+  var _f = props.advancedSearchConfig,
+    _g = _f.advancedSearch,
+    getPopupContainer = _g.getPopupContainer,
+    overlayProps = __rest(_g, ["getPopupContainer"]),
+    _h = _f.showStrategy,
+    showStrategy = _h === void 0 ? 'all' : _h,
+    renderTitleLabel = _f.renderTitleLabel,
+    renderCollapse = _f.renderCollapse,
+    renderSearch = _f.renderSearch,
+    renderReset = _f.renderReset,
+    _j = props.tableGridLayoutConfig,
+    tableGridLayoutConfig = _j === void 0 ? {
+      layout: 'horizontal',
+      bordered: false
+    } : _j,
+    _k = props.groupData,
+    groupData = _k === void 0 ? [] : _k,
+    _l = props.remainingGroupData,
+    remainingGroupData = _l === void 0 ? [] : _l,
+    onSearch = props.onSearch,
+    onReset = props.onReset;
+  var _m = (0, react_1.useState)(overlayProps.collapse),
+    collapse = _m[0],
+    setCollapse = _m[1];
+  var overlayRef = (0, react_1.useRef)({});
+  (0, react_1.useEffect)(function () {
+    setCollapse(overlayProps.collapse);
+  }, [overlayProps.collapse]);
+  return (0, react_dom_1.createPortal)(react_1.default.createElement(Overlay, __assign({
+    ref: overlayRef
+  }, overlayProps, {
+    className: (0, classnames_1.default)("".concat(_selectorPrefix), (_a = overlayProps.className) !== null && _a !== void 0 ? _a : ''),
+    collapse: collapse
+  }), react_1.default.createElement(VerticalFlexLayout, {
+    className: "".concat(_selectorPrefix, "-inner"),
+    renderTop: react_1.default.createElement("header", {
+      className: "".concat(_selectorPrefix, "-header")
+    }, react_1.default.createElement("div", {
+      className: "".concat(_selectorPrefix, "-title")
+    }, react_1.default.createElement(adhere_ui_conditionalrender_1.default, {
+      conditional: !renderTitleLabel,
+      noMatch: function () {
+        return renderTitleLabel === null || renderTitleLabel === void 0 ? void 0 : renderTitleLabel();
+      }
+    }, function () {
+      return react_1.default.createElement(adhere_ui_space_1.default.Group, {
+        direction: "horizontal",
+        size: 5
+      }, react_1.default.createElement(icons_1.FilterOutlined, {
+        className: "".concat(_selectorPrefix, "-title-icon")
+      }), react_1.default.createElement("strong", {
+        className: "".concat(_selectorPrefix, "-title-text")
+      }, adhere_util_intl_1.default.get('advanced_search')));
+    })), react_1.default.createElement("div", {
+      className: "".concat(_selectorPrefix, "-collapse"),
+      onClick: function () {
+        return setCollapse(!collapse);
+      }
+    }, react_1.default.createElement(adhere_ui_conditionalrender_1.default, {
+      conditional: !renderCollapse,
+      noMatch: function () {
+        return renderCollapse === null || renderCollapse === void 0 ? void 0 : renderCollapse(collapse);
+      }
+    }, function () {
+      return react_1.default.createElement(adhere_ui_conditionalrender_1.default, {
+        conditional: collapse,
+        noMatch: function () {
+          return react_1.default.createElement(adhere_ui_space_1.default.Group, {
+            direction: "horizontal",
+            size: 5
+          }, react_1.default.createElement(icons_1.RightCircleOutlined, {
+            className: "".concat(_selectorPrefix, "-collapse-icon")
+          }), react_1.default.createElement("strong", {
+            className: "".concat(_selectorPrefix, "-collapse-text")
+          }, adhere_util_intl_1.default.get('expand')));
+        }
+      }, function () {
+        return react_1.default.createElement(adhere_ui_space_1.default.Group, {
+          direction: "horizontal",
+          size: 5
+        }, react_1.default.createElement(icons_1.LeftCircleOutlined, {
+          className: "".concat(_selectorPrefix, "-collapse-icon")
+        }), react_1.default.createElement("strong", {
+          className: "".concat(_selectorPrefix, "-collapse-text")
+        }, adhere_util_intl_1.default.get('collapse')));
+      });
+    }))),
+    renderMain: react_1.default.createElement("div", {
+      className: "".concat(_selectorPrefix, "-main")
+    }, react_1.default.createElement("div", {
+      className: "".concat(_selectorPrefix, "-scroll")
+    }, react_1.default.createElement(ScrollLayout, {
+      scrollY: true,
+      className: "".concat(_selectorPrefix, "-scroll-inner")
+    },
+    // @ts-ignore
+    (_c = (_b = props === null || props === void 0 ? void 0 : props.children) === null || _b === void 0 ? void 0 : _b.call(props, __assign({}, props))) !== null && _c !== void 0 ? _c : react_1.default.createElement(adhere_ui_configprovider_1.default.Context.Consumer, null, function (_a) {
+      var media = _a.media;
+      return renderGridSearchFormGroup(
+      // @ts-ignore
+      showStrategy === 'all' ? groupData : remainingGroupData, tableGridLayoutConfig, media);
+    }))), react_1.default.createElement("footer", {
+      className: "".concat(_selectorPrefix, "-footer")
+    }, react_1.default.createElement("div", {
+      className: "".concat(_selectorPrefix, "-item")
+    }, (_d = renderSearch === null || renderSearch === void 0 ? void 0 : renderSearch(function () {
+      return onSearch().then(function () {
+        return setCollapse(false);
+      });
+    })) !== null && _d !== void 0 ? _d : react_1.default.createElement(antd_1.Button, {
+      type: "primary",
+      icon: react_1.default.createElement(icons_1.SearchOutlined, null),
+      onClick: function () {
+        return onSearch().then(function () {
+          return setCollapse(false);
+        });
+      }
+    }, adhere_util_intl_1.default.get('confirm'))), react_1.default.createElement("div", {
+      className: "".concat(_selectorPrefix, "-item")
+    }, (_e = renderReset === null || renderReset === void 0 ? void 0 : renderReset(function () {
+      return onReset().then(function () {
+        return setCollapse(false);
+      });
+    })) !== null && _e !== void 0 ? _e : react_1.default.createElement(antd_1.Button, {
+      icon: react_1.default.createElement(icons_1.ReloadOutlined, null),
+      onClick: function () {
+        return onReset().then(function () {
+          return setCollapse(false);
+        });
+      }
+    }, adhere_util_intl_1.default.get('reset')))))
+  })), getPopupContainer());
+});
+// @ts-ignore
+AdvancedSearchPanel.defaultProps = {
+  groupData: [],
+  tableGridLayoutConfig: {
+    layout: 'horizontal',
+    bordered: false
+  },
+  remainingGroupData: [],
+  advancedSearchConfig: {
+    // 显示少行 'auto' | number
+    // auto - 为自动
+    // number - 指定行数 超出行会在高级筛选中显示
+    rowCount: 'auto',
+    // 剩余的条件的显示方式 'all' | 'remaining'
+    // all - 全部显示
+    // remaining - 显示剩余
+    showStrategy: 'all',
+    // 高级搜索
+    advancedSearch: {
+      // 外围样式
+      className: '',
+      // 外围style
+      style: {},
+      // 宽度
+      width: '30%',
+      // 是否有遮罩
+      mask: true,
+      // 层级
+      zIndex: 19999,
+      // 过度时间
+      time: 300,
+      // 方向
+      direction: 'right',
+      // 默认不展开
+      collapse: false,
+      onBeforeShow: function () {},
+      onBeforeClose: function () {},
+      onAfterShow: function () {},
+      onAfterClose: function () {},
+      getPopupContainer: function () {
+        return document.body;
+      }
+    }
+  }
+};
+AdvancedSearchPanel.displayName = 'AdvancedSearchPanel';
+exports.default = AdvancedSearchPanel;
