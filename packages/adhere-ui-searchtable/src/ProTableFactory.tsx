@@ -529,7 +529,7 @@ export default (SuperClass, searchAndPaginationParamsMemo) =>
      * getPathName
      * @description 优先使用路由监听所在的 history 获取缓存路径，缺少路由路径时从地址栏解析。
      */
-    getPathName() {
+    getPathName(): string {
       const pathname = this.props?.history?.location?.pathname;
 
       if (pathname != null) {

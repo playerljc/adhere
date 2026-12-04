@@ -20,7 +20,7 @@ declare const _default: {
         hasAdvancedSearch(): boolean;
         hasNumberColumnFixed(): boolean;
         hasOptionColumnFixed(): boolean;
-        getPathName(): any;
+        getPathName(): string;
         getSearch(): string;
         getParams(): {};
         getDateState(state: any): {};
