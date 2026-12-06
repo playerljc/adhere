@@ -18671,7 +18671,7 @@ react-highlight-words@^0.21.0:
     highlight-words-core "^1.2.0"
     memoize-one "^4.0.0"
 
-react-intl-universal@^2.13.4:
+react-intl-universal@^2.13.4, react-intl-universal@^2.14.0:
   version "2.14.0"
   resolved "https://registry.yarnpkg.com/react-intl-universal/-/react-intl-universal-2.14.0.tgz#117fe310ddd0697f4de98b7204149c8e8a968666"
   integrity sha512-cy+muPE4Nw55dh3ha4K6DGzmda6a+xd/hiFgMWKn9eI2JxJdUIeOtCbC0THvtLf7eUzbJMSkJTM7Ihv9dKDdJA==

@@ -79,6 +79,7 @@ const namedMap = new Map([
   ['@baifendian/adhere-ui-media-query', 'MediaQuery'],
   ['@baifendian/adhere-util', 'Util'],
   ['@baifendian/adhere-util-communication-ajax', 'Ajax'],
+  ['@baifendian/adhere-util-communication-ws', 'WS'],
   ['@baifendian/adhere-util-decorators', 'Decorators'],
   ['@baifendian/adhere-util-dict', 'Dict'],
   ['@baifendian/adhere-util-emitter', 'Emitter'],

@@ -33,8 +33,8 @@ import FlexLayout from '@baifendian/adhere-ui-flexlayout';
 import FontSizeSetting from '@baifendian/adhere-ui-fontsizesetting';
 import ForceUpdate from '@baifendian/adhere-ui-forceupdate';
 import FormItemCreator from '@baifendian/adhere-ui-formitemcreator';
-import GlobalIndicator from '@baifendian/adhere-ui-globalindicator';
 import Glass from '@baifendian/adhere-ui-glass';
+import GlobalIndicator from '@baifendian/adhere-ui-globalindicator';
 import HistoryBack from '@baifendian/adhere-ui-historyback';
 import Hooks from '@baifendian/adhere-ui-hooks';
 import ImageLazy from '@baifendian/adhere-ui-imagelazy';
@@ -76,6 +76,7 @@ import AdapterScreen from '@baifendian/adhere-util-adapterscreen';
 import BroadCastChannelIO from '@baifendian/adhere-util-broadcastchannel-io';
 import Browsersniff from '@baifendian/adhere-util-browsersniff';
 import Ajax from '@baifendian/adhere-util-communication-ajax';
+import WS from '@baifendian/adhere-util-communication-ws';
 import Decorators from '@baifendian/adhere-util-decorators';
 import Dict from '@baifendian/adhere-util-dict';
 import Domain from '@baifendian/adhere-util-domain';
@@ -125,8 +126,8 @@ export {
   FontSizeSetting,
   ForceUpdate,
   FormItemCreator,
-  GlobalIndicator,
   Glass,
+  GlobalIndicator,
   HistoryBack,
   Hooks,
   ImageLazy,
@@ -168,6 +169,7 @@ export {
   BroadCastChannelIO,
   Browsersniff,
   Ajax,
+  WS,
   Decorators,
   Dict,
   Domain,

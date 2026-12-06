@@ -1,0 +1,1 @@
+{"version":3,"file":"index.js","sources":["ws/index.js"],"sourcesContent":["import Model from '@baifendian/adhere-util-communication-ws/lib';\nexport default Model;\n"],"names":["Model"],"mappings":"OAAOA,UAAW,8DACHA"}
