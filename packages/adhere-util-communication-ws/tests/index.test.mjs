@@ -2,13 +2,32 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+
+import ESMClient, {
+  WSError as ESMError,
+} from '@baifendian/adhere-util-communication-ws';
+import DeepESMClient from '@baifendian/adhere-util-communication-ws/es';
 
 /** 通过包的 CommonJS 入口加载客户端和错误类，验证实际构建产物。 */
-const { default: WS, WSError } = createRequire(import.meta.url)('..');
+const { default: WS, WSError } = createRequire(import.meta.url)(
+  '@baifendian/adhere-util-communication-ws'
+);
 
 const serverCode = 'p6_platform_ws_service';
 const path = '/console/get/config6';
 const jsonHeaders = { ContentType: 'application/json' };
+
+async function waitFor(predicate) {
+  const deadline = performance.now() + 2000;
+  while (!predicate()) {
+    assert.ok(
+      performance.now() < deadline,
+      'timed out waiting for socket activity'
+    );
+    await delay(2);
+  }
+}
 
 class FakeWebSocket extends EventTarget {
   static CONNECTING = 0;
@@ -94,7 +113,11 @@ function createWS(t, options = {}) {
   t.after(() => {
     ws?.destroy();
     FakeWebSocket.instances.length = 0;
-    Object.defineProperty(globalThis, 'WebSocket', previousSocket);
+    if (previousSocket) {
+      Object.defineProperty(globalThis, 'WebSocket', previousSocket);
+    } else {
+      Reflect.deleteProperty(globalThis, 'WebSocket');
+    }
     if (previousLocation) {
       Object.defineProperty(globalThis, 'location', previousLocation);
       return;
@@ -286,7 +309,7 @@ test('closing rejects pending work and reports native close details', async t =>
     assert.rejects(ws.send({ path }), { code: 'CONNECTION_CLOSED' }),
   ]);
   assert.equal(onClose.mock.callCount(), 1);
-  assert.partialDeepStrictEqual(onClose.mock.calls[0].arguments[0], details);
+  assert.deepEqual(onClose.mock.calls[0].arguments[0], details);
   assert.equal(onDestroy.mock.callCount(), 0);
 });
 
@@ -376,3 +399,168 @@ test(
   'reports destruction while a request is being encoded',
   rejectsAfterDestroy
 );
+
+test('native ESM exposes the documented constructor and error class', async t => {
+  createWS(t);
+  assert.equal(ESMClient, DeepESMClient);
+  const client = new ESMClient({ serviceUrl: 'ws://example.test' });
+  client.destroy();
+  await assert.rejects(client.send({ path }), ESMError);
+});
+
+test('Node import and require share constructors and error identity', async t => {
+  const { ws } = createWS(t);
+  assert.equal(ESMClient, WS);
+  assert.equal(ESMError, WSError);
+  ws.destroy();
+  await assert.rejects(ws.send({ path }), ESMError);
+  const esmClient = new ESMClient({ serviceUrl: 'ws://example.test' });
+  esmClient.destroy();
+  await assert.rejects(esmClient.send({ path }), WSError);
+});
+
+const push = {
+  [serverCode]: serverCode,
+  channelType: 'sse',
+  path,
+  statusCode: 200,
+  headers: jsonHeaders,
+  body: { count: 1 },
+};
+
+test('push listeners receive independent data and headers without structuredClone', t => {
+  const clone = Object.getOwnPropertyDescriptor(globalThis, 'structuredClone');
+  Reflect.deleteProperty(globalThis, 'structuredClone');
+  t.after(() => {
+    if (clone) Object.defineProperty(globalThis, 'structuredClone', clone);
+  });
+  const { ws, socket } = createWS(t);
+  socket.open();
+  ws.on(path, message => {
+    message.data.count = 2;
+    message.headers.ContentType = '';
+  });
+  const other = t.mock.fn();
+  ws.on(path, other);
+  socket.receive(push);
+  const [message] = other.mock.calls[0].arguments;
+  assert.deepEqual(message.data, push.body);
+  assert.deepEqual(message.headers, jsonHeaders);
+});
+
+test('a local heartbeat encoding error stops probes and preserves business requests', async t => {
+  const data = {};
+  data.self = data;
+  const onHeartbeatError = t.mock.fn();
+  const { ws, socket } = createWS(t, {
+    heartbeat: { path: '/ping', interval: 0.005, data },
+    reconnectInterval: 0.005,
+    onHeartbeatError,
+  });
+  socket.open();
+  const pending = ws.send({ path });
+  await waitFor(() => onHeartbeatError.mock.callCount() > 0);
+  const [error] = onHeartbeatError.mock.calls[0].arguments;
+  assert.ok(error instanceof WSError);
+  assert.equal(error.code, 'SEND_FAILED');
+  assert.ok(error.cause instanceof TypeError);
+  assert.equal(socket.closeCalls, 0);
+  assert.deepEqual(socket.sent.map(frame => frame.path), [path]);
+  socket.receive(responseFor(socket.sent[0], { body: 'ok' }));
+  assert.equal((await pending).data, 'ok');
+
+  socket.finishClose({});
+  await waitFor(() => FakeWebSocket.instances.length === 2);
+  FakeWebSocket.instances[1].open();
+  await delay(30);
+  assert.equal(onHeartbeatError.mock.callCount(), 1);
+  assert.equal(FakeWebSocket.instances.length, 2);
+});
+
+test('a native heartbeat send failure still closes the connection', async t => {
+  const onClose = t.mock.fn();
+  const onHeartbeatError = t.mock.fn();
+  const { socket } = createWS(t, {
+    heartbeat: { path: '/ping', interval: 0.005 },
+    onHeartbeatError,
+    onClose,
+  });
+  socket.sendError = new Error('native send failed');
+  socket.open();
+  await waitFor(() => onClose.mock.callCount() > 0);
+  assert.equal(onClose.mock.calls[0].arguments[0].code, 4000);
+  assert.equal(socket.closeCalls, 1);
+  assert.equal(onHeartbeatError.mock.callCount(), 0);
+});
+
+test('subscribing on a permanently closed or destroyed connection throws', t => {
+  const { ws, socket } = createWS(t);
+  socket.finishClose({});
+  assert.throws(() => ws.on(path, () => {}), { code: 'CONNECTION_CLOSED' });
+  ws.destroy();
+  assert.throws(() => ws.on(path, () => {}), { code: 'DESTROYED' });
+});
+
+test('heartbeat accepts a matching reply, then recovers a silent connection', async t => {
+  const onClose = t.mock.fn();
+  const { ws, socket } = createWS(t, {
+    heartbeat: {
+      path: '/ping',
+      interval: 0.005,
+      timeOut: 0.1,
+      data: { probe: true },
+    },
+    reconnectInterval: 0.005,
+    onClose,
+  });
+  const listener = t.mock.fn();
+  ws.on(path, listener);
+  socket.open();
+  await waitFor(() => socket.sent.length === 1);
+  const [first] = socket.sent;
+  assert.equal(first.path, '/ping');
+  assert.deepEqual(first.body, { probe: true });
+  socket.receive(responseFor(first));
+  await waitFor(() => socket.sent.length === 2);
+  const pending = ws.send({ path });
+  // 模拟失联后浏览器一直未派发 close。
+  socket.close = () => {
+    socket.readyState = FakeWebSocket.CLOSING;
+  };
+  await assert.rejects(pending, { code: 'CONNECTION_CLOSED' });
+  assert.equal(onClose.mock.callCount(), 1);
+  assert.equal(onClose.mock.calls[0].arguments[0].code, 4000);
+
+  await waitFor(() => FakeWebSocket.instances.length === 2);
+  const next = FakeWebSocket.instances[1];
+  socket.finishClose({});
+  assert.equal(onClose.mock.callCount(), 1);
+  next.open();
+  assert.deepEqual(next.sent, []);
+  next.receive(push);
+  assert.equal(listener.mock.callCount(), 1);
+  await waitFor(() => next.sent.length === 1);
+  assert.notEqual(next.sent[0].clientId, first.clientId);
+});
+
+test('remote close preserves subscriptions through retry and destroy cancels retry', async t => {
+  const { ws, socket } = createWS(t, { reconnectInterval: 0.01 });
+  socket.open();
+  const removed = t.mock.fn();
+  const unsubscribe = ws.on(path, removed);
+  socket.finishClose({});
+  unsubscribe();
+  const listener = t.mock.fn();
+  ws.on(path, listener);
+  await assert.rejects(ws.send({ path }), { code: 'CONNECTION_CLOSED' });
+  await waitFor(() => FakeWebSocket.instances.length === 2);
+  const next = FakeWebSocket.instances[1];
+  next.open();
+  next.receive(push);
+  assert.equal(removed.mock.callCount(), 0);
+  assert.equal(listener.mock.callCount(), 1);
+  next.finishClose({});
+  ws.destroy();
+  await delay(30);
+  assert.equal(FakeWebSocket.instances.length, 2);
+});

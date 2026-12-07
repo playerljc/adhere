@@ -3,7 +3,7 @@ import { WS_STATUS_CODE } from './config.js';
 const DEFAULT_SERVER_CODE = 'p6_platform_ws_service';
 const DEFAULT_CLIENT_CODE = 'p6_platform_ws_console';
 const DEFAULT_TIMEOUT_SECONDS = 30;
-const MAX_TIMEOUT_MS = 2147483647;
+const MAX_TIMEOUT_MS = 2_147_483_647;
 const RESERVED_FIELDS = new Set([
     'body',
     'channelType',
@@ -29,6 +29,9 @@ export class WSError extends Error {
         this.code = code;
         this.response = details?.response;
     }
+}
+/** 区分本地请求准备失败和原生 WebSocket 发送失败，保留公开的 SEND_FAILED 错误码。 */
+class RequestPreparationError extends WSError {
 }
 /**
  * 校验用作 JSON 字段名的通信标识码。
@@ -92,12 +95,10 @@ function isRecord(value) {
 }
 /**
  * 读取服务端的 JSON 文本帧。
- * @param {unknown} data 原生消息事件的数据
+ * @param {string} data 原生消息事件中的 JSON 文本
  * @returns {Record<string, unknown> | undefined} 可识别的消息对象
  */
 function readFrame(data) {
-    if (typeof data !== 'string')
-        return undefined;
     try {
         const frame = JSON.parse(data);
         if (isRecord(frame))
@@ -134,7 +135,12 @@ function readPayload(frame, path) {
 export default class WS {
     socket;
     options;
-    clientId = createId();
+    clientId = '';
+    heartbeat;
+    heartbeatIntervalMs;
+    reconnectIntervalMs;
+    heartbeatTimer;
+    reconnectTimer;
     serverCode;
     clientCode;
     origin;
@@ -154,7 +160,23 @@ export default class WS {
         validateCode(this.clientCode);
         this.origin = options.origin ?? globalThis.location?.origin ?? '';
         this.timeoutMs = timeoutInMs(options.timeOut ?? DEFAULT_TIMEOUT_SECONDS);
-        this.socket = new WebSocket(options.serviceUrl);
+        if (options.heartbeat) {
+            const { interval, ...request } = options.heartbeat;
+            if (!request.path?.trim())
+                throw new TypeError('A heartbeat path is required');
+            this.heartbeatIntervalMs = timeoutInMs(interval);
+            if (request.timeOut !== undefined)
+                timeoutInMs(request.timeOut);
+            this.heartbeat = request;
+        }
+        if (options.reconnectInterval !== undefined) {
+            this.reconnectIntervalMs = timeoutInMs(options.reconnectInterval);
+        }
+        this.connect();
+    }
+    connect() {
+        this.clientId = createId();
+        this.socket = new WebSocket(this.options.serviceUrl);
         this.socket.addEventListener('open', this.handleOpen);
         this.socket.addEventListener('message', this.handleMessage);
         this.socket.addEventListener('close', this.handleClose);
@@ -211,7 +233,7 @@ export default class WS {
             }
             catch (cause) {
                 reject(this.getUnavailableError() ??
-                    new WSError('SEND_FAILED', 'WebSocket request could not be prepared', { cause }));
+                    new RequestPreparationError('SEND_FAILED', 'WebSocket request could not be prepared', { cause }));
             }
         });
     }
@@ -223,8 +245,9 @@ export default class WS {
      * @returns {() => void} 取消本地订阅的函数
      */
     on(path, listener) {
-        if (this.destroyed || this.socket.readyState >= WebSocket.CLOSING)
-            return () => undefined;
+        const error = this.getUnavailableError();
+        if (error && (this.destroyed || this.reconnectIntervalMs === undefined))
+            throw error;
         let listeners = this.listeners.get(path);
         if (!listeners) {
             listeners = new Map();
@@ -262,8 +285,11 @@ export default class WS {
         if (this.destroyed)
             return;
         this.destroyed = true;
-        this.clear(new WSError('DESTROYED', 'WebSocket client was destroyed'));
-        if (this.socket.readyState < WebSocket.CLOSING)
+        clearTimeout(this.heartbeatTimer);
+        clearTimeout(this.reconnectTimer);
+        this.rejectPending(new WSError('DESTROYED', 'WebSocket client was destroyed'));
+        this.listeners.clear();
+        if (this.socket && this.socket.readyState < WebSocket.CLOSING)
             this.socket.close();
         this.options.onDestroy?.();
     }
@@ -272,21 +298,53 @@ export default class WS {
      * @returns {void}
      */
     handleOpen = () => {
-        if (this.destroyed || this.socket.readyState !== WebSocket.OPEN)
+        if (this.destroyed || this.socket?.readyState !== WebSocket.OPEN)
             return;
         for (const id of this.pending.keys())
             this.sendPending(id);
+        this.scheduleHeartbeat(this.socket);
         this.options.init?.();
     };
+    scheduleHeartbeat(socket) {
+        const request = this.heartbeat;
+        if (!request ||
+            this.destroyed ||
+            socket !== this.socket ||
+            socket.readyState !== WebSocket.OPEN)
+            return;
+        this.heartbeatTimer = setTimeout(async () => {
+            try {
+                await this.send(request);
+            }
+            catch (error) {
+                if (this.destroyed ||
+                    socket !== this.socket ||
+                    socket.readyState !== WebSocket.OPEN)
+                    return;
+                if (error instanceof RequestPreparationError) {
+                    this.heartbeat = undefined;
+                    this.options.onHeartbeatError?.(error);
+                    return;
+                }
+                const reason = 'Heartbeat failed';
+                socket.close(4000, reason);
+                // 失联时关闭握手也可能延迟，立即结束本次逻辑连接。
+                this.finishClose({ code: 4000, reason, wasClean: false });
+                return;
+            }
+            this.scheduleHeartbeat(socket);
+        }, this.heartbeatIntervalMs);
+    }
     /**
      * 按通信标识和通道分发服务端消息。
      * @param {MessageEvent<unknown>} event 原生消息事件
      * @returns {void}
      */
     handleMessage = (event) => {
-        if (this.destroyed)
+        const text = event.data;
+        if (this.destroyed || typeof text !== 'string')
             return;
-        const frame = readFrame(event.data);
+        const frame = readFrame(text);
         if (!frame ||
             !Object.hasOwn(frame, this.serverCode) ||
             frame[this.serverCode] !== this.serverCode) {
@@ -298,7 +356,7 @@ export default class WS {
         if (channelType === 'response')
             this.handleResponse(frame, path);
         if (channelType === 'sse')
-            this.publish(frame, path);
+            this.publish(frame, path, text);
     };
     /**
      * 处理浏览器报告的连接关闭，释放本次连接的资源。
@@ -306,15 +364,35 @@ export default class WS {
      * @returns {void}
      */
     handleClose = ({ code, reason, wasClean }) => {
-        this.socket.removeEventListener('open', this.handleOpen);
-        this.socket.removeEventListener('message', this.handleMessage);
-        this.socket.removeEventListener('close', this.handleClose);
-        const info = { code, reason, wasClean };
-        this.clear(new WSError('CONNECTION_CLOSED', 'WebSocket connection is closed', {
+        this.finishClose({ code, reason, wasClean });
+    };
+    finishClose(info) {
+        this.socket?.removeEventListener('open', this.handleOpen);
+        this.socket?.removeEventListener('message', this.handleMessage);
+        this.socket?.removeEventListener('close', this.handleClose);
+        this.socket = undefined;
+        clearTimeout(this.heartbeatTimer);
+        this.rejectPending(new WSError('CONNECTION_CLOSED', 'WebSocket connection is closed', {
             cause: info,
         }));
+        if (!this.destroyed && this.reconnectIntervalMs !== undefined) {
+            this.scheduleReconnect();
+        }
+        else {
+            this.listeners.clear();
+        }
         this.options.onClose?.(info);
-    };
+    }
+    scheduleReconnect() {
+        this.reconnectTimer = setTimeout(() => {
+            try {
+                this.connect();
+            }
+            catch {
+                this.scheduleReconnect();
+            }
+        }, this.reconnectIntervalMs);
+    }
     /**
      * 匹配并结算单个请求，忽略其他连接和已结算请求的应答。
      * @param {Record<string, unknown>} frame 服务端响应报文
@@ -340,7 +418,9 @@ export default class WS {
         }
         const response = { ...payload, id, clientId };
         if (response.statusCode === WS_STATUS_CODE.SERVER_ERROR) {
-            request.reject(new WSError('SERVER_ERROR', `WebSocket server returned status ${response.statusCode}`, { response }));
+            request.reject(new WSError('SERVER_ERROR', `WebSocket server returned status ${response.statusCode}`, {
+                response,
+            }));
             return;
         }
         request.resolve(response);
@@ -349,20 +429,22 @@ export default class WS {
      * 将有效推送分发给当前路径的监听回调。
      * @param {Record<string, unknown>} frame 服务端推送报文
      * @param {string} path 推送路径
+     * @param {string} text 原始 JSON 文本，可为后续监听器独立解码。
      * @returns {void}
      */
-    publish(frame, path) {
+    publish(frame, path, text) {
         const listeners = this.listeners.get(path);
         if (!listeners)
             return;
-        const payload = readPayload(frame, path);
-        if (!payload)
-            return;
-        for (const [listener, registration] of Array.from(listeners)) {
+        const registrations = Array.from(listeners);
+        for (const [index, [listener, registration]] of registrations.entries()) {
             if (this.destroyed)
                 return;
             if (listeners.get(listener) !== registration)
                 continue;
+            const payload = readPayload(index === 0 ? frame : JSON.parse(text), path);
+            if (!payload)
+                return;
             try {
                 listener(payload);
             }
@@ -381,7 +463,7 @@ export default class WS {
         if (this.destroyed) {
             return new WSError('DESTROYED', 'WebSocket client was destroyed');
         }
-        if (this.socket.readyState >= WebSocket.CLOSING) {
+        if (!this.socket || this.socket.readyState >= WebSocket.CLOSING) {
             return new WSError('CONNECTION_CLOSED', 'WebSocket connection is closed');
         }
         return undefined;
@@ -395,7 +477,7 @@ export default class WS {
         const request = this.pending.get(id);
         if (!request ||
             request.frame === undefined ||
-            this.socket.readyState !== WebSocket.OPEN)
+            this.socket?.readyState !== WebSocket.OPEN)
             return;
         if (performance.now() >= request.deadline) {
             this.expire(id);
@@ -431,13 +513,12 @@ export default class WS {
         return request;
     }
     /**
-     * 结束本次连接上的全部未完成请求并释放订阅。
+     * 结束本次连接上的全部未完成请求。
      * @param {WSError} error 请求结束的原因
      * @returns {void}
      */
-    clear(error) {
+    rejectPending(error) {
         for (const id of this.pending.keys())
             this.takePending(id)?.reject(error);
-        this.listeners.clear();
     }
 }

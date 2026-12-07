@@ -1,6 +1,6 @@
 # P6 WebSocket 客户端
 
-`WS` 基于浏览器原生 `WebSocket`。`send()` 像 Axios 一样返回 Promise，`on()` 按业务路径接收服务端推送。每个实例对应一条连接。
+`WS` 基于浏览器原生 `WebSocket`。`send()` 返回 Promise，`on()` 按业务路径接收服务端推送。开启自动重连后，可继续使用同一个实例。
 
 ## 创建连接
 
@@ -28,7 +28,10 @@ const ws = new WS({
 | `origin`     | 请求报文中的发送来源，默认取 `window.location.origin`，允许覆盖。 |
 | `timeOut`    | 默认请求超时，单位为秒，默认 `30`。`1000` 秒等于 16 分 40 秒。    |
 | `init`       | 连接打开并发送仍在有效期内的排队请求后触发。                      |
-| `onClose`    | 浏览器报告连接关闭时触发，包括远端断开和本地主动关闭。            |
+| `heartbeat` | 可选的 P6 心跳请求，包含 `path`、`interval`（秒），可指定 `data`、`headers` 和 `timeOut`（秒）。默认关闭。 |
+| `onHeartbeatError` | 心跳请求在本地准备失败时调用一次，参数为 `WSError`，可通过 `error.cause` 查看原因。 |
+| `reconnectInterval` | 可选的重连间隔（秒）。设置后持续重试，直到连接成功或调用 `destroy()`。默认关闭。 |
+| `onClose`    | 每条连接结束时触发一次，包括浏览器报告关闭和客户端判定心跳失败。 |
 | `onDestroy`  | 首次调用 `destroy()` 时触发。                                     |
 
 ## 发送请求
@@ -81,7 +84,25 @@ const unsubscribe = ws.on('/console/get/config6', handleConfig);
 
 需要取消订阅时，调用 `unsubscribe()`，或调用 `ws.remove('/console/get/config6', handleConfig)`，传入注册时使用的同一个回调。连接不再使用时，调用 `ws.destroy()` 关闭连接并清理待处理请求和订阅。`destroy()` 可以重复调用。
 
-原草稿中的 `serverDestory` 对应 `onClose`，`destory` 回调对应 `onDestroy`。当前通过浏览器的关闭事件感知断线，恢复时由调用方创建新实例并重新订阅。接入应用层心跳前，需要与服务端约定心跳请求、应答和超时判定，再确定心跳间隔与应答超时的配置。
+每个推送回调可以独立修改收到的消息。实例已销毁时调用 `on()` 会抛出 `DESTROYED`，连接正在关闭或已关闭且未启用重连时会抛出 `CONNECTION_CLOSED`。两者都是 `WSError`。
+
+原草稿中的 `serverDestory` 对应 `onClose`，`destory` 回调对应 `onDestroy`。
+
+### 心跳和自动重连
+
+```js
+const ws = new WS({
+  serviceUrl: 'wss://example.com/ws',
+  heartbeat: { path: '/heartbeat', interval: 15, timeOut: 5 },
+  reconnectInterval: 3,
+});
+```
+
+`/heartbeat` 是示例路径，需要服务端按下文的 P6 应答协议返回对应请求的成功响应。连接打开 15 秒后发送首次探测，每次收到成功应答后再等 15 秒发送下一次。原生发送失败、收到无效或错误应答，或等待应答超过 5 秒时，客户端关闭该连接并立即通知 `onClose`，关闭信息为 `{ code: 4000, reason: 'Heartbeat failed', wasClean: false }`。省略心跳的 `timeOut` 时使用实例的请求超时。
+
+如果心跳数据含有循环引用等导致本地编码失败，客户端停止该实例的后续探测，并通过可选的 `onHeartbeatError` 回调报告 `SEND_FAILED`。当前连接和业务请求继续工作。修正配置后可创建新实例恢复探测。
+
+两项配置可独立使用。启用重连时，每次断开后等待指定间隔再建立新连接，保留本地推送订阅，每次成功连接都会触发 `init`。旧连接的待处理请求会被拒绝，库不会重放这些请求。等待重连时仍可订阅或取消订阅，调用 `send()` 会以 `CONNECTION_CLOSED` 拒绝；新连接进入握手后，`send()` 恢复排队。`destroy()` 终止心跳和后续重连。未启用重连时，由调用方新建实例并重新订阅。
 
 ## 报文协议
 

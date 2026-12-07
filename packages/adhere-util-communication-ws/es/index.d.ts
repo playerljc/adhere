@@ -12,6 +12,14 @@ export interface WSOptions {
     origin?: string;
     /** 默认请求超时，单位为秒。 */
     timeOut?: number;
+    /** 周期性发送的 P6 请求。interval 和 timeOut 的单位均为秒。 */
+    heartbeat?: WSSendOptions & {
+        interval: number;
+    };
+    /** 心跳请求无法在本地准备时触发一次，该实例停止探测。 */
+    onHeartbeatError?: (error: WSError) => void;
+    /** 意外断开后再次连接的间隔，单位为秒。省略时不重连。 */
+    reconnectInterval?: number;
     init?: () => void;
     onClose?: (info: WSCloseInfo) => void;
     onDestroy?: () => void;
@@ -53,9 +61,14 @@ export declare class WSError extends Error {
     constructor(code: WSErrorCode, message: string, details?: WSErrorDetails);
 }
 export default class WS {
-    private readonly socket;
+    private socket?;
     private readonly options;
-    private readonly clientId;
+    private clientId;
+    private heartbeat?;
+    private readonly heartbeatIntervalMs?;
+    private readonly reconnectIntervalMs?;
+    private heartbeatTimer?;
+    private reconnectTimer?;
     private readonly serverCode;
     private readonly clientCode;
     private readonly origin;
@@ -68,6 +81,7 @@ export default class WS {
      * @param {WSOptions} options 服务端地址、协议标识和生命周期回调
      */
     constructor(options: WSOptions);
+    private connect;
     /**
      * 发送一个请求并等待对应的服务端应答。
      * @template T 响应数据类型
@@ -101,6 +115,7 @@ export default class WS {
      * @returns {void}
      */
     private handleOpen;
+    private scheduleHeartbeat;
     /**
      * 按通信标识和通道分发服务端消息。
      * @param {MessageEvent<unknown>} event 原生消息事件
@@ -113,6 +128,8 @@ export default class WS {
      * @returns {void}
      */
     private handleClose;
+    private finishClose;
+    private scheduleReconnect;
     /**
      * 匹配并结算单个请求，忽略其他连接和已结算请求的应答。
      * @param {Record<string, unknown>} frame 服务端响应报文
@@ -124,6 +141,7 @@ export default class WS {
      * 将有效推送分发给当前路径的监听回调。
      * @param {Record<string, unknown>} frame 服务端推送报文
      * @param {string} path 推送路径
+     * @param {string} text 原始 JSON 文本，可为后续监听器独立解码。
      * @returns {void}
      */
     private publish;
@@ -151,10 +169,10 @@ export default class WS {
      */
     private takePending;
     /**
-     * 结束本次连接上的全部未完成请求并释放订阅。
+     * 结束本次连接上的全部未完成请求。
      * @param {WSError} error 请求结束的原因
      * @returns {void}
      */
-    private clear;
+    private rejectPending;
 }
 export {};

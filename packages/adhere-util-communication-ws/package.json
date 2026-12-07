@@ -14,11 +14,35 @@
   "main": "lib/index.js",
   "module": "es/index.js",
   "typings": "es/index.d.ts",
-  "files": ["lib", "es"],
+  "exports": {
+    ".": {
+      "require": "./lib/index.js",
+      "node": "./node.mjs",
+      "default": "./es/index.js"
+    },
+    "./es": {
+      "node": "./node.mjs",
+      "default": "./es/index.js"
+    },
+    "./lib": "./lib/index.js",
+    "./es/config": "./es/config.js",
+    "./lib/config": "./lib/config.js",
+    "./es/index": {
+      "node": "./node.mjs",
+      "default": "./es/index.js"
+    },
+    "./es/index.js": {
+      "node": "./node.mjs",
+      "default": "./es/index.js"
+    },
+    "./lib/index": "./lib/index.js",
+    "./*": "./*"
+  },
+  "files": ["lib", "es", "node.mjs", "node.d.mts"],
   "scripts": {
     "buildpackage": "npm run buildpackage:cjs && npm run buildpackage:esm",
     "buildpackage:cjs": "tsc -p tsconfig.cjs.json",
-    "buildpackage:esm": "tsc -p tsconfig.esm.json",
+    "buildpackage:esm": "tsc -p tsconfig.esm.json && node -e \"require('node:fs').writeFileSync('es/package.json', JSON.stringify({ type: 'module' }, null, 2) + '\\n')\"",
     "pretest": "npm run buildpackage",
     "test": "node --test tests/index.test.mjs"
   },
