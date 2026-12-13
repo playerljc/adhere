@@ -1,4 +1,4 @@
-import { Button } from 'antd';
+import { Button, ConfigProvider as AntdConfigProvider } from 'antd';
 import classNames from 'classnames';
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -127,21 +127,24 @@ const AdvancedSearchPanel = memo<AdvancedSearchPanelProps>((props) => {
           <div className={`${_selectorPrefix}-main`}>
             <div className={`${_selectorPrefix}-scroll`}>
               <ScrollLayout scrollY className={`${_selectorPrefix}-scroll-inner`}>
-                {
-                  // @ts-ignore
-                  props?.children?.({ ...props }) ?? (
-                    <ConfigProvider.Context.Consumer>
-                      {({ media }) =>
-                        renderGridSearchFormGroup(
-                          // @ts-ignore
-                          showStrategy === 'all' ? groupData : remainingGroupData,
-                          tableGridLayoutConfig,
-                          media,
-                        )
-                      }
-                    </ConfigProvider.Context.Consumer>
-                  )
-                }
+                {/* 让挂载到 body 的表单弹层使用当前高级搜索面板的层级基准。 */}
+                <AntdConfigProvider theme={{ token: { zIndexPopupBase: overlayProps.zIndex } }}>
+                  {
+                    // @ts-ignore
+                    props?.children?.({ ...props }) ?? (
+                      <ConfigProvider.Context.Consumer>
+                        {({ media }) =>
+                          renderGridSearchFormGroup(
+                            // @ts-ignore
+                            showStrategy === 'all' ? groupData : remainingGroupData,
+                            tableGridLayoutConfig,
+                            media,
+                          )
+                        }
+                      </ConfigProvider.Context.Consumer>
+                    )
+                  }
+                </AntdConfigProvider>
               </ScrollLayout>
             </div>
 
