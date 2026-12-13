@@ -108,6 +108,65 @@ const ws = new WS({
 
 标识码同时作为 JSON 字段名和值。使用默认值时，请求包含 `"p6_platform_ws_console": "p6_platform_ws_console"`，服务端消息包含 `"p6_platform_ws_service": "p6_platform_ws_service"`。如果指定 `clientCode: 'my_console'`，请求会改为 `"my_console": "my_console"`。自定义 `serverCode` 同理，收发双方需要使用一致的配置。
 
+### 原始报文字段
+
+#### 服务端发送的 WebSocket 报文（响应与推送）
+
+以下类型描述默认标识码下的 JSON 配置报文。其他业务路径的 `body` 由对应接口约定，例如文本响应可以返回字符串。
+
+```ts
+type ServerMessage = {
+  // 服务端标识码。字段名和值均取 serverCode。
+  p6_platform_ws_service: 'p6_platform_ws_service';
+  // 业务路径。响应回填请求的 path，推送用此字段匹配客户端订阅。
+  path: string;
+  // 业务状态码。200 表示成功，500 表示服务端错误。
+  statusCode: 200 | 500;
+  // 配置数据。客户端将 body 作为 data 交给请求方或推送回调。
+  body: object;
+} & (
+  | {
+      // 对一次客户端请求的响应。
+      channelType: 'response';
+      // 原样回填请求的连接标识和请求标识。这两个字段仅用于响应。
+      clientId: string;
+      id: string;
+      // WebSocket JSON 报文头。ContentType 表示 body 的内容类型。
+      headers: { ContentType: 'application/json' };
+    }
+  | {
+      // 服务端主动推送，按 path 投递。
+      channelType: 'sse';
+      headers: {
+        ContentType: 'application/json';
+        // 仅发往播放端的配置推送可带此头，标明变更来自编辑器或定时器。
+        'Videowall-Change'?: 'editor' | 'timer';
+      };
+    }
+);
+```
+
+#### 客户端发送给服务端的 WebSocket 报文（通常由 console 端发送）
+
+```ts
+type ClientRequest = {
+  // 客户端标识码。字段名和值均取 clientCode。
+  p6_platform_ws_console: 'p6_platform_ws_console';
+  // 当前连接的标识。同一连接上的请求共用，重连后重新生成。
+  clientId: string;
+  // 本次请求的业务路径，来自 send({ path })。
+  path: string;
+  // 本次请求的唯一标识。服务端在响应中原样回填。
+  id: string;
+  // WebSocket JSON 报文头。ContentType 默认为 application/json，可由调用方覆盖。
+  headers: { ContentType: string };
+  // 发送来源。默认取页面的 location.origin，取不到时为空字符串，可通过 origin 配置覆盖。
+  origin: string;
+  // 请求数据，来自 send({ data })，省略时发送空对象 {}。
+  body: object;
+};
+```
+
 ### 客户端发送请求
 
 通常由 console 端调用 `send()` 发送。库为每条连接生成 `clientId`，为每次请求生成 `id`，并将 `data` 写入 `body`。
@@ -150,7 +209,7 @@ const ws = new WS({
   "p6_platform_ws_service": "p6_platform_ws_service",
   "channelType": "sse",
   "path": "/console/get/config6",
-  "headers": { "ContentType": "application/json" },
+  "headers": { "ContentType": "application/json", "Videowall-Change": "editor" },
   "statusCode": 200,
   "body": { "isPoweredOn": false }
 }

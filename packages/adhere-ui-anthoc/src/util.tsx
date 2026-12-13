@@ -9,6 +9,27 @@ import Util from '@baifendian/adhere-util';
 const { useScrollLayout } = FlexLayout;
 
 /**
+ * 复制组件的可枚举静态属性，等调用方实际访问时再执行 getter。
+ * @param target 接收静态属性的组件包装器。
+ * @param source 提供静态属性的原始组件。
+ */
+function assignStatics(target: object, source: object): void {
+  const writableTarget = target as Record<PropertyKey, unknown>;
+
+  for (const key of Reflect.ownKeys(source)) {
+    const descriptor = Object.getOwnPropertyDescriptor(source, key);
+    if (!descriptor?.enumerable) continue;
+
+    if ('value' in descriptor) {
+      writableTarget[key] = descriptor.value;
+      continue;
+    }
+
+    Object.defineProperty(target, key, descriptor);
+  }
+}
+
+/**
  * createFactory
  * @description - 创建一个组件的包装
  * @param Component
@@ -92,7 +113,7 @@ export function createFactory<P>(
     return <Component {...rest}>{children}</Component>;
   };
 
-  Object.assign(fn, Component);
+  assignStatics(fn, Component);
 
   fn.defaultProps = defaultProps;
 
