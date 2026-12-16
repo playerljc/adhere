@@ -1,2 +1,124 @@
-var __assign=function(){return(__assign=Object.assign||function(e){for(var l,t=1,r=arguments.length;t<r;t++)for(var n in l=arguments[t])Object.prototype.hasOwnProperty.call(l,n)&&(e[n]=l[n]);return e}).apply(this,arguments)},__createBinding=Object.create?function(e,l,t,r){void 0===r&&(r=t);var n=Object.getOwnPropertyDescriptor(l,t);n&&("get"in n?l.__esModule:!n.writable&&!n.configurable)||(n={enumerable:!0,get:function(){return l[t]}}),Object.defineProperty(e,r,n)}:function(e,l,t,r){e[r=void 0===r?t:r]=l[t]},__setModuleDefault=Object.create?function(e,l){Object.defineProperty(e,"default",{enumerable:!0,value:l})}:function(e,l){e.default=l},__importStar=(()=>{var n=function(e){return(n=Object.getOwnPropertyNames||function(e){var l,t=[];for(l in e)Object.prototype.hasOwnProperty.call(e,l)&&(t[t.length]=l);return t})(e)};return function(e){if(e&&e.__esModule)return e;var l={};if(null!=e)for(var t=n(e),r=0;r<t.length;r++)"default"!==t[r]&&__createBinding(l,e,t[r]);return __setModuleDefault(l,e),l}})(),__rest=function(e,l){var t={};for(n in e)Object.prototype.hasOwnProperty.call(e,n)&&l.indexOf(n)<0&&(t[n]=e[n]);if(null!=e&&"function"==typeof Object.getOwnPropertySymbols)for(var r=0,n=Object.getOwnPropertySymbols(e);r<n.length;r++)l.indexOf(n[r])<0&&Object.prototype.propertyIsEnumerable.call(e,n[r])&&(t[n[r]]=e[n[r]]);return t},__importDefault=function(e){return e&&e.__esModule?e:{default:e}},react_1=(Object.defineProperty(exports,"__esModule",{value:!0}),__importStar(require("react"))),SearchTable_1=require("../../SearchTable"),DragSortCell_1=__importDefault(require("../DragSort/RowDragSort/DragSortCell")),EditableCell_1=__importDefault(require("../EditableCell/EditableCell")),EditableTableCell_1=__importDefault(require("../EditableCell/EditableTableCell")),TableCell=(0,react_1.forwardRef)(function(e,l){var t=e.record,r=e.column,n=e.rowIndex,a=e.columns,o=__rest(e,["record","column","rowIndex","columns"]),e=(0,react_1.useContext)(SearchTable_1.SearchTableContext),u=(0,react_1.useMemo)(function(){var e;return r&&"align"in r?__assign(__assign({},null!=(e=o.style)?e:{}),{textAlign:r.align}):null!=(e=null==o?void 0:o.style)?e:{}},[o]),l=react_1.default.createElement("td",__assign({},null!=o?o:{},{ref:l,style:u}),null==o?void 0:o.children),u=__assign({record:t,column:r,rowIndex:n,columns:a},o),t=(0,EditableCell_1.default)(__assign({},u)),n=(0,EditableTableCell_1.default)(__assign({},u)),a=(0,DragSortCell_1.default)(__assign({},u)),i=new Map([["useEditableCell",t],["useEditableTableCell",n],["useRowDragSortCell",a]]);return null==(n=null==(t=null==(u=null==e?void 0:e.context)?void 0:u.getTableCellComponentReducers())?void 0:t.reduce)?void 0:n.call(t,function(e,l){return e.value=null==(l=i.get(l))?void 0:l(e.value),e},{value:l}).value});TableCell.displayName="TableCell",exports.default=TableCell;
-//# sourceMappingURL=TableCell.js.map
+"use strict";
+
+var __assign = void 0 && (void 0).__assign || function () {
+  __assign = Object.assign || function (t) {
+    for (var s, i = 1, n = arguments.length; i < n; i++) {
+      s = arguments[i];
+      for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p)) t[p] = s[p];
+    }
+    return t;
+  };
+  return __assign.apply(this, arguments);
+};
+var __createBinding = void 0 && (void 0).__createBinding || (Object.create ? function (o, m, k, k2) {
+  if (k2 === undefined) k2 = k;
+  var desc = Object.getOwnPropertyDescriptor(m, k);
+  if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+    desc = {
+      enumerable: true,
+      get: function () {
+        return m[k];
+      }
+    };
+  }
+  Object.defineProperty(o, k2, desc);
+} : function (o, m, k, k2) {
+  if (k2 === undefined) k2 = k;
+  o[k2] = m[k];
+});
+var __setModuleDefault = void 0 && (void 0).__setModuleDefault || (Object.create ? function (o, v) {
+  Object.defineProperty(o, "default", {
+    enumerable: true,
+    value: v
+  });
+} : function (o, v) {
+  o["default"] = v;
+});
+var __importStar = void 0 && (void 0).__importStar || function () {
+  var ownKeys = function (o) {
+    ownKeys = Object.getOwnPropertyNames || function (o) {
+      var ar = [];
+      for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+      return ar;
+    };
+    return ownKeys(o);
+  };
+  return function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+    __setModuleDefault(result, mod);
+    return result;
+  };
+}();
+var __rest = void 0 && (void 0).__rest || function (s, e) {
+  var t = {};
+  for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0) t[p] = s[p];
+  if (s != null && typeof Object.getOwnPropertySymbols === "function") for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
+    if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i])) t[p[i]] = s[p[i]];
+  }
+  return t;
+};
+var __importDefault = void 0 && (void 0).__importDefault || function (mod) {
+  return mod && mod.__esModule ? mod : {
+    "default": mod
+  };
+};
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+var react_1 = __importStar(require("react"));
+var SearchTable_1 = require("../../SearchTable");
+var DragSortCell_1 = __importDefault(require("../DragSort/RowDragSort/DragSortCell"));
+var EditableCell_1 = __importDefault(require("../EditableCell/EditableCell"));
+var EditableTableCell_1 = __importDefault(require("../EditableCell/EditableTableCell"));
+/**
+ * TableCell
+ * @description 表格列组件（virtual 模式必须透传 ref 到 td）
+ * @param {TableCellComponentProps} props
+ */
+var TableCell = (0, react_1.forwardRef)(function (props, ref) {
+  var _a, _b, _c;
+  var record = props.record,
+    column = props.column,
+    rowIndex = props.rowIndex,
+    columns = props.columns,
+    restProps = __rest(props, ["record", "column", "rowIndex", "columns"]);
+  // 上下文
+  var context = (0, react_1.useContext)(SearchTable_1.SearchTableContext);
+  var styleList = (0, react_1.useMemo)(function () {
+    var _a, _b;
+    if (column && 'align' in column) {
+      return __assign(__assign({}, (_a = restProps.style) !== null && _a !== void 0 ? _a : {}), {
+        textAlign: column.align
+      });
+    }
+    return (_b = restProps === null || restProps === void 0 ? void 0 : restProps.style) !== null && _b !== void 0 ? _b : {};
+  }, [restProps]);
+  // 默认的row组件是一个td
+  // ant-table-cell-with-append 这个是treeData的样式
+  var tdREL = react_1.default.createElement("td", __assign({}, restProps !== null && restProps !== void 0 ? restProps : {}, {
+    ref: ref,
+    style: styleList
+  }), restProps === null || restProps === void 0 ? void 0 : restProps.children);
+  var reducerArgv = __assign({
+    record: record,
+    column: column,
+    rowIndex: rowIndex,
+    columns: columns
+  }, restProps);
+  var EditableCell = (0, EditableCell_1.default)(__assign({}, reducerArgv));
+  var EditableTableCell = (0, EditableTableCell_1.default)(__assign({}, reducerArgv));
+  var RowDragSortCell = (0, DragSortCell_1.default)(__assign({}, reducerArgv));
+  var map = new Map([['useEditableCell', EditableCell], ['useEditableTableCell', EditableTableCell], ['useRowDragSortCell', RowDragSortCell]]);
+  // 所有的reducer都去装饰td，最终返回装饰后的td
+  return (_c = (_b = (_a = context === null || context === void 0 ? void 0 : context.context) === null || _a === void 0 ? void 0 : _a.getTableCellComponentReducers()) === null || _b === void 0 ? void 0 : _b.reduce) === null || _c === void 0 ? void 0 : _c.call(_b, function (pre, hookName) {
+    var _a;
+    pre.value = (_a = map.get(hookName)) === null || _a === void 0 ? void 0 : _a(pre.value);
+    return pre;
+  }, {
+    value: tdREL
+  }).value;
+});
+TableCell.displayName = 'TableCell';
+exports.default = TableCell;

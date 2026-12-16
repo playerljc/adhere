@@ -324,7 +324,10 @@ export default (SuperClass, searchAndPaginationParamsMemo) =>
     _getRealtimeSearchDebounced(dataIndex: string, ms = 300): () => void {
       const key = `${dataIndex}_${ms}`;
       if (!this._realtimeSearchDebouncedMap.has(key)) {
-        this._realtimeSearchDebouncedMap.set(key, debounce(() => this.search(), ms));
+        this._realtimeSearchDebouncedMap.set(
+          key,
+          debounce(() => this.search(), ms),
+        );
       }
       return this._realtimeSearchDebouncedMap.get(key)!;
     }
@@ -698,14 +701,49 @@ export default (SuperClass, searchAndPaginationParamsMemo) =>
       //       }`.trim()
       //     : null;
       // });
+
+      // startDate endDate     // YYYY-MM-DD 日期
+      // startYMDate endYMDate // YYYY-MM 月
+      // startWDate endWDate   // 周
+      // startQDate endQDate   // 季度
+      // startYDate endYDate   // 年
+
+      // startTime endTime // YYYY-MM-DD HH:MM:ss
+      // startHMTime endHMTime // YYYY-MM-DD HH:MM
+      // startHTime endHTime // YYYY-MM-DD HH
+
       rangeDateKeys.forEach((key) => {
-        dateSearchParams[key] = searchParams[key]
-          ? ['start', 'Start'].some((t) => key.indexOf(t) !== -1)
-            ? searchParams[key].startOf('day').valueOf()
-            : ['end', 'End'].some((t) => key.indexOf(t) !== -1)
-            ? searchParams[key].endOf('day').valueOf()
-            : ''
-          : null;
+        const value = searchParams[key];
+        if (!value) {
+          dateSearchParams[key] = null;
+          return;
+        }
+
+        // 业务名称后紧跟完整的范围后缀，如 createTimeStartDate、createTimeendDate
+        // 月、周、季度、年和精确到秒的时间保留原时间戳
+        if (/([sS]tart|[eE]nd)(YMDate|WDate|QDate|YDate|Time)$/.test(key)) {
+          dateSearchParams[key] = value.valueOf();
+          return;
+        }
+
+        // 仅根据后缀判断起止方向，避免业务名称中的 start 或 end 干扰
+        const rangeSuffix = key.match(/([sS]tart|[eE]nd)(Date|HMTime|HTime)$/);
+        if (rangeSuffix) {
+          const [, boundary, type] = rangeSuffix;
+          const unit = type === 'Date' ? 'day' : type === 'HMTime' ? 'minute' : 'hour';
+          dateSearchParams[key] =
+            boundary.toLowerCase() === 'start'
+              ? value.startOf(unit).valueOf()
+              : value.endOf(unit).valueOf();
+          return;
+        }
+
+        // 未匹配完整后缀的范围字段沿用按天处理的逻辑
+        dateSearchParams[key] = ['start', 'Start'].some((t) => key.indexOf(t) !== -1)
+          ? value.startOf('day').valueOf()
+          : ['end', 'End'].some((t) => key.indexOf(t) !== -1)
+          ? value.endOf('day').valueOf()
+          : '';
       });
 
       // 对时间类型对象(一般是dayjs对象)进行转换，现在是format转换，其实应该转换成时间戳才对
@@ -1491,15 +1529,18 @@ export default (SuperClass, searchAndPaginationParamsMemo) =>
       const realtimeSearch = searchConfig?.realtimeSearch;
       const realtimeEnabled =
         realtimeSearch === true ||
-        (typeof realtimeSearch === 'object' && realtimeSearch !== null && realtimeSearch.enabled !== false);
+        (typeof realtimeSearch === 'object' &&
+          realtimeSearch !== null &&
+          realtimeSearch.enabled !== false);
       const realtimeDebounceMs =
         typeof realtimeSearch === 'object' && realtimeSearch !== null
-          ? (realtimeSearch.debounce ?? 300)
+          ? realtimeSearch.debounce ?? 300
           : 300;
       const isInputField = this._isInputType(type);
 
       // 非实时查询 + 输入型控件：回车触发查询
-      const pressEnterProps = !realtimeEnabled && isInputField ? { onPressEnter: () => this.search() } : {};
+      const pressEnterProps =
+        !realtimeEnabled && isInputField ? { onPressEnter: () => this.search() } : {};
 
       // 文本输入型 onChange（input / textArea）
       const handleInputChange = (e) => {
@@ -1554,9 +1595,8 @@ export default (SuperClass, searchAndPaginationParamsMemo) =>
       const handleRangeChange = (values) => {
         const { startName, endName } = searchConfig;
         if (realtimeEnabled) {
-          this.setState(
-            { [startName]: values?.[0] ?? null, [endName]: values?.[1] ?? null },
-            () => this.search(),
+          this.setState({ [startName]: values?.[0] ?? null, [endName]: values?.[1] ?? null }, () =>
+            this.search(),
           );
         } else {
           this.onDateTimeRangeChangeDebounced(values, startName, endName);

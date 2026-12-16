@@ -1,2 +1,91 @@
-var __extends=(()=>{var o=function(t,e){return(o=Object.setPrototypeOf||({__proto__:[]}instanceof Array?function(t,e){t.__proto__=e}:function(t,e){for(var r in e)Object.prototype.hasOwnProperty.call(e,r)&&(t[r]=e[r])}))(t,e)};return function(t,e){if("function"!=typeof e&&null!==e)throw new TypeError("Class extends value "+String(e)+" is not a constructor or null");function r(){this.constructor=t}o(t,e),t.prototype=null===e?Object.create(e):(r.prototype=e.prototype,new r)}})(),__spreadArray=function(t,e,r){if(r||2===arguments.length)for(var o,a=0,n=e.length;a<n;a++)!o&&a in e||((o=o||Array.prototype.slice.call(e,0,a))[a]=e[a]);return t.concat(o||Array.prototype.slice.call(e))},__importDefault=function(t){return t&&t.__esModule?t:{default:t}},SearchTableStateImplement_1=(Object.defineProperty(exports,"__esModule",{value:!0}),require("../../SearchTableStateImplement")),Util_1=require("../../Util"),Util_2=require("../../Util"),SearchRowDragSortFactory_1=__importDefault(require("./SearchRowDragSortFactory")),SearchRowDragSortStateTable=(t=>{function e(){return null!==t&&t.apply(this,arguments)||this}return __extends(e,t),e.prototype.moveRow=function(n,i,l){var c=this;return void 0===l&&(l=this.getDragSortType()),new Promise(function(t){var e,r=(0,Util_1.cloneDeep)(c.state[c.getServiceName()]),o=r[c.getFetchListPropName()][c.getDataKey()]||[],a=c.getRowKey();"sort"===l?(0,Util_2.moveSort)(o,a,n[a],i[a]):(e=(0,Util_2.findRecord)(o,a,n[a]),a=(0,Util_2.findRecord)(o,a,i[a]),(0,Util_2.swap)(e,a)),r[c.getFetchListPropName()][c.getDataKey()]=__spreadArray([],o,!0),c.setState(((e={})[c.getServiceName()]=r,e),function(){t()})})},e})((0,SearchRowDragSortFactory_1.default)(SearchTableStateImplement_1.SearchTableStateImplement));exports.default=SearchRowDragSortStateTable;
-//# sourceMappingURL=SearchRowDragSortStateTable.js.map
+"use strict";
+
+var __extends = void 0 && (void 0).__extends || function () {
+  var extendStatics = function (d, b) {
+    extendStatics = Object.setPrototypeOf || {
+      __proto__: []
+    } instanceof Array && function (d, b) {
+      d.__proto__ = b;
+    } || function (d, b) {
+      for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p];
+    };
+    return extendStatics(d, b);
+  };
+  return function (d, b) {
+    if (typeof b !== "function" && b !== null) throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+    extendStatics(d, b);
+    function __() {
+      this.constructor = d;
+    }
+    d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+  };
+}();
+var __spreadArray = void 0 && (void 0).__spreadArray || function (to, from, pack) {
+  if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+    if (ar || !(i in from)) {
+      if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+      ar[i] = from[i];
+    }
+  }
+  return to.concat(ar || Array.prototype.slice.call(from));
+};
+var __importDefault = void 0 && (void 0).__importDefault || function (mod) {
+  return mod && mod.__esModule ? mod : {
+    "default": mod
+  };
+};
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+// import { arrayMoveImmutable } from 'array-move';
+var SearchTableStateImplement_1 = require("../../SearchTableStateImplement");
+var Util_1 = require("../../Util");
+var Util_2 = require("../../Util");
+var SearchRowDragSortFactory_1 = __importDefault(require("./SearchRowDragSortFactory"));
+/**
+ * SearchRowDragSortStateTable
+ * @class
+ */
+var SearchRowDragSortStateTable = /** @class */function (_super) {
+  __extends(SearchRowDragSortStateTable, _super);
+  function SearchRowDragSortStateTable() {
+    return _super !== null && _super.apply(this, arguments) || this;
+  }
+  /**
+   * moveRow
+   * @param {any} dragRecord
+   * @param {any} hoverRecord
+   * @param {RowDragSortType} dragSortType - 'swap' | 'sort'，默认从 getDragSortType() 读取
+   * @return Promise<void>
+   */
+  SearchRowDragSortStateTable.prototype.moveRow = function (dragRecord, hoverRecord, dragSortType) {
+    var _this = this;
+    if (dragSortType === void 0) {
+      dragSortType = this.getDragSortType();
+    }
+    return new Promise(function (resolve) {
+      var _a;
+      var listData = (0, Util_1.cloneDeep)(_this.state[_this.getServiceName()]);
+      var dataSource = listData[_this.getFetchListPropName()][_this.getDataKey()] || [];
+      var rowKey = _this.getRowKey();
+      if (dragSortType === 'sort') {
+        (0, Util_2.moveSort)(dataSource, rowKey, dragRecord[rowKey], hoverRecord[rowKey]);
+      } else {
+        var _dragRecord = (0, Util_2.findRecord)(dataSource, rowKey, dragRecord[rowKey]);
+        var _hoverRecord = (0, Util_2.findRecord)(dataSource, rowKey, hoverRecord[rowKey]);
+        (0, Util_2.swap)(_dragRecord, _hoverRecord);
+      }
+      listData[_this.getFetchListPropName()][_this.getDataKey()] = __spreadArray([], dataSource, true);
+      /*arrayMoveImmutable(
+        dataSource,
+        dragIndex,
+        hoverIndex,
+      );*/
+      _this.setState((_a = {}, _a[_this.getServiceName()] = listData, _a), function () {
+        resolve();
+      });
+    });
+  };
+  return SearchRowDragSortStateTable;
+}((0, SearchRowDragSortFactory_1.default)(SearchTableStateImplement_1.SearchTableStateImplement));
+exports.default = SearchRowDragSortStateTable;

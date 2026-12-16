@@ -1,2 +1,271 @@
-var __extends=(()=>{var n=function(e,t){return(n=Object.setPrototypeOf||({__proto__:[]}instanceof Array?function(e,t){e.__proto__=t}:function(e,t){for(var r in t)Object.prototype.hasOwnProperty.call(t,r)&&(e[r]=t[r])}))(e,t)};return function(e,t){if("function"!=typeof t&&null!==t)throw new TypeError("Class extends value "+String(t)+" is not a constructor or null");function r(){this.constructor=e}n(e,t),e.prototype=null===t?Object.create(t):(r.prototype=t.prototype,new r)}})(),__assign=function(){return(__assign=Object.assign||function(e){for(var t,r=1,n=arguments.length;r<n;r++)for(var o in t=arguments[r])Object.prototype.hasOwnProperty.call(t,o)&&(e[o]=t[o]);return e}).apply(this,arguments)},__createBinding=Object.create?function(e,t,r,n){void 0===n&&(n=r);var o=Object.getOwnPropertyDescriptor(t,r);o&&("get"in o?t.__esModule:!o.writable&&!o.configurable)||(o={enumerable:!0,get:function(){return t[r]}}),Object.defineProperty(e,n,o)}:function(e,t,r,n){e[n=void 0===n?r:n]=t[r]},__setModuleDefault=Object.create?function(e,t){Object.defineProperty(e,"default",{enumerable:!0,value:t})}:function(e,t){e.default=t},__importStar=(()=>{var o=function(e){return(o=Object.getOwnPropertyNames||function(e){var t,r=[];for(t in e)Object.prototype.hasOwnProperty.call(e,t)&&(r[r.length]=t);return r})(e)};return function(e){if(e&&e.__esModule)return e;var t={};if(null!=e)for(var r=o(e),n=0;n<r.length;n++)"default"!==r[n]&&__createBinding(t,e,r[n]);return __setModuleDefault(t,e),t}})(),__spreadArray=function(e,t,r){if(r||2===arguments.length)for(var n,o=0,a=t.length;o<a;o++)!n&&o in t||((n=n||Array.prototype.slice.call(t,0,o))[o]=t[o]);return e.concat(n||Array.prototype.slice.call(t))},antd_1=(Object.defineProperty(exports,"__esModule",{value:!0}),exports.default=default_1,require("antd")),react_1=__importStar(require("react")),SearchTable_1=require("../SearchTable"),Util_1=require("../Util");function default_1(e){return __extends(t,r=e),t.prototype.onTableRowComponentReducers=function(e){return e.some(function(e){return"$editable"in e&&(null==(e=e.$editable)?void 0:e.editable)})?__spreadArray(__spreadArray([],this.tableRowComponentReducers,!0),["useEditableTableRow"],!1):this.tableRowComponentReducers},t.prototype.onTableCellComponentReducers=function(e){return e.some(function(e){return"$editable"in e&&(null==(e=e.$editable)?void 0:e.editable)})?__spreadArray(__spreadArray([],this.tableCellComponentReducers,!0),["useEditableTableCell"],!1):this.tableCellComponentReducers},t.prototype.rowEditableReducer=function(e){var t=e.rowConfig;return this.onEditorRow&&(t.$editable=this.onEditorRow({rowIndex:e.rowIndex,record:e.record,columns:e.columns})),t},t.prototype.onEditorRow=function(e){return{editable:!0}},t.prototype.onEditorCell=function(e){e.record;e=e.editorConfig;e&&(e.useTrigger=!1,this.state.isTableEditor)&&(e.defaultStatus="edit")},t.prototype.onExpandedRowsChange=function(e){var t=this;return r.prototype.onExpandedRowsChange.call(this,e).then(function(){t.state.isTableEditor&&t.setFieldValues(t.getData())})},t.prototype.setFieldValues=function(t){function r(n){var e;return(a||[]).reduce(function(e,t){var r=t.dataIndex,t=t.$editable;return r in n&&t&&"type"in t&&(e[r]=o.valueToFormItemValue({type:t.type,record:n,dataIndex:r})),e},((e={})[o.getRowKey()]=n[o.getRowKey()],e))}var e,o=this,a=this.getTableColumns(),n=[],i=this.state.expandedRowKeys,l=this.getRowKey();n=i.length?(e=null==(e=null==(i=null==(i=this.tableWrapRef)?void 0:i.current)?void 0:i.querySelectorAll)?void 0:e.call(i,".ant-table-wrapper tr[data-row-key]"),Array.from(e).map(function(e){e=e.dataset.rowKey,e=(0,Util_1.findRecord)(t,l,e);return r(e)})):t.map(r),null!=(i=null==(e=null==(i=this.formRef)?void 0:i.current)?void 0:e.setFieldValue)&&i.call(e,"dataSource",n)},t.prototype.fetchData=function(){var t=this;return r.prototype.fetchData.call(this).then(function(e){return t.setFieldValues(e.data[t.getDataKey()]),t.setState({isTableEditor:!1}),e})},t.prototype.render=function(){var o=this;return react_1.default.createElement("div",{className:"".concat(SearchTable_1.selectorPrefix,"-wrap")},react_1.default.createElement(antd_1.Form,{ref:this.formRef,className:"".concat(SearchTable_1.selectorPrefix,"-form"),component:!1},react_1.default.createElement(antd_1.Form.List,{name:"dataSource"},function(e,t,r){var n;return react_1.default.createElement(SearchTable_1.SearchTableContext.Provider,{value:{context:o,editable:{tableEditable:{form:null==(n=o.formRef)?void 0:n.current,formList:{fields:e,operation:t,meta:r}}}}},o.renderChildren())})))},t;function t(e){e=r.call(this,e)||this;return e.formRef=(0,react_1.createRef)(),e.state=__assign(__assign({},e.state),{isTableEditor:!1}),e.rowConfigReducers=__spreadArray(__spreadArray([],e.rowConfigReducers,!0),[e.rowEditableReducer],!1),e}var r}
-//# sourceMappingURL=SearchEditableFactory.js.map
+"use strict";
+
+var __extends = void 0 && (void 0).__extends || function () {
+  var extendStatics = function (d, b) {
+    extendStatics = Object.setPrototypeOf || {
+      __proto__: []
+    } instanceof Array && function (d, b) {
+      d.__proto__ = b;
+    } || function (d, b) {
+      for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p];
+    };
+    return extendStatics(d, b);
+  };
+  return function (d, b) {
+    if (typeof b !== "function" && b !== null) throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+    extendStatics(d, b);
+    function __() {
+      this.constructor = d;
+    }
+    d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+  };
+}();
+var __assign = void 0 && (void 0).__assign || function () {
+  __assign = Object.assign || function (t) {
+    for (var s, i = 1, n = arguments.length; i < n; i++) {
+      s = arguments[i];
+      for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p)) t[p] = s[p];
+    }
+    return t;
+  };
+  return __assign.apply(this, arguments);
+};
+var __createBinding = void 0 && (void 0).__createBinding || (Object.create ? function (o, m, k, k2) {
+  if (k2 === undefined) k2 = k;
+  var desc = Object.getOwnPropertyDescriptor(m, k);
+  if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+    desc = {
+      enumerable: true,
+      get: function () {
+        return m[k];
+      }
+    };
+  }
+  Object.defineProperty(o, k2, desc);
+} : function (o, m, k, k2) {
+  if (k2 === undefined) k2 = k;
+  o[k2] = m[k];
+});
+var __setModuleDefault = void 0 && (void 0).__setModuleDefault || (Object.create ? function (o, v) {
+  Object.defineProperty(o, "default", {
+    enumerable: true,
+    value: v
+  });
+} : function (o, v) {
+  o["default"] = v;
+});
+var __importStar = void 0 && (void 0).__importStar || function () {
+  var ownKeys = function (o) {
+    ownKeys = Object.getOwnPropertyNames || function (o) {
+      var ar = [];
+      for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+      return ar;
+    };
+    return ownKeys(o);
+  };
+  return function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+    __setModuleDefault(result, mod);
+    return result;
+  };
+}();
+var __spreadArray = void 0 && (void 0).__spreadArray || function (to, from, pack) {
+  if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+    if (ar || !(i in from)) {
+      if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+      ar[i] = from[i];
+    }
+  }
+  return to.concat(ar || Array.prototype.slice.call(from));
+};
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.default = default_1;
+var antd_1 = require("antd");
+var react_1 = __importStar(require("react"));
+var SearchTable_1 = require("../SearchTable");
+var Util_1 = require("../Util");
+function default_1(SuperClass) {
+  return /** @class */function (_super) {
+    __extends(class_1, _super);
+    function class_1(props) {
+      var _this = _super.call(this, props) || this;
+      _this.formRef = (0, react_1.createRef)();
+      _this.state = __assign(__assign({}, _this.state), {
+        isTableEditor: false
+      });
+      _this.rowConfigReducers = __spreadArray(__spreadArray([], _this.rowConfigReducers, true), [_this.rowEditableReducer], false);
+      return _this;
+    }
+    class_1.prototype.onTableRowComponentReducers = function (columns) {
+      var existsEditor = columns.some(function (column) {
+        var _a;
+        return '$editable' in column && ((_a = column.$editable) === null || _a === void 0 ? void 0 : _a.editable);
+      });
+      if (existsEditor) {
+        return __spreadArray(__spreadArray([], this.tableRowComponentReducers, true), ['useEditableTableRow'], false);
+      }
+      return this.tableRowComponentReducers;
+    };
+    class_1.prototype.onTableCellComponentReducers = function (columns) {
+      var existsEditor = columns.some(function (column) {
+        var _a;
+        return '$editable' in column && ((_a = column.$editable) === null || _a === void 0 ? void 0 : _a.editable);
+      });
+      if (existsEditor) {
+        return __spreadArray(__spreadArray([], this.tableCellComponentReducers, true), ['useEditableTableCell'], false);
+      }
+      return this.tableCellComponentReducers;
+    };
+    /**
+     * rowEditableReducer
+     * @description 可编辑row的处理
+     * @param params
+     */
+    class_1.prototype.rowEditableReducer = function (params) {
+      var rowConfig = params.rowConfig,
+        rowIndex = params.rowIndex,
+        columns = params.columns,
+        record = params.record;
+      if (this.onEditorRow) {
+        rowConfig.$editable = this.onEditorRow({
+          rowIndex: rowIndex,
+          record: record,
+          columns: columns
+        });
+      }
+      return rowConfig;
+    };
+    /**
+     * onEditorRow
+     * @param params
+     */
+    class_1.prototype.onEditorRow = function (params) {
+      return {
+        editable: true
+      };
+    };
+    /**
+     * onEditorCell
+     * @param record
+     * @param editorConfig
+     */
+    class_1.prototype.onEditorCell = function (_a) {
+      var record = _a.record,
+        editorConfig = _a.editorConfig;
+      if (editorConfig) {
+        editorConfig.useTrigger = false;
+        if (this.state.isTableEditor) {
+          editorConfig.defaultStatus = 'edit';
+        }
+      }
+    };
+    /**
+     * onExpandedRowsChange
+     * @param expandedRows
+     */
+    class_1.prototype.onExpandedRowsChange = function (expandedRows) {
+      var _this = this;
+      return _super.prototype.onExpandedRowsChange.call(this, expandedRows).then(function () {
+        if (_this.state.isTableEditor) {
+          _this.setFieldValues(_this.getData());
+        }
+      });
+    };
+    /**
+     * setFieldValues
+     */
+    class_1.prototype.setFieldValues = function (dataSource) {
+      var _this = this;
+      var _a, _b, _c, _d, _e, _f;
+      // const dataSource = this.getData();
+      var columns = this.getTableColumns();
+      var fields = [];
+      var createFields = function (_record) {
+        var _a;
+        return (columns || []).reduce(function (_r, _a) {
+          var dataIndex = _a.dataIndex,
+            $editable = _a.$editable;
+          if (dataIndex in _record && $editable && 'type' in $editable) {
+            _r[dataIndex] = _this.valueToFormItemValue({
+              type: $editable.type,
+              record: _record,
+              dataIndex: dataIndex
+            });
+          }
+          return _r;
+        }, (_a = {}, _a[_this.getRowKey()] = _record[_this.getRowKey()], _a));
+      };
+      var expandedRowKeys = this.state.expandedRowKeys;
+      var rowKey = this.getRowKey();
+      if (!!expandedRowKeys.length) {
+        var displayEls = (_c = (_b = (_a = this.tableWrapRef) === null || _a === void 0 ? void 0 : _a.current) === null || _b === void 0 ? void 0 : _b.querySelectorAll) === null || _c === void 0 ? void 0 : _c.call(_b, '.ant-table-wrapper tr[data-row-key]');
+        fields = Array.from(displayEls).map(function (el) {
+          var id = el.dataset['rowKey'];
+          var _record = (0, Util_1.findRecord)(dataSource, rowKey, id);
+          return createFields(_record);
+        });
+      } else {
+        fields = dataSource.map(function (_record) {
+          return createFields(_record);
+        });
+      }
+      (_f = (_e = (_d = this.formRef) === null || _d === void 0 ? void 0 : _d.current) === null || _e === void 0 ? void 0 : _e.setFieldValue) === null || _f === void 0 ? void 0 : _f.call(_e, 'dataSource', fields);
+    };
+    /**
+     * fetchData
+     */
+    class_1.prototype.fetchData = function () {
+      var _this = this;
+      return _super.prototype.fetchData.call(this).then(function (res) {
+        _this.setFieldValues(res.data[_this.getDataKey()]);
+        _this.setState({
+          isTableEditor: false
+        });
+        return res;
+      });
+    };
+    /**
+     * render
+     * @protected
+     */
+    class_1.prototype.render = function () {
+      var _this = this;
+      return react_1.default.createElement("div", {
+        className: "".concat(SearchTable_1.selectorPrefix, "-wrap")
+      }, react_1.default.createElement(antd_1.Form
+      // @ts-ignore
+      , {
+        // @ts-ignore
+        ref: this.formRef,
+        className: "".concat(SearchTable_1.selectorPrefix, "-form"),
+        component: false
+      }, react_1.default.createElement(antd_1.Form.List, {
+        name: "dataSource"
+      }, function (fields, operation, meta) {
+        var _a;
+        return react_1.default.createElement(SearchTable_1.SearchTableContext.Provider, {
+          value: {
+            // @ts-ignore
+            context: _this,
+            editable: {
+              tableEditable: {
+                // @ts-ignore
+                form: (_a = _this.formRef) === null || _a === void 0 ? void 0 : _a.current,
+                formList: {
+                  fields: fields,
+                  operation: operation,
+                  meta: meta
+                }
+              }
+            }
+          }
+        }, _this.renderChildren());
+      })));
+    };
+    return class_1;
+  }(SuperClass);
+}

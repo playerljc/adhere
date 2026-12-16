@@ -1,2 +1,136 @@
-var __assign=function(){return(__assign=Object.assign||function(e){for(var r,t=1,a=arguments.length;t<a;t++)for(var n in r=arguments[t])Object.prototype.hasOwnProperty.call(r,n)&&(e[n]=r[n]);return e}).apply(this,arguments)},__spreadArray=function(e,r,t){if(t||2===arguments.length)for(var a,n=0,i=r.length;n<i;n++)!a&&n in r||((a=a||Array.prototype.slice.call(r,0,n))[n]=r[n]);return e.concat(a||Array.prototype.slice.call(r))},__importDefault=function(e){return e&&e.__esModule?e:{default:e}},classnames_1=(Object.defineProperty(exports,"__esModule",{value:!0}),__importDefault(require("classnames"))),react_1=__importDefault(require("react")),icons_1=require("@ant-design/icons"),adhere_ui_anthoc_1=require("@baifendian/adhere-ui-anthoc"),adhere_ui_split_1=__importDefault(require("@baifendian/adhere-ui-split")),SearchTable_1=require("../../SearchTable"),_selectorPrefix="".concat(SearchTable_1.selectorPrefix,"-options-wrap"),OptionsWrap=function(e){var t,r=e.className,r=void 0===r?"":r,a=e.style,a=void 0===a?{}:a,n=e.ellipsisCount,n=void 0===n?5:n,i=e.isEllipsesShowOnlyOneAfterCollapsing,i=void 0!==i&&i,l=e.renderEllipsis,s=e.children,o=e.more,c=e.size;if(s.length<=1)t=s;else{var u=react_1.default.Children.toArray(s).filter(function(e){if(react_1.default.isValidElement(e)){e=e.props;if(e&&"conditional"in e)return!!e.conditional||"noMatch"in e&&"function"==typeof e.noMatch&&!!e.noMatch()}return!0});if(u.length<=1)t=s;else{(i||u.length>=(n<=0?3:n))&&(u=__spreadArray(__spreadArray([],u.slice(0,e=i?1:n-1),!0),[react_1.default.createElement(adhere_ui_anthoc_1.Dropdown,__assign({styles:{root:{zIndex:19999}}},null!=o?o:{},{key:"menu",menu:{items:u.slice(e).map(function(e){return{key:e.key,label:e}})}}),null!=(s=null==l?void 0:l())?s:react_1.default.createElement("a",{href:"#"},react_1.default.createElement(icons_1.EllipsisOutlined,null)))],!1)),t=__spreadArray([],u,!0);for(var _=0;_<=u.length-2;_++)(r=>{var e=t.findIndex(function(e){return e===u[r]});t.splice(e+1,0,react_1.default.createElement(adhere_ui_split_1.default,{direction:"horizontal",size:c}))})(_)}}return react_1.default.createElement("div",{className:(0,classnames_1.default)(_selectorPrefix,r),style:null!=a?a:{}},t)};OptionsWrap.displayName="OptionsWrap",exports.default=OptionsWrap;
-//# sourceMappingURL=index.js.map
+"use strict";
+
+var __assign = void 0 && (void 0).__assign || function () {
+  __assign = Object.assign || function (t) {
+    for (var s, i = 1, n = arguments.length; i < n; i++) {
+      s = arguments[i];
+      for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p)) t[p] = s[p];
+    }
+    return t;
+  };
+  return __assign.apply(this, arguments);
+};
+var __spreadArray = void 0 && (void 0).__spreadArray || function (to, from, pack) {
+  if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+    if (ar || !(i in from)) {
+      if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+      ar[i] = from[i];
+    }
+  }
+  return to.concat(ar || Array.prototype.slice.call(from));
+};
+var __importDefault = void 0 && (void 0).__importDefault || function (mod) {
+  return mod && mod.__esModule ? mod : {
+    "default": mod
+  };
+};
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+var classnames_1 = __importDefault(require("classnames"));
+var react_1 = __importDefault(require("react"));
+var icons_1 = require("@ant-design/icons");
+var adhere_ui_anthoc_1 = require("@baifendian/adhere-ui-anthoc");
+var adhere_ui_split_1 = __importDefault(require("@baifendian/adhere-ui-split"));
+var SearchTable_1 = require("../../SearchTable");
+var _selectorPrefix = "".concat(SearchTable_1.selectorPrefix, "-options-wrap");
+/**
+ * OptionsWrap
+ * @description - 表格操作列的父组件，自动加入分割线
+ * @param children
+ * @param className
+ * @param style
+ * @param ellipsisCount
+ * @param isEllipsesShowOnlyOneAfterCollapsing
+ * @param renderEllipsis
+ * @param more
+ * @param size
+ * @return {JSX.Element}
+ */
+var OptionsWrap = function (_a) {
+  var _b;
+  var _c = _a.className,
+    className = _c === void 0 ? '' : _c,
+    _d = _a.style,
+    style = _d === void 0 ? {} : _d,
+    _e = _a.ellipsisCount,
+    ellipsisCount = _e === void 0 ? 5 : _e,
+    _f = _a.isEllipsesShowOnlyOneAfterCollapsing,
+    isEllipsesShowOnlyOneAfterCollapsing = _f === void 0 ? false : _f,
+    renderEllipsis = _a.renderEllipsis,
+    children = _a.children,
+    more = _a.more,
+    size = _a.size;
+  var result;
+  if (children.length <= 1) {
+    result = children;
+  } else {
+    var cloneChildren = react_1.default.Children.toArray(children);
+    var currentChildren_1 = cloneChildren.filter(function (t) {
+      if (react_1.default.isValidElement(t)) {
+        var props = t.props;
+        if (props && 'conditional' in props) {
+          if (props.conditional) return true;
+          if ('noMatch' in props) {
+            if (typeof props.noMatch === 'function') {
+              return !!props.noMatch();
+            }
+          }
+          return false;
+        }
+      }
+      return true;
+    });
+    if (currentChildren_1.length <= 1) {
+      result = children;
+    } else {
+      var currentEllipsisCount = ellipsisCount <= 0 ? 3 : ellipsisCount;
+      if (isEllipsesShowOnlyOneAfterCollapsing || currentChildren_1.length >= currentEllipsisCount) {
+        var showOnlyOneDisplay = isEllipsesShowOnlyOneAfterCollapsing;
+        var displayEndIndex = showOnlyOneDisplay ? 1 : ellipsisCount - 1;
+        var ellipseStartIndex = showOnlyOneDisplay ? 1 : ellipsisCount - 1;
+        currentChildren_1 = __spreadArray(__spreadArray([], currentChildren_1.slice(0, displayEndIndex), true), [react_1.default.createElement(adhere_ui_anthoc_1.Dropdown, __assign({
+          styles: {
+            root: {
+              zIndex: 19999
+            }
+          }
+        }, more !== null && more !== void 0 ? more : {}, {
+          key: "menu",
+          menu: {
+            items: currentChildren_1.slice(ellipseStartIndex).map(function (_v) {
+              return {
+                // @ts-ignore
+                key: _v.key,
+                label: _v
+              };
+            })
+          }
+        }), (_b = renderEllipsis === null || renderEllipsis === void 0 ? void 0 : renderEllipsis()) !== null && _b !== void 0 ? _b : react_1.default.createElement("a", {
+          href: "#"
+        }, react_1.default.createElement(icons_1.EllipsisOutlined, null)))], false);
+      }
+      result = __spreadArray([], currentChildren_1, true);
+      var _loop_1 = function (i) {
+        var index = result.findIndex(function (t) {
+          return t === currentChildren_1[i];
+        });
+        result.splice(index + 1, 0, react_1.default.createElement(adhere_ui_split_1.default, {
+          direction: "horizontal",
+          size: size
+        }));
+      };
+      // clone   0 1 2 3 4 5
+      // current 0 1 2 3 4
+      for (var i = 0; i <= currentChildren_1.length - 2; i++) {
+        _loop_1(i);
+      }
+    }
+  }
+  return react_1.default.createElement("div", {
+    className: (0, classnames_1.default)(_selectorPrefix, className),
+    style: style !== null && style !== void 0 ? style : {}
+  }, result);
+};
+OptionsWrap.displayName = 'OptionsWrap';
+exports.default = OptionsWrap;

@@ -1,2 +1,100 @@
-var __extends=(()=>{var o=function(e,t){return(o=Object.setPrototypeOf||({__proto__:[]}instanceof Array?function(e,t){e.__proto__=t}:function(e,t){for(var r in t)Object.prototype.hasOwnProperty.call(t,r)&&(e[r]=t[r])}))(e,t)};return function(e,t){if("function"!=typeof t&&null!==t)throw new TypeError("Class extends value "+String(t)+" is not a constructor or null");function r(){this.constructor=e}o(e,t),e.prototype=null===t?Object.create(t):(r.prototype=t.prototype,new r)}})(),__assign=function(){return(__assign=Object.assign||function(e){for(var t,r=1,o=arguments.length;r<o;r++)for(var n in t=arguments[r])Object.prototype.hasOwnProperty.call(t,n)&&(e[n]=t[n]);return e}).apply(this,arguments)},__spreadArray=function(e,t,r){if(r||2===arguments.length)for(var o,n=0,a=t.length;n<a;n++)!o&&n in t||((o=o||Array.prototype.slice.call(t,0,n))[n]=t[n]);return e.concat(o||Array.prototype.slice.call(t))},__importDefault=function(e){return e&&e.__esModule?e:{default:e}},SearchTableImplement_1=(Object.defineProperty(exports,"__esModule",{value:!0}),require("../../SearchTableImplement")),Util_1=require("../../Util"),Util_2=require("../../Util"),SearchRowDragSortFactory_1=__importDefault(require("./SearchRowDragSortFactory")),SearchRowDragSortTable=(e=>{function t(){return null!==e&&e.apply(this,arguments)||this}return __extends(t,e),t.prototype.moveRow=function(a,i,c){var l=this;return void 0===c&&(c=this.getDragSortType()),new Promise(function(e){var t,r=(0,Util_1.cloneDeep)(l.props[l.getServiceName()]),o=r[l.getFetchListPropName()][l.getDataKey()]||[],n=l.getRowKey();"sort"===c?(0,Util_2.moveSort)(o,n,a[n],i[n]):(t=(0,Util_2.findRecord)(o,n,a[n]),n=(0,Util_2.findRecord)(o,n,i[n]),(0,Util_2.swap)(t,n)),r[l.getFetchListPropName()][l.getDataKey()]=__spreadArray([],o,!0),l.props.dispatch(__assign({type:"".concat(l.getServiceName(),"/receive")},r)).then(function(){return e()})})},t})((0,SearchRowDragSortFactory_1.default)(SearchTableImplement_1.SearchTableImplement));exports.default=SearchRowDragSortTable;
-//# sourceMappingURL=SearchRowDragSortTable.js.map
+"use strict";
+
+var __extends = void 0 && (void 0).__extends || function () {
+  var extendStatics = function (d, b) {
+    extendStatics = Object.setPrototypeOf || {
+      __proto__: []
+    } instanceof Array && function (d, b) {
+      d.__proto__ = b;
+    } || function (d, b) {
+      for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p];
+    };
+    return extendStatics(d, b);
+  };
+  return function (d, b) {
+    if (typeof b !== "function" && b !== null) throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+    extendStatics(d, b);
+    function __() {
+      this.constructor = d;
+    }
+    d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+  };
+}();
+var __assign = void 0 && (void 0).__assign || function () {
+  __assign = Object.assign || function (t) {
+    for (var s, i = 1, n = arguments.length; i < n; i++) {
+      s = arguments[i];
+      for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p)) t[p] = s[p];
+    }
+    return t;
+  };
+  return __assign.apply(this, arguments);
+};
+var __spreadArray = void 0 && (void 0).__spreadArray || function (to, from, pack) {
+  if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+    if (ar || !(i in from)) {
+      if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+      ar[i] = from[i];
+    }
+  }
+  return to.concat(ar || Array.prototype.slice.call(from));
+};
+var __importDefault = void 0 && (void 0).__importDefault || function (mod) {
+  return mod && mod.__esModule ? mod : {
+    "default": mod
+  };
+};
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+var SearchTableImplement_1 = require("../../SearchTableImplement");
+var Util_1 = require("../../Util");
+var Util_2 = require("../../Util");
+var SearchRowDragSortFactory_1 = __importDefault(require("./SearchRowDragSortFactory"));
+/**
+ * SearchRowDragSortTable
+ * @class
+ */
+var SearchRowDragSortTable = /** @class */function (_super) {
+  __extends(SearchRowDragSortTable, _super);
+  function SearchRowDragSortTable() {
+    return _super !== null && _super.apply(this, arguments) || this;
+  }
+  /**
+   * moveRow
+   * @param {any} dragRecord
+   * @param {any} hoverRecord
+   * @param {RowDragSortType} dragSortType - 'swap' | 'sort'，默认从 getDragSortType() 读取
+   * @return Promise<void>
+   */
+  SearchRowDragSortTable.prototype.moveRow = function (dragRecord, hoverRecord, dragSortType) {
+    var _this = this;
+    if (dragSortType === void 0) {
+      dragSortType = this.getDragSortType();
+    }
+    return new Promise(function (resolve) {
+      var listData = (0, Util_1.cloneDeep)(_this.props[_this.getServiceName()]);
+      var dataSource = listData[_this.getFetchListPropName()][_this.getDataKey()] || [];
+      var rowKey = _this.getRowKey();
+      if (dragSortType === 'sort') {
+        (0, Util_2.moveSort)(dataSource, rowKey, dragRecord[rowKey], hoverRecord[rowKey]);
+      } else {
+        var _dragRecord = (0, Util_2.findRecord)(dataSource, rowKey, dragRecord[rowKey]);
+        var _hoverRecord = (0, Util_2.findRecord)(dataSource, rowKey, hoverRecord[rowKey]);
+        (0, Util_2.swap)(_dragRecord, _hoverRecord);
+      }
+      listData[_this.getFetchListPropName()][_this.getDataKey()] = __spreadArray([], dataSource, true); /*arrayMoveImmutable(
+                                                                                                        dataSource,
+                                                                                                        dragIndex,
+                                                                                                        hoverIndex,
+                                                                                                        );*/
+      _this.props.dispatch(__assign({
+        type: "".concat(_this.getServiceName(), "/receive")
+      }, listData)).then(function () {
+        return resolve();
+      });
+    });
+  };
+  return SearchRowDragSortTable;
+}((0, SearchRowDragSortFactory_1.default)(SearchTableImplement_1.SearchTableImplement));
+exports.default = SearchRowDragSortTable;

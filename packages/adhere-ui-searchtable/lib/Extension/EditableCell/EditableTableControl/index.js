@@ -1,2 +1,182 @@
-var __createBinding=Object.create?function(e,t,n,a){void 0===a&&(a=n);var l=Object.getOwnPropertyDescriptor(t,n);l&&("get"in l?t.__esModule:!l.writable&&!l.configurable)||(l={enumerable:!0,get:function(){return t[n]}}),Object.defineProperty(e,a,l)}:function(e,t,n,a){e[a=void 0===a?n:a]=t[n]},__setModuleDefault=Object.create?function(e,t){Object.defineProperty(e,"default",{enumerable:!0,value:t})}:function(e,t){e.default=t},__importStar=(()=>{var l=function(e){return(l=Object.getOwnPropertyNames||function(e){var t,n=[];for(t in e)Object.prototype.hasOwnProperty.call(e,t)&&(n[n.length]=t);return n})(e)};return function(e){if(e&&e.__esModule)return e;var t={};if(null!=e)for(var n=l(e),a=0;a<n.length;a++)"default"!==n[a]&&__createBinding(t,e,n[a]);return __setModuleDefault(t,e),t}})(),__importDefault=function(e){return e&&e.__esModule?e:{default:e}},classnames_1=(Object.defineProperty(exports,"__esModule",{value:!0}),__importDefault(require("classnames"))),react_1=__importStar(require("react")),adhere_ui_conditionalrender_1=__importDefault(require("@baifendian/adhere-ui-conditionalrender")),adhere_util_intl_1=__importDefault(require("@baifendian/adhere-util-intl")),SearchTable_1=require("../../../SearchTable"),EditableTableControl=function(e){var t=e.className,n=e.styles,a=e.renderEditorTable,l=e.renderSave,r=e.renderCancel,i=e.onEditor,o=e.onSave,c=(0,react_1.useContext)(SearchTable_1.SearchTableContext),u=(0,react_1.useCallback)(function(){return react_1.default.createElement("a",null,adhere_util_intl_1.default.get("save"))},[]),d=(0,react_1.useCallback)(function(){return react_1.default.createElement("a",null,adhere_util_intl_1.default.get("cancel"))},[]),_=(0,react_1.useCallback)(function(){return react_1.default.createElement("a",null,adhere_util_intl_1.default.get("edit_table"))},[]),f=(0,react_1.useCallback)(function(e){return o?o(e.dataSource).then(function(){return b(e.dataSource)}):b(e.dataSource)},[]),s=(0,react_1.useCallback)(function(){var e;i?null!=(e=null==i?void 0:i())&&e.then(function(){return v()}):v()},[]),b=function(e){var t;return null==(t=null==(t=null==c?void 0:c.context)?void 0:t.updateEditorData(e))?void 0:t.then(function(){return m()})},v=function(){var e,t;null!=(e=null==(t=null==c?void 0:c.context)?void 0:t.setFieldValues)&&e.call(t,null==(e=null==c?void 0:c.context)?void 0:e.getData()),null!=(t=null==c?void 0:c.context)&&t.setState({isTableEditor:!0})},m=function(){var e;return null==(e=null==c?void 0:c.context)?void 0:e.setState({isTableEditor:!1})};return react_1.default.createElement("div",{className:(0,classnames_1.default)("".concat(SearchTable_1.selectorPrefix,"-editor-table-control"),t),style:null!=n?n:{}},react_1.default.createElement(adhere_ui_conditionalrender_1.default,{conditional:!(null!=c&&c.context.state.isTableEditor),noMatch:function(){return react_1.default.createElement("div",{className:"".concat(SearchTable_1.selectorPrefix,"-editor-table-control-save-cancel")},react_1.default.createElement("div",{className:"".concat(SearchTable_1.selectorPrefix,"-editor-table-control-save-cancel-item"),onClick:function(){var e,t;return null==(t=null==(e=null==(e=null==(e=null==(e=null==c?void 0:c.editable)?void 0:e.tableEditable)?void 0:e.form)?void 0:e.validateFields())?void 0:e.then)?void 0:t.call(e,function(e){return f(e)})}},react_1.default.createElement(adhere_ui_conditionalrender_1.default,{conditional:!l,noMatch:function(){return null==l?void 0:l()}},function(){return u()})),react_1.default.createElement("div",{className:"".concat(SearchTable_1.selectorPrefix,"-editor-table-control-save-cancel-item"),onClick:m},react_1.default.createElement(adhere_ui_conditionalrender_1.default,{conditional:!r,noMatch:function(){return null==r?void 0:r()}},function(){return d()})))}},function(){return react_1.default.createElement("div",{className:"".concat(SearchTable_1.selectorPrefix,"-editor-table-control-edit"),onClick:s},react_1.default.createElement(adhere_ui_conditionalrender_1.default,{conditional:!a,noMatch:function(){return null==a?void 0:a()}},function(){return _()}))}))};EditableTableControl.displayName="EditableTableControl",exports.default=EditableTableControl;
-//# sourceMappingURL=index.js.map
+"use strict";
+
+var __createBinding = void 0 && (void 0).__createBinding || (Object.create ? function (o, m, k, k2) {
+  if (k2 === undefined) k2 = k;
+  var desc = Object.getOwnPropertyDescriptor(m, k);
+  if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+    desc = {
+      enumerable: true,
+      get: function () {
+        return m[k];
+      }
+    };
+  }
+  Object.defineProperty(o, k2, desc);
+} : function (o, m, k, k2) {
+  if (k2 === undefined) k2 = k;
+  o[k2] = m[k];
+});
+var __setModuleDefault = void 0 && (void 0).__setModuleDefault || (Object.create ? function (o, v) {
+  Object.defineProperty(o, "default", {
+    enumerable: true,
+    value: v
+  });
+} : function (o, v) {
+  o["default"] = v;
+});
+var __importStar = void 0 && (void 0).__importStar || function () {
+  var ownKeys = function (o) {
+    ownKeys = Object.getOwnPropertyNames || function (o) {
+      var ar = [];
+      for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+      return ar;
+    };
+    return ownKeys(o);
+  };
+  return function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+    __setModuleDefault(result, mod);
+    return result;
+  };
+}();
+var __importDefault = void 0 && (void 0).__importDefault || function (mod) {
+  return mod && mod.__esModule ? mod : {
+    "default": mod
+  };
+};
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+var classnames_1 = __importDefault(require("classnames"));
+var react_1 = __importStar(require("react"));
+var adhere_ui_conditionalrender_1 = __importDefault(require("@baifendian/adhere-ui-conditionalrender"));
+var adhere_util_intl_1 = __importDefault(require("@baifendian/adhere-util-intl"));
+var SearchTable_1 = require("../../../SearchTable");
+/**
+ * EditableTableControl
+ * @description 编辑表格的控制器
+ * @param className
+ * @param styles
+ * @param renderEditorTable
+ * @param renderSave
+ * @param renderCancel
+ * @param rowKey
+ * @param onEditor
+ * @param onSave
+ */
+var EditableTableControl = function (_a) {
+  var className = _a.className,
+    styles = _a.styles,
+    renderEditorTable = _a.renderEditorTable,
+    renderSave = _a.renderSave,
+    renderCancel = _a.renderCancel,
+    onEditor = _a.onEditor,
+    onSave = _a.onSave;
+  var context = (0, react_1.useContext)(SearchTable_1.SearchTableContext);
+  var renderDefaultSave = (0, react_1.useCallback)(function () {
+    return react_1.default.createElement("a", null, adhere_util_intl_1.default.get('save'));
+  }, []);
+  var renderDefaultCancel = (0, react_1.useCallback)(function () {
+    return react_1.default.createElement("a", null, adhere_util_intl_1.default.get('cancel'));
+  }, []);
+  var renderDefaultEditorTable = (0, react_1.useCallback)(function () {
+    return react_1.default.createElement("a", null, adhere_util_intl_1.default.get('edit_table'));
+  }, []);
+  var validateFieldsSuccess = (0, react_1.useCallback)(function (values) {
+    if (onSave) {
+      return onSave(values.dataSource).then(function () {
+        return updateEditorCellTableData(values.dataSource);
+      });
+    }
+    return updateEditorCellTableData(values.dataSource);
+  }, []);
+  var _onEditor = (0, react_1.useCallback)(function () {
+    var _a;
+    if (onEditor) {
+      (_a = onEditor === null || onEditor === void 0 ? void 0 : onEditor()) === null || _a === void 0 ? void 0 : _a.then(function () {
+        return updateTableEdit();
+      });
+      return;
+    }
+    updateTableEdit();
+  }, []);
+  var updateEditorCellTableData = function (changeData) {
+    var _a, _b;
+    // @ts-ignore
+    return (_b = (_a = context === null || context === void 0 ? void 0 : context.context) === null || _a === void 0 ? void 0 : _a.updateEditorData(changeData)) === null || _b === void 0 ? void 0 : _b.then(function () {
+      return reset();
+    });
+  };
+  var updateTableEdit = function () {
+    var _a, _b, _c, _d;
+    // @ts-ignore
+    (_b = (_a = context === null || context === void 0 ? void 0 : context.context) === null || _a === void 0 ? void 0 : _a.setFieldValues) === null || _b === void 0 ? void 0 : _b.call(_a, (_c = context === null || context === void 0 ? void 0 : context.context) === null || _c === void 0 ? void 0 : _c.getData());
+    // @ts-ignore
+    (_d = context === null || context === void 0 ? void 0 : context.context) === null || _d === void 0 ? void 0 : _d.setState({
+      isTableEditor: true
+    });
+  };
+  /**
+   * reset
+   * @description 取消
+   */
+  var reset = function () {
+    var _a;
+    // @ts-ignore
+    return (_a = context === null || context === void 0 ? void 0 : context.context) === null || _a === void 0 ? void 0 : _a.setState({
+      isTableEditor: false
+    });
+  };
+  return react_1.default.createElement("div", {
+    className: (0, classnames_1.default)("".concat(SearchTable_1.selectorPrefix, "-editor-table-control"), className),
+    style: styles !== null && styles !== void 0 ? styles : {}
+  }, react_1.default.createElement(adhere_ui_conditionalrender_1.default, {
+    conditional: !(context === null || context === void 0 ? void 0 : context.context.state.isTableEditor),
+    noMatch: function () {
+      return react_1.default.createElement("div", {
+        className: "".concat(SearchTable_1.selectorPrefix, "-editor-table-control-save-cancel")
+      }, react_1.default.createElement("div", {
+        className: "".concat(SearchTable_1.selectorPrefix, "-editor-table-control-save-cancel-item"),
+        onClick: function () {
+          var _a, _b, _c, _d, _e;
+          return (_e = (_d = (_c = (_b = (_a = context === null || context === void 0 ? void 0 : context.editable) === null || _a === void 0 ? void 0 : _a.tableEditable) === null || _b === void 0 ? void 0 : _b.form) === null || _c === void 0 ? void 0 : _c.validateFields()) === null || _d === void 0 ? void 0 : _d.then) === null || _e === void 0 ? void 0 : _e.call(_d, function (values) {
+            return validateFieldsSuccess(values);
+          });
+        }
+      }, react_1.default.createElement(adhere_ui_conditionalrender_1.default, {
+        conditional: !renderSave,
+        noMatch: function () {
+          return renderSave === null || renderSave === void 0 ? void 0 : renderSave();
+        }
+      }, function () {
+        return renderDefaultSave();
+      })), react_1.default.createElement("div", {
+        className: "".concat(SearchTable_1.selectorPrefix, "-editor-table-control-save-cancel-item"),
+        onClick: reset
+      }, react_1.default.createElement(adhere_ui_conditionalrender_1.default, {
+        conditional: !renderCancel,
+        noMatch: function () {
+          return renderCancel === null || renderCancel === void 0 ? void 0 : renderCancel();
+        }
+      }, function () {
+        return renderDefaultCancel();
+      })));
+    }
+  }, function () {
+    return react_1.default.createElement("div", {
+      className: "".concat(SearchTable_1.selectorPrefix, "-editor-table-control-edit"),
+      onClick: _onEditor
+    }, react_1.default.createElement(adhere_ui_conditionalrender_1.default, {
+      conditional: !renderEditorTable,
+      noMatch: function () {
+        return renderEditorTable === null || renderEditorTable === void 0 ? void 0 : renderEditorTable();
+      }
+    }, function () {
+      return renderDefaultEditorTable();
+    }));
+  }));
+};
+EditableTableControl.displayName = 'EditableTableControl';
+exports.default = EditableTableControl;

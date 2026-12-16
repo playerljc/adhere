@@ -1,2 +1,53 @@
-Object.defineProperty(exports,"__esModule",{value:!0}),exports.Memo=void 0;var Memo=(()=>{function t(){this.memo=[]}return t.prototype.isEmpty=function(){return!this.memo.length},t.prototype.add=function(t,e){this.memo.push({path:t,components:e})},t.prototype.findByPath=function(e){return this.memo.find(function(t){return t.path===e})},t.prototype.findIndexByPath=function(e){return this.memo.findIndex(function(t){return t.path===e})},t.prototype.deleteByPath=function(e){var n=this;this.memo.filter(function(t){return t.path.startsWith(e)}).forEach(function(t){t=t.path;n.deleteByIndex(n.findIndexByPath(t))})},t.prototype.clearAll=function(){this.memo=[]},t.prototype.deleteByIndex=function(t){return this.memo.splice(t,1)},t})();exports.Memo=Memo,exports.default={create:function(){return new Memo}};
-//# sourceMappingURL=memo.js.map
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.Memo = void 0;
+var Memo = /** @class */function () {
+  function Memo() {
+    this.memo = [];
+  }
+  Memo.prototype.isEmpty = function () {
+    return !this.memo.length;
+  };
+  Memo.prototype.add = function (path, components) {
+    this.memo.push({
+      path: path,
+      components: components
+    });
+  };
+  Memo.prototype.findByPath = function (path) {
+    return this.memo.find(function (t) {
+      return t.path === path;
+    });
+  };
+  Memo.prototype.findIndexByPath = function (path) {
+    return this.memo.findIndex(function (t) {
+      return t.path === path;
+    });
+  };
+  Memo.prototype.deleteByPath = function (_path) {
+    var _this = this;
+    this.memo.filter(function (_a) {
+      var path = _a.path;
+      return path.startsWith(_path);
+    }).forEach(function (_a) {
+      var path = _a.path;
+      _this.deleteByIndex(_this.findIndexByPath(path));
+    });
+  };
+  Memo.prototype.clearAll = function () {
+    this.memo = [];
+  };
+  Memo.prototype.deleteByIndex = function (index) {
+    return this.memo.splice(index, 1);
+  };
+  return Memo;
+}();
+exports.Memo = Memo;
+exports.default = {
+  create: function () {
+    return new Memo();
+  }
+};

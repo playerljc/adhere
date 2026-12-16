@@ -1,2 +1,90 @@
-var __extends=(()=>{var o=function(e,t){return(o=Object.setPrototypeOf||({__proto__:[]}instanceof Array?function(e,t){e.__proto__=t}:function(e,t){for(var r in t)Object.prototype.hasOwnProperty.call(t,r)&&(e[r]=t[r])}))(e,t)};return function(e,t){if("function"!=typeof t&&null!==t)throw new TypeError("Class extends value "+String(t)+" is not a constructor or null");function r(){this.constructor=e}o(e,t),e.prototype=null===t?Object.create(t):(r.prototype=t.prototype,new r)}})(),__assign=function(){return(__assign=Object.assign||function(e){for(var t,r=1,o=arguments.length;r<o;r++)for(var a in t=arguments[r])Object.prototype.hasOwnProperty.call(t,a)&&(e[a]=t[a]);return e}).apply(this,arguments)},__importDefault=function(e){return e&&e.__esModule?e:{default:e}},dayjs_1=(Object.defineProperty(exports,"__esModule",{value:!0}),__importDefault(require("dayjs"))),Util_1=require("../Util"),SearchEditableCellTable_1=__importDefault(require("./SearchEditableCellTable")),SearchEditableRowFactory_1=__importDefault(require("./SearchEditableRowFactory")),SearchEditableRowTable=(e=>{function t(){return null!==e&&e.apply(this,arguments)||this}return __extends(t,e),t.prototype.updateEditorCellRowData=function(e){var r=this,n=e.values,i=e.record;return new Promise(function(e){var t=(0,Util_1.cloneDeep)(r.props[r.getServiceName()]),o=t[r.getFetchListPropName()][r.getDataKey()]||[],a=r.getRowKey();Object.keys(n).forEach(function(e){var t=n[e],r=(dayjs_1.default.isDayjs(t)&&(t=t.valueOf()),(0,Util_1.findRecord)(o,a,i[a]));r&&(r[e]=t)}),r.props.dispatch(__assign({type:"".concat(r.getServiceName(),"/receive")},t)).then(function(){return e()})})},t})((0,SearchEditableRowFactory_1.default)(SearchEditableCellTable_1.default));exports.default=SearchEditableRowTable;
-//# sourceMappingURL=SearchEditableRowTable.js.map
+"use strict";
+
+var __extends = void 0 && (void 0).__extends || function () {
+  var extendStatics = function (d, b) {
+    extendStatics = Object.setPrototypeOf || {
+      __proto__: []
+    } instanceof Array && function (d, b) {
+      d.__proto__ = b;
+    } || function (d, b) {
+      for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p];
+    };
+    return extendStatics(d, b);
+  };
+  return function (d, b) {
+    if (typeof b !== "function" && b !== null) throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+    extendStatics(d, b);
+    function __() {
+      this.constructor = d;
+    }
+    d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+  };
+}();
+var __assign = void 0 && (void 0).__assign || function () {
+  __assign = Object.assign || function (t) {
+    for (var s, i = 1, n = arguments.length; i < n; i++) {
+      s = arguments[i];
+      for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p)) t[p] = s[p];
+    }
+    return t;
+  };
+  return __assign.apply(this, arguments);
+};
+var __importDefault = void 0 && (void 0).__importDefault || function (mod) {
+  return mod && mod.__esModule ? mod : {
+    "default": mod
+  };
+};
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+var dayjs_1 = __importDefault(require("dayjs"));
+var Util_1 = require("../Util");
+var SearchEditableCellTable_1 = __importDefault(require("./SearchEditableCellTable"));
+var SearchEditableRowFactory_1 = __importDefault(require("./SearchEditableRowFactory"));
+/**
+ * SearchEditableRowTable
+ * @class
+ * @classdesc 行可编辑的表格
+ */
+var SearchEditableRowTable = /** @class */function (_super) {
+  __extends(SearchEditableRowTable, _super);
+  function SearchEditableRowTable() {
+    return _super !== null && _super.apply(this, arguments) || this;
+  }
+  /**
+   * updateEditorCellRowData
+   * @description 更新可编辑单元格一行的数据
+   * @param values 一行的数据
+   * @param record
+   * @return Promise<void>
+   */
+  SearchEditableRowTable.prototype.updateEditorCellRowData = function (_a) {
+    var _this = this;
+    var values = _a.values,
+      record = _a.record;
+    return new Promise(function (resolve) {
+      var listData = (0, Util_1.cloneDeep)(_this.props[_this.getServiceName()]);
+      var dataSource = listData[_this.getFetchListPropName()][_this.getDataKey()] || [];
+      var rowKey = _this.getRowKey();
+      var keys = Object.keys(values);
+      keys.forEach(function (dataIndex) {
+        var value = values[dataIndex];
+        if (dayjs_1.default.isDayjs(value)) {
+          value = value.valueOf();
+        }
+        var recordItem = (0, Util_1.findRecord)(dataSource, rowKey, record[rowKey]);
+        if (recordItem) {
+          recordItem[dataIndex] = value;
+        }
+      });
+      _this.props.dispatch(__assign({
+        type: "".concat(_this.getServiceName(), "/receive")
+      }, listData)).then(function () {
+        return resolve();
+      });
+    });
+  };
+  return SearchEditableRowTable;
+}((0, SearchEditableRowFactory_1.default)(SearchEditableCellTable_1.default));
+exports.default = SearchEditableRowTable;

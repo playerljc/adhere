@@ -1,2 +1,161 @@
-var __extends=(()=>{var a=function(e,t){return(a=Object.setPrototypeOf||({__proto__:[]}instanceof Array?function(e,t){e.__proto__=t}:function(e,t){for(var r in t)Object.prototype.hasOwnProperty.call(t,r)&&(e[r]=t[r])}))(e,t)};return function(e,t){if("function"!=typeof t&&null!==t)throw new TypeError("Class extends value "+String(t)+" is not a constructor or null");function r(){this.constructor=e}a(e,t),e.prototype=null===t?Object.create(t):(r.prototype=t.prototype,new r)}})(),__assign=function(){return(__assign=Object.assign||function(e){for(var t,r=1,a=arguments.length;r<a;r++)for(var n in t=arguments[r])Object.prototype.hasOwnProperty.call(t,n)&&(e[n]=t[n]);return e}).apply(this,arguments)},__importDefault=function(e){return e&&e.__esModule?e:{default:e}},dayjs_1=(Object.defineProperty(exports,"__esModule",{value:!0}),__importDefault(require("dayjs"))),SearchTableImplement_1=require("../SearchTableImplement"),Util_1=require("../Util"),SearchEditableCellFactory_1=__importDefault(require("./SearchEditableCellFactory")),SearchEditableCellTable=(e=>{function t(){return null!==e&&e.apply(this,arguments)||this}return __extends(t,e),t.prototype.updateEditorCellDate=function(e){var n=this,o=e.record,l=e.dataIndex,i=e.value;return new Promise(function(e){var t,r,a;o[l]!==i&&(a=(t=(0,Util_1.cloneDeep)(n.props[n.getServiceName()]))[n.getFetchListPropName()][n.getDataKey()]||[],r=n.getRowKey(),a=(0,Util_1.findRecord)(a,r,o[r]))?(a[l]=i,n.props.dispatch(__assign({type:"".concat(n.getServiceName(),"/receive")},t)).then(function(){return e()})):e()})},t.prototype.updateEditorCellsDate=function(r){var o=this;return new Promise(function(e){var t=(0,Util_1.cloneDeep)(o.props[o.getServiceName()]),a=t[o.getFetchListPropName()][o.getDataKey()]||[],n=o.getRowKey();r.forEach(function(e){var t=e.value,r=e.dataIndex,e=(0,Util_1.findRecord)(a,n,e.record[n]);e&&(dayjs_1.default.isDayjs(t)?e[r]=t.valueOf():e[r]=t)}),o.props.dispatch(__assign({type:"".concat(o.getServiceName(),"/receive")},t)).then(function(){return e()})})},t.prototype.updateEditorCellDateData=function(e){var t=e.record,r=e.value;return this.updateEditorCellDate({record:t,dataIndex:e.dataIndex,value:null==r?void 0:r.valueOf()})},t})((0,SearchEditableCellFactory_1.default)(SearchTableImplement_1.SearchTableImplement));exports.default=SearchEditableCellTable;
-//# sourceMappingURL=SearchEditableCellTable.js.map
+"use strict";
+
+var __extends = void 0 && (void 0).__extends || function () {
+  var extendStatics = function (d, b) {
+    extendStatics = Object.setPrototypeOf || {
+      __proto__: []
+    } instanceof Array && function (d, b) {
+      d.__proto__ = b;
+    } || function (d, b) {
+      for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p];
+    };
+    return extendStatics(d, b);
+  };
+  return function (d, b) {
+    if (typeof b !== "function" && b !== null) throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+    extendStatics(d, b);
+    function __() {
+      this.constructor = d;
+    }
+    d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+  };
+}();
+var __assign = void 0 && (void 0).__assign || function () {
+  __assign = Object.assign || function (t) {
+    for (var s, i = 1, n = arguments.length; i < n; i++) {
+      s = arguments[i];
+      for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p)) t[p] = s[p];
+    }
+    return t;
+  };
+  return __assign.apply(this, arguments);
+};
+var __importDefault = void 0 && (void 0).__importDefault || function (mod) {
+  return mod && mod.__esModule ? mod : {
+    "default": mod
+  };
+};
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+var dayjs_1 = __importDefault(require("dayjs"));
+var SearchTableImplement_1 = require("../SearchTableImplement");
+var Util_1 = require("../Util");
+var SearchEditableCellFactory_1 = __importDefault(require("./SearchEditableCellFactory"));
+/**
+ * SearchEditableCellTable
+ * @class
+ * @classdesc 可编辑单元格的表格
+ */
+var SearchEditableCellTable = /** @class */function (_super) {
+  __extends(SearchEditableCellTable, _super);
+  function SearchEditableCellTable() {
+    return _super !== null && _super.apply(this, arguments) || this;
+  }
+  /**
+   * updateEditorCellDate
+   * @description 更新可编辑单元格的数据
+   * @param record 行数据
+   * @param dataIndex 列索引
+   * @param value 更新的值
+   * @return Promise<void>
+   */
+  SearchEditableCellTable.prototype.updateEditorCellDate = function (_a) {
+    var _this = this;
+    var record = _a.record,
+      dataIndex = _a.dataIndex,
+      value = _a.value;
+    return new Promise(function (resolve) {
+      if (record[dataIndex] === value) {
+        resolve();
+        return;
+      }
+      var listData = (0, Util_1.cloneDeep)(_this.props[_this.getServiceName()]);
+      var dataSource = listData[_this.getFetchListPropName()][_this.getDataKey()] || [];
+      var rowKey = _this.getRowKey();
+      var recordItem = (0, Util_1.findRecord)(dataSource, rowKey, record[rowKey]);
+      if (recordItem) {
+        recordItem[dataIndex] = value;
+        _this.props.dispatch(__assign({
+          type: "".concat(_this.getServiceName(), "/receive")
+        }, listData)).then(function () {
+          return resolve();
+        });
+      } else resolve();
+    });
+  };
+  /**
+   * updateEditorCellsDate
+   * @description 修改cells的值
+   * @param values
+   */
+  SearchEditableCellTable.prototype.updateEditorCellsDate = function (values) {
+    var _this = this;
+    return new Promise(function (resolve) {
+      var listData = (0, Util_1.cloneDeep)(_this.props[_this.getServiceName()]);
+      var dataSource = listData[_this.getFetchListPropName()][_this.getDataKey()] || [];
+      var rowKey = _this.getRowKey();
+      values.forEach(function (_a) {
+        var value = _a.value,
+          dataIndex = _a.dataIndex,
+          record = _a.record;
+        var recordItem = (0, Util_1.findRecord)(dataSource, rowKey, record[rowKey]);
+        if (recordItem) {
+          if (dayjs_1.default.isDayjs(value)) {
+            recordItem[dataIndex] = value.valueOf();
+          } else {
+            recordItem[dataIndex] = value;
+          }
+        }
+      });
+      _this.props.dispatch(__assign({
+        type: "".concat(_this.getServiceName(), "/receive")
+      }, listData)).then(function () {
+        return resolve();
+      });
+    });
+  };
+  /**
+   * updateEditorCellDateData
+   * @description 更新日期类型可编辑单元格的数据
+   * @param record
+   * @param dataIndex
+   * @param value
+   * @return Promise<void>
+   */
+  SearchEditableCellTable.prototype.updateEditorCellDateData = function (_a) {
+    var record = _a.record,
+      dataIndex = _a.dataIndex,
+      value = _a.value;
+    return this.updateEditorCellDate({
+      record: record,
+      dataIndex: dataIndex,
+      value: value === null || value === void 0 ? void 0 : value.valueOf()
+    });
+    // return new Promise((resolve) => {
+    //   if (record[dataIndex] === value?.valueOf()) {
+    //     resolve();
+    //     return;
+    //   }
+    //
+    //   const listData = cloneDeep(this.props[this.getServiceName()]);
+    //   const dataSource = listData[this.getFetchListPropName()][this.getDataKey()] || [];
+    //   const rowKey = this.getRowKey();
+    //
+    //   const recordItem = dataSource.find((t) => t[rowKey] === record[rowKey]);
+    //   if (recordItem) {
+    //     recordItem[dataIndex] = value?.valueOf();
+    //
+    //     this.props
+    //       .dispatch({
+    //         type: `${this.getServiceName()}/receive`,
+    //         // [this.getServiceName()]: listData,
+    //         ...listData,
+    //       })
+    //       .then(() => resolve());
+    //   } else resolve();
+    // });
+  };
+  return SearchEditableCellTable;
+}((0, SearchEditableCellFactory_1.default)(SearchTableImplement_1.SearchTableImplement));
+exports.default = SearchEditableCellTable;

@@ -1,2 +1,274 @@
-var __assign=function(){return(__assign=Object.assign||function(e){for(var n,t=1,l=arguments.length;t<l;t++)for(var i in n=arguments[t])Object.prototype.hasOwnProperty.call(n,i)&&(e[i]=n[i]);return e}).apply(this,arguments)},__rest=function(e,n){var t={};for(i in e)Object.prototype.hasOwnProperty.call(e,i)&&n.indexOf(i)<0&&(t[i]=e[i]);if(null!=e&&"function"==typeof Object.getOwnPropertySymbols)for(var l=0,i=Object.getOwnPropertySymbols(e);l<i.length;l++)n.indexOf(i[l])<0&&Object.prototype.propertyIsEnumerable.call(e,i[l])&&(t[i[l]]=e[i[l]]);return t};function parseWidthToNumber(e){if("number"==typeof e&&!Number.isNaN(e)&&0<e)return e;if("string"==typeof e){e=parseFloat(e);if(!Number.isNaN(e)&&0<e)return e}}function getRenderedColWidth(e){var n;if(e)return"number"==typeof(n=null==(n=null==(n=e.getBoundingClientRect)?void 0:n.call(e))?void 0:n.width)&&0<n?n:parseWidthToNumber(null==(n=e.style)?void 0:n.width)||("number"==typeof(n=e.offsetWidth)&&0<n?n:void 0)}function flattenLeafColumns(e){return(e=void 0===e?[]:e).reduce(function(e,n){return null!=n&&n.children&&Array.isArray(n.children)?e.concat(flattenLeafColumns(n.children)):e.concat(n)},[])}function getHeaderColElements(e){var n=null==(n=null==(e=null==(e=null==e?void 0:e.tableWrapRef)?void 0:e.current)?void 0:e.querySelectorAll)?void 0:n.call(e,".ant-table-header > table > colgroup > col");return null!=n&&n.length?Array.from(n):[]}function getLeadingColCount(e){var n=0;return e.getRowSelection()&&(n+=1),e.isShowNumber()&&(n+=1),n}function isColumnVisible(e){var n;return!("$hide"in e&&e.$hide||"$authorized"in e&&(null==(n=null==e?void 0:e.$authorized)||!n.call(e)))}function getVisibleLeafColumns(e){var n;return flattenLeafColumns((null!=(n=null==(n=null==e?void 0:e.getColumns)?void 0:n.call(e))?n:[]).filter(isColumnVisible))}function freezeColumnWidthsFromDOM(e,l){var i=getHeaderColElements(e),n=getVisibleLeafColumns(e),r=getLeadingColCount(e);n.forEach(function(e,n){var t=null==e?void 0:e.key;null==t||l.has(t)||(e=parseWidthToNumber(e.width),n=getRenderedColWidth(i[r+n]),"number"==typeof(e=null!=e?e:n)&&0<e&&l.set(t,{width:e,height:0}))})}function handleResize(t,l,i){return function(e,n){n=n.size;freezeColumnWidthsFromDOM(t,i),i.set(l.key,n),t.forceUpdate()}}function handleResizeStart(e,n){return function(){freezeColumnWidthsFromDOM(e,n)}}function resolveResizableWidth(e){var n=e.column,t=e.columnsWidth,l=e.computedWidth,e=e.isEmpty,t=t.get(n.key);if(t){t=parseWidthToNumber(t.width);if(t)return t}t=parseWidthToNumber(n.width);return t||parseWidthToNumber(n.minWidth)||(e?void 0:parseWidthToNumber(l))}Object.defineProperty(exports,"__esModule",{value:!0}),exports.default=function(e){var t=e.columnsWidth,i=e.context,n=e.index,r=e.column,e=getHeaderColElements(i),l=getLeadingColCount(i),o=getVisibleLeafColumns(i).findIndex(function(e){return(null==e?void 0:e.key)===(null==r?void 0:r.key)||(null==e?void 0:e.dataIndex)===(null==r?void 0:r.dataIndex)}),u=getRenderedColWidth(e.length>l?e[l+(0<=o?o:n)]:null),a=0===(null!=(l=null==(e=null==i?void 0:i.getDataSource)?void 0:e.call(i))?l:[]).length,d=resolveResizableWidth({column:r,columnsWidth:t,computedWidth:u,isEmpty:a});return __assign(__assign(__assign({},r),"number"==typeof d?{width:d}:{}),{onHeaderCell:function(){function l(e){for(var n,t=0;t<e.length;t++){if(e[t].dataIndex===r.dataIndex){n=e[t];break}if(e[t].children&&Array.isArray(e[t].children)&&(n=l(e[t].children)))break}return n}var e,n=i.getTableColumns(),n=null!=(n=l(n))?n:r,n=(n.onHeaderCell,__rest(n,["onHeaderCell"]));return{width:null!=(e=resolveResizableWidth({column:__assign(__assign({},n),{key:r.key,minWidth:null!=(e=r.minWidth)?e:n.minWidth}),columnsWidth:t,computedWidth:u,isEmpty:a}))?e:d,onResizeStart:handleResizeStart(i,t),onResize:handleResize(i,n,t),column:n}}})};
-//# sourceMappingURL=SearchTableResizableColumnItem.js.map
+"use strict";
+
+var __assign = void 0 && (void 0).__assign || function () {
+  __assign = Object.assign || function (t) {
+    for (var s, i = 1, n = arguments.length; i < n; i++) {
+      s = arguments[i];
+      for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p)) t[p] = s[p];
+    }
+    return t;
+  };
+  return __assign.apply(this, arguments);
+};
+var __rest = void 0 && (void 0).__rest || function (s, e) {
+  var t = {};
+  for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0) t[p] = s[p];
+  if (s != null && typeof Object.getOwnPropertySymbols === "function") for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
+    if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i])) t[p[i]] = s[p[i]];
+  }
+  return t;
+};
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+/**
+ * parseWidthToNumber
+ * @description 将列宽解析为可用于 Resizable 的 number；width: {} 等无效值返回 undefined
+ */
+function parseWidthToNumber(width) {
+  if (typeof width === 'number' && !Number.isNaN(width) && width > 0) {
+    return width;
+  }
+  if (typeof width === 'string') {
+    var value = parseFloat(width);
+    if (!Number.isNaN(value) && value > 0) {
+      return value;
+    }
+  }
+  // width: {} / null / undefined / 0 都视为无效，回退到 DOM 实测宽度
+  return undefined;
+}
+/**
+ * getRenderedColWidth
+ * @description 从 colgroup 读取列的实际渲染宽度（auto / max-content 场景下 style.width 可能为空）
+ */
+function getRenderedColWidth(colEl) {
+  var _a, _b, _c;
+  if (!colEl) {
+    return undefined;
+  }
+  var rectWidth = (_b = (_a = colEl.getBoundingClientRect) === null || _a === void 0 ? void 0 : _a.call(colEl)) === null || _b === void 0 ? void 0 : _b.width;
+  if (typeof rectWidth === 'number' && rectWidth > 0) {
+    return rectWidth;
+  }
+  var styleWidth = parseWidthToNumber((_c = colEl.style) === null || _c === void 0 ? void 0 : _c.width);
+  if (styleWidth) {
+    return styleWidth;
+  }
+  var offsetWidth = colEl.offsetWidth;
+  if (typeof offsetWidth === 'number' && offsetWidth > 0) {
+    return offsetWidth;
+  }
+  return undefined;
+}
+/**
+ * flattenLeafColumns
+ * @description 展开表头分组，得到与 colgroup 对齐的叶子列
+ */
+function flattenLeafColumns(columns) {
+  if (columns === void 0) {
+    columns = [];
+  }
+  return columns.reduce(function (result, column) {
+    if ((column === null || column === void 0 ? void 0 : column.children) && Array.isArray(column.children)) {
+      return result.concat(flattenLeafColumns(column.children));
+    }
+    return result.concat(column);
+  }, []);
+}
+/**
+ * getHeaderColElements
+ * @description 获取表头 colgroup 中的 col 节点
+ */
+function getHeaderColElements(context) {
+  var _a, _b, _c;
+  var colEls = (_c = (_b = (_a = context === null || context === void 0 ? void 0 : context.tableWrapRef) === null || _a === void 0 ? void 0 : _a.current) === null || _b === void 0 ? void 0 : _b.querySelectorAll) === null || _c === void 0 ? void 0 : _c.call(_b, '.ant-table-header > table > colgroup > col');
+  return (colEls === null || colEls === void 0 ? void 0 : colEls.length) ? Array.from(colEls) : [];
+}
+/**
+ * getLeadingColCount
+ * @description 选择列 / 序号列占用的前置 col 数量
+ */
+function getLeadingColCount(context) {
+  var spanCount = 0;
+  if (context.getRowSelection()) {
+    spanCount += 1;
+  }
+  if (context.isShowNumber()) {
+    spanCount += 1;
+  }
+  return spanCount;
+}
+/**
+ * isColumnVisible
+ * @description 与 getTableColumns 的显隐规则保持一致
+ */
+function isColumnVisible(column) {
+  var _a;
+  if ('$hide' in column && !!column.$hide) {
+    return false;
+  }
+  if ('$authorized' in column) {
+    return !!((_a = column === null || column === void 0 ? void 0 : column.$authorized) === null || _a === void 0 ? void 0 : _a.call(column));
+  }
+  return true;
+}
+/**
+ * getVisibleLeafColumns
+ * @description 取可见叶子列；这里用 getColumns，避免调用 getTableColumns 重入 resizable 处理
+ */
+function getVisibleLeafColumns(context) {
+  var _a, _b;
+  var columns = ((_b = (_a = context === null || context === void 0 ? void 0 : context.getColumns) === null || _a === void 0 ? void 0 : _a.call(context)) !== null && _b !== void 0 ? _b : []).filter(isColumnVisible);
+  return flattenLeafColumns(columns);
+}
+/**
+ * freezeColumnWidthsFromDOM
+ * @description 首次拖拽前把所有叶子列当前渲染宽度写入缓存，避免只锁一列时其余列随布局重算被带偏
+ */
+function freezeColumnWidthsFromDOM(context, columnsWidth) {
+  var colEls = getHeaderColElements(context);
+  var leafColumns = getVisibleLeafColumns(context);
+  var spanCount = getLeadingColCount(context);
+  leafColumns.forEach(function (column, index) {
+    var key = column === null || column === void 0 ? void 0 : column.key;
+    if (key == null || columnsWidth.has(key)) {
+      return;
+    }
+    var fromColumn = parseWidthToNumber(column.width);
+    var fromDom = getRenderedColWidth(colEls[spanCount + index]);
+    var width = fromColumn !== null && fromColumn !== void 0 ? fromColumn : fromDom;
+    if (typeof width === 'number' && width > 0) {
+      columnsWidth.set(key, {
+        width: width,
+        height: 0
+      });
+    }
+  });
+}
+/**
+ * handleResize
+ * @description 表头列拖动的时候
+ * @param context
+ * @param column
+ * @param columnsWidth
+ * @protected
+ */
+function handleResize(context, column, columnsWidth) {
+  return function (e, _a) {
+    var size = _a.size;
+    // 拖动过程中先冻结其余列宽，再写入当前列，避免邻列被表格重排带偏
+    freezeColumnWidthsFromDOM(context, columnsWidth);
+    columnsWidth.set(column.key, size);
+    context.forceUpdate();
+  };
+}
+/**
+ * handleResizeStart
+ * @description 开始拖拽时立即冻结全部叶子列宽
+ */
+function handleResizeStart(context, columnsWidth) {
+  return function () {
+    freezeColumnWidthsFromDOM(context, columnsWidth);
+  };
+}
+/**
+ * resolveResizableWidth
+ * @description 解析列拖拽初始宽度：拖拽缓存 > 明确 width/minWidth > DOM 实测
+ * @param {boolean} isEmpty - 当前数据源是否为空；为空时不回退到 DOM 实测宽度，
+ * 否则会把"有数据时"渲染出的旧列宽（此时 DOM 还未提交本次空数据的渲染）继续用到空数据的展示上
+ */
+function resolveResizableWidth(_a) {
+  var column = _a.column,
+    columnsWidth = _a.columnsWidth,
+    computedWidth = _a.computedWidth,
+    isEmpty = _a.isEmpty;
+  var columnSizeItem = columnsWidth.get(column.key);
+  if (columnSizeItem) {
+    var cached = parseWidthToNumber(columnSizeItem.width);
+    if (cached) {
+      return cached;
+    }
+  }
+  var explicitWidth = parseWidthToNumber(column.width);
+  if (explicitWidth) {
+    return explicitWidth;
+  }
+  var minWidth = parseWidthToNumber(column.minWidth);
+  if (minWidth) {
+    return minWidth;
+  }
+  if (isEmpty) {
+    return undefined;
+  }
+  return parseWidthToNumber(computedWidth);
+}
+exports.default = function (_a) {
+  var _b, _c;
+  var columnsWidth = _a.columnsWidth,
+    context = _a.context,
+    index = _a.index,
+    column = _a.column;
+  // 如果设置了列可拖动
+  var colEls = getHeaderColElements(context);
+  var spanCount = getLeadingColCount(context);
+  // 表头分组时传入的 index 是顶层索引，需按叶子列位置对齐 colgroup
+  var leafColumns = getVisibleLeafColumns(context);
+  var leafIndex = leafColumns.findIndex(function (item) {
+    return (item === null || item === void 0 ? void 0 : item.key) === (column === null || column === void 0 ? void 0 : column.key) || (item === null || item === void 0 ? void 0 : item.dataIndex) === (column === null || column === void 0 ? void 0 : column.dataIndex);
+  });
+  var colIndex = leafIndex >= 0 ? leafIndex : index;
+  var colEl = colEls.length > spanCount ? colEls[spanCount + colIndex] : null;
+  var computedWidth = getRenderedColWidth(colEl);
+  var isEmpty = ((_c = (_b = context === null || context === void 0 ? void 0 : context.getDataSource) === null || _b === void 0 ? void 0 : _b.call(context)) !== null && _c !== void 0 ? _c : []).length === 0;
+  var width = resolveResizableWidth({
+    column: column,
+    columnsWidth: columnsWidth,
+    computedWidth: computedWidth,
+    isEmpty: isEmpty
+  });
+  return __assign(__assign(__assign({}, column), typeof width === 'number' ? {
+    width: width
+  } : {}), {
+    // 加入onHeaderCell
+    onHeaderCell: function () {
+      var _a, _b, _c;
+      var findLoop = function (__columns) {
+        var res;
+        for (var i = 0; i < __columns.length; i++) {
+          if (__columns[i].dataIndex === column.dataIndex) {
+            res = __columns[i];
+            break;
+          } else {
+            if (__columns[i].children && Array.isArray(__columns[i].children)) {
+              res = findLoop(__columns[i].children);
+              if (res) break;
+            }
+          }
+        }
+        return res;
+      };
+      var _columns = context.getTableColumns();
+      var _column = (_a = findLoop(_columns)) !== null && _a !== void 0 ? _a : column;
+      var onHeaderCell = _column.onHeaderCell,
+        _others = __rest(_column, ["onHeaderCell"]);
+      // 必须把当前解析出的数值宽传给 Resizable；
+      // 若仍用 _others.width（可能是 {}），首次拖动会从 0 起算导致列宽突然变小
+      var headerWidth = (_c = resolveResizableWidth({
+        column: __assign(__assign({}, _others), {
+          key: column.key,
+          minWidth: (_b = column.minWidth) !== null && _b !== void 0 ? _b : _others.minWidth
+        }),
+        columnsWidth: columnsWidth,
+        computedWidth: computedWidth,
+        isEmpty: isEmpty
+      })) !== null && _c !== void 0 ? _c : width;
+      return {
+        width: headerWidth,
+        onResizeStart: handleResizeStart(context, columnsWidth),
+        onResize: handleResize(context, _others, columnsWidth),
+        column: _others
+      };
+    }
+  });
+};
