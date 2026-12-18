@@ -1,0 +1,52 @@
+{
+  "name": "@baifendian/adhere-util-communication-ws-server",
+  "version": "2.11.0",
+  "description": "兼容 P6 协议的 Node.js WebSocket 请求应答与推送服务端",
+  "homepage": "https://github.com/playerljc/adhere",
+  "bugs": {
+    "url": "https://github.com/playerljc/adhere/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/playerljc/adhere"
+  },
+  "license": "ISC",
+  "main": "lib/index.js",
+  "module": "es/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./es/index.d.ts",
+        "default": "./es/index.js"
+      },
+      "require": {
+        "types": "./lib/index.d.ts",
+        "default": "./lib/index.js"
+      }
+    }
+  },
+  "files": [
+    "lib",
+    "es"
+  ],
+  "scripts": {
+    "buildpackage": "npm run buildpackage:cjs && npm run buildpackage:esm",
+    "buildpackage:cjs": "node -e \"require('typescript/bin/tsc')\" -- tsc -p tsconfig.cjs.json",
+    "buildpackage:esm": "node -e \"require('typescript/bin/tsc')\" -- tsc -p tsconfig.esm.json && node -e \"require('node:fs').writeFileSync('es/package.json', JSON.stringify({ type: 'module' }, null, 2) + '\\n')\"",
+    "pretest": "npm run buildpackage",
+    "test": "node --test tests/index.test.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0",
+    "@types/node": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.2",
+    "@types/ws": "^8.5.10",
+    "@baifendian/adhere-util-communication-ws": "2.11.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
