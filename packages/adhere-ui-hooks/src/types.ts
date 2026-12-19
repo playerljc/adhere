@@ -1,3 +1,6 @@
+/**
+ * @file 定义各个 Hook 的公共类型，并转导出 Hooks.use 的类型以兼容原有导入路径。
+ */
 import React from 'react';
 
 /**
@@ -17,39 +20,7 @@ export type UseForceUpdate = () => () => void;
  */
 export type UsePrevious = <T>(value: T) => T | undefined;
 
-/**
- * use hook 的操作类型
- */
-export type UseType = 'reset' | 'reload';
-
-/**
- * use hook 返回的数据结构
- * @template T - Promise 返回的数据类型
- */
-export type UseResult<T = any> = {
-  /** 数据结果 */
-  data: T | null;
-  /** 是否正在加载 */
-  isPending: boolean;
-  /** 是否验证失败 */
-  isValidate: boolean;
-  /** 操作类型 */
-  type: UseType;
-  /** 重置函数 */
-  reset: (...args: any[]) => Promise<T>;
-  /** 重新加载函数 */
-  reload: (...args: any[]) => Promise<T>;
-};
-
-/**
- * use hook 类型定义
- * @template T - Promise 返回的数据类型
- * @template Args - Promise 函数的参数类型
- */
-export type Use = <T = any, Args extends any[] = any[]>(
-  p: (...args: Args) => Promise<T>,
-  defaultArgs?: Args,
-) => UseResult<T>;
+export type { Use, UseOptions, UseResult, UseType } from './use/types';
 
 /**
  * useSetState hook 回调函数类型。

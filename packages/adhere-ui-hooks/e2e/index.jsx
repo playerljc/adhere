@@ -1,21 +1,25 @@
+/**
+ * @file 启动 Hooks 示例页。地址带有 ?demo=use 时展示请求示例，默认展示 useSetState。
+ */
 import React from 'react';
 
 import e2e from '@baifendian/adhere-e2e';
 
-import Test from './test';
 import Use from './use';
-import UseFirst from './useFirst';
-import UseForceUpdate from './useForceUpdate';
-import UseFormTabs from './useFormTabs';
-import UseHistoryBack from './useHistoryBack';
-import UseItemsRef from './useItemsRef';
-import UseLatestState from './useLatestState';
-import UsePrevious from './usePrevious';
-import UsePropToState from './usePropToState';
-import UseSafeRef from './useSafeRef';
 import UseSetState from './useSetState';
-import UseTriggerQuery from './useTriggerQuery';
+
+// 保留原来的默认示例，并提供可直接访问的请求示例目录。
+const showRequestExamples = new URLSearchParams(window.location.search).get('demo') === 'use';
 
 e2e.PC({
-  children: <UseSetState />,
+  children: showRequestExamples ? (
+    <Use />
+  ) : (
+    <>
+      <a style={{ display: 'inline-block', margin: '20px 24px 0' }} href="?demo=use">
+        打开 Hooks.use 请求示例
+      </a>
+      <UseSetState />
+    </>
+  ),
 });

@@ -1,0 +1,10 @@
+// 单独检查 Hooks.use 的单元测试和公开类型用例，不生成发布文件。
+{ // 为测试目录建立独立的编译配置
+  "extends": "../../../tsconfig.json", // 复用组件包的模块解析和类型检查规则
+  "compilerOptions": { // 只调整测试需要的编译选项
+    "noEmit": true, // 只检查类型，避免测试生成发布文件
+    "allowImportingTsExtensions": true // 允许单元测试直接导入带有 .ts 扩展名的源码
+  }, // 其余编译选项从组件包继承
+  "exclude": ["node_modules"], // 覆盖主配置对测试目录的排除规则
+  "include": ["./*.ts"] // 同时检查运行时用例和仅供编译器检查的类型用例
+} // 此配置由包内的 npm test 命令使用
