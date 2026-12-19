@@ -10,10 +10,12 @@ const { spawn } = require('child_process');
 const scopeName = '@baifendian';
 const source = path.resolve(__dirname, '../IntTest', scopeName);
 const targetRoots = [
-  'D:\\self\\work\\bfd\\project\\overseas\\k6\\prestaodecontas-web\\packages\\Common\\src\\lib\\adhere',
   'D:\\GitHub\\adhere-reactpro-react19\\react-pro-monorepo\\packages\\Common\\src\\lib\\adhere',
+  'D:\\self\\work\\bfd\\project\\overseas\\k6\\prestaodecontas-web\\packages\\Common\\src\\lib\\adhere',
   'D:\\self\\work\\bfd\\project\\overseas\\k2\\social-security-web\\packages\\Common\\src\\lib\\adhere',
   'D:\\self\\work\\bfd\\project\\overseas\\P4\\interop-platform-web\\packages\\Common\\src\\lib\\adhere',
+  'D:\\self\\work\\bfd\\project\\overseas\\P6\\report-platform-web\\packages\\Common\\src\\lib\\adhere',
+  'D:\\self\\work\\bfd\\project\\overseas\\k2\\k2-platform-web\\packages\\Common\\src\\lib\\adhere',
 ];
 
 function sync(targetRoot) {
@@ -58,7 +60,9 @@ async function main() {
 
   await Promise.all(targetRoots.map(sync));
 
-  console.log(`[sync-inttest] all targets completed in ${((Date.now() - startTime) / 1000).toFixed(1)}s`);
+  console.log(
+    `[sync-inttest] all targets completed in ${((Date.now() - startTime) / 1000).toFixed(1)}s`,
+  );
 }
 
 main().catch((error) => {
