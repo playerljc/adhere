@@ -1,5 +1,7 @@
 import type { ForwardRefExoticComponent, PropsWithoutRef, RefAttributes } from 'react';
 
+import Dict from '@baifendian/adhere-util-dict';
+
 import type { DictRefreshWrapperFunction } from '../types';
 import ArrayEntityValueHOC from './ArrayEntityValueHOC';
 import AsyncTreeEntityValueHOC from './AsyncTreeEntityValueHOC';
@@ -91,11 +93,13 @@ const genDictComponentName = (dictName: string, componentName: string) => {
 
 /**
  * 获取字典组件
- * @param dictName - 字典名
- * @param componentName - 组件名 (如: SelectFormItem)，可通过 Components 获取
- * @returns
+ * @param dictName - 业务字典名，或 genDictComponentName 生成的完整名称
+ * @param componentName - 组件名，例如 Components.Transfer.TablePaging。传入完整名称时可省略。
  */
-const getDictComponent = <P>(dictName: string, componentName: string) => {
+const getDictComponent = <P>(dictName: string, componentName?: string) => {
+  if (!dictName) return null;
+  if (componentName === undefined) return ProxyComponent[dictName] ?? null;
+
   const config = dictComponentHash[componentName];
 
   if (!config) {
@@ -104,7 +108,13 @@ const getDictComponent = <P>(dictName: string, componentName: string) => {
   }
 
   const { componentName: itemName, functionName } = config;
-  return ItemFactory<P>({ dictName, itemName, functionName });
+  // 兼容旧调用传入的“业务名 + 组件名”或完整名称，已注册的业务名优先。
+  let name = dictName;
+  if (!(dictName in Dict.handlers)) {
+    if (dictName.endsWith(componentName)) name = dictName.slice(0, -componentName.length);
+    else if (dictName.endsWith(itemName)) name = dictName.slice(0, -itemName.length);
+  }
+  return ItemFactory<P>({ dictName: name + itemName, itemName, functionName });
 };
 
 export {

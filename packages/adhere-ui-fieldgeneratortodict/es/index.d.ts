@@ -216,11 +216,13 @@ declare const _default: {
             readonly TreeLeaf: "TransferTreeLeaf";
             readonly TreeCascade: "TransferTreeCascade";
             readonly Table: "TransferTable";
+            readonly TablePaging: "TransferTablePaging";
             readonly TreeSelect: "TransferTreeSelect";
             readonly TreeSelectFlat: "TransferTreeSelectFlat";
             readonly TreeSelectLeaf: "TransferTreeSelectLeaf";
             readonly TreeSelectCascade: "TransferTreeSelectCascade";
             readonly TableSelect: "TransferTableSelect";
+            readonly TablePagingSelect: "TransferTablePagingSelect";
         };
         readonly TransferDynamic: {
             readonly Standard: "TransferDynamicStandard";
@@ -619,7 +621,7 @@ declare const _default: {
         [x: string]: import("react").ForwardRefExoticComponent<Omit<any, "ref"> & import("react").RefAttributes<import("./types").DictRefreshWrapperFunction>>;
     };
     genDictComponentName: (dictName: string, componentName: string) => string;
-    getDictComponent: <P>(dictName: string, componentName: string) => any;
+    getDictComponent: <P>(dictName: string, componentName?: string) => any;
     validatorMulti: (message: any) => {
         validator(_: any, value: any): Promise<void>;
     };

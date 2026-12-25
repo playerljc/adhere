@@ -51,11 +51,10 @@ declare const ItemNames: Map<any, any>;
 declare const genDictComponentName: (dictName: string, componentName: string) => string;
 /**
  * 获取字典组件
- * @param dictName - 字典名
- * @param componentName - 组件名 (如: SelectFormItem)，可通过 Components 获取
- * @returns
+ * @param dictName - 业务字典名，或 genDictComponentName 生成的完整名称
+ * @param componentName - 组件名，例如 Components.Transfer.TablePaging。传入完整名称时可省略。
  */
-declare const getDictComponent: <P>(dictName: string, componentName: string) => any;
+declare const getDictComponent: <P>(dictName: string, componentName?: string) => any;
 export { Components, ItemNames, getDictComponent, genDictComponentName, ArrayEntityValueHOC, TreeEntityValueHOC, AsyncTreeEntityValueHOC, };
 declare const ProxyComponent: {
     [x: string]: ForwardRefExoticComponent<Omit<any, "ref"> & RefAttributes<DictRefreshWrapperFunction>>;

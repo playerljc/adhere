@@ -156,6 +156,7 @@ import VerticalTagGroup from './Tag/VerticalTagGroup';
 import TimePickerValueHOCInFormTest from './TimePickerValueHOCInFormTest';
 import TimePickerValueHOCTest from './TimePickerValueHOCTest';
 import TransferTest from './Transfer/AutoCompleteTransferSelect.tsx';
+import TablePagingTransfer from './Transfer/TablePagingTransfer';
 import TableTransfer from './Transfer/TableTransfer';
 import TableTransferSelect from './Transfer/TableTransferSelect';
 import Transfer from './Transfer/Transfer';
@@ -203,5 +204,10 @@ e2e.PC({
   // children: <TransferFormItem />,
   // children: <TreeTransferSelect />,
   // children: <DateFieldDependency />,
-  children: <ValueHOCSuite />,
+  children:
+    new URLSearchParams(window.location.search).get('demo') === 'TablePagingTransfer' ? (
+      <TablePagingTransfer />
+    ) : (
+      <ValueHOCSuite />
+    ),
 });

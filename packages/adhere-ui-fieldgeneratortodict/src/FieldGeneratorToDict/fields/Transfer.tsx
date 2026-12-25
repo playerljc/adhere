@@ -3,6 +3,8 @@ import React from 'react';
 import { Transfer } from '@baifendian/adhere-ui-anthoc';
 import type {
   AutoCompleteTransferSelectProps,
+  TablePagingTransferProps,
+  TablePagingTransferSelectProps,
   TableTransferProps,
   TableTransferSelectProps,
   TransferHOCProps,
@@ -11,8 +13,8 @@ import type {
   TreeTransferSelectProps,
 } from '@baifendian/adhere-ui-anthoc/es/types';
 
-import type { SuspenseComponentProps } from '../../types';
-import { useAutoCompleteDict, useDict, useDynamicDict } from '../Hooks';
+import type { SuspenseComponentProps, UseDictParams } from '../../types';
+import { useAutoCompleteDict, useDict, useDynamicDict, usePaging } from '../Hooks';
 import { setItem } from '../ItemFactory';
 import Suspense from '../Suspense';
 
@@ -287,6 +289,59 @@ setItem<TableTransferSelectProps, TableTransferSelectProps['options']>(
       });
 
       return <Transfer.TableTransferSelect {...props} options={options} />;
+    },
+);
+
+type TransferPage = Awaited<ReturnType<TablePagingTransferProps['pagingProps']['loadData']>>;
+
+function useTransferPaging(
+  params: UseDictParams<TransferPage>,
+  pagingProps: TablePagingTransferProps['pagingProps'],
+) {
+  const { dictName, cascadeParams, onDataSourceChange } = params;
+  const loadData = usePaging({ dictName, cascadeParams });
+  return {
+    ...pagingProps,
+    loadData,
+    refreshDeps: [dictName, cascadeParams, pagingProps?.refreshDeps],
+    onPageLoad(result: TransferPage, page: number, limit: number) {
+      onDataSourceChange?.(result, { type: 'paging', info: { page, limit } });
+      pagingProps?.onPageLoad?.(result, page, limit);
+    },
+  };
+}
+
+/**
+ * TransferTablePaging
+ */
+setItem<TablePagingTransferProps, TransferPage>(
+  'Transfer',
+  'TablePaging',
+  (dictName) =>
+    ({ cascadeParams, onDataSourceChange, pagingProps, ...props }) => {
+      const paging = useTransferPaging(
+        { dictName, cascadeParams, onDataSourceChange },
+        pagingProps,
+      );
+
+      return <Transfer.TablePagingTransfer {...props} pagingProps={paging} />;
+    },
+);
+
+/**
+ * TransferTablePagingSelect
+ */
+setItem<TablePagingTransferSelectProps, TransferPage>(
+  'Transfer',
+  'TablePagingSelect',
+  (dictName) =>
+    ({ cascadeParams, onDataSourceChange, pagingProps, ...props }) => {
+      const paging = useTransferPaging(
+        { dictName, cascadeParams, onDataSourceChange },
+        pagingProps,
+      );
+
+      return <Transfer.TablePagingTransferSelect {...props} pagingProps={paging} />;
     },
 );
 

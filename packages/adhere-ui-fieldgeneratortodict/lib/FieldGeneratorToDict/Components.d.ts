@@ -226,11 +226,13 @@ declare const Components: {
         readonly TreeLeaf: "TransferTreeLeaf";
         readonly TreeCascade: "TransferTreeCascade";
         readonly Table: "TransferTable";
+        readonly TablePaging: "TransferTablePaging";
         readonly TreeSelect: "TransferTreeSelect";
         readonly TreeSelectFlat: "TransferTreeSelectFlat";
         readonly TreeSelectLeaf: "TransferTreeSelectLeaf";
         readonly TreeSelectCascade: "TransferTreeSelectCascade";
         readonly TableSelect: "TransferTableSelect";
+        readonly TablePagingSelect: "TransferTablePagingSelect";
     };
     readonly TransferDynamic: {
         readonly Standard: "TransferDynamicStandard";

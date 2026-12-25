@@ -251,11 +251,13 @@ const Components = {
     TreeLeaf: 'TransferTreeLeaf',
     TreeCascade: 'TransferTreeCascade',
     Table: 'TransferTable',
+    TablePaging: 'TransferTablePaging',
     TreeSelect: 'TransferTreeSelect',
     TreeSelectFlat: 'TransferTreeSelectFlat',
     TreeSelectLeaf: 'TransferTreeSelectLeaf',
     TreeSelectCascade: 'TransferTreeSelectCascade',
     TableSelect: 'TransferTableSelect',
+    TablePagingSelect: 'TransferTablePagingSelect',
   },
   TransferDynamic: {
     Standard: 'TransferDynamicStandard',

@@ -26,7 +26,8 @@ export function setItem<T, D>(
     dictName?: string,
   ) => FC<DictComponentProps<T, D>> | SearchFactory<T, D>,
 ) {
-  map.set(`${itemName}${functionName}`, handler);
+  // 同一字典的组件类型需要跨渲染复用，避免表单值变化时卸载并重建字段。
+  map.set(`${itemName}${functionName}`, memoized.createMemoFun(handler));
 }
 
 /**
@@ -52,8 +53,7 @@ export function getItem<P>({
 
   if (!handler) return null;
 
-  const createItem = memoized.createMemoFun(handler);
-  const item = createItem?.(name, dictName);
+  const item = handler(name, dictName);
 
   if (React.isValidElement(item)) {
     return DictRefreshHOC<P>(item as any);

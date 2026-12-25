@@ -101,6 +101,8 @@ import VerticalCheckAllCheckableTagGroup from './tag/VerticalCheckAllCheckableTa
 import VerticalCheckableTagGroup from './tag/VerticalCheckableTagGroup';
 import VerticalTagGroup from './tag/VerticalTagGroup';
 import AutoCompleteTransferSelect from './transfer/AutoCompleteTransferSelect';
+import TablePagingTransfer from './transfer/TablePagingTransfer';
+import TablePagingTransferSelect from './transfer/TablePagingTransferSelect';
 import TableTransfer from './transfer/TableTransfer';
 import TableTransferSelect from './transfer/TableTransferSelect';
 import TransferSelect from './transfer/TransferSelect';
@@ -673,6 +675,21 @@ export type TableTransferSelectProps = DropdownRenderSelectProps & {
     rightColumns: TableColumnsType<any>;
     transferProps?: Omit<TableTransferProps, 'dataSource' | 'targetKeys' | 'value' | 'onChange' | 'leftColumns' | 'rightColumns' | 'selectedKeys' | 'onSelectChange'>;
 };
+type PagingTransferOptions<T> = Pick<TableTransferProps, 'leftColumns' | 'rightColumns'> & Pick<PagingSelectProps, 'optionFilterProp' | 'searchDebounceWait'> & {
+    /** 左侧远程分页，搜索时按 optionFilterProp 构造查询参数。 */
+    pagingProps: PagingWrapperProps<T> & {
+        /** 级联条件等变化时重新请求，避免内联 loadData 在每次渲染时触发请求。 */
+        refreshDeps?: unknown[];
+        /** 仅当当前页请求成功且仍有效时，通知完整的分页结果。 */
+        onPageLoad?: (result: Awaited<ReturnType<PagingWrapperProps<T>['loadData']>>, page: number, limit: number) => void;
+    };
+    /** 初始已选项的完整记录，包含不在当前页的行。 */
+    defaultOptions?: T[];
+};
+export type TablePagingTransferProps<T = any> = PagingTransferOptions<T> & Omit<TableTransferProps, 'dataSource' | 'children' | 'pagination' | 'oneWay' | 'showSelectAll' | 'isHideInvalidValue'>;
+export type TablePagingTransferSelectProps<T = any> = PagingTransferOptions<T> & Omit<PagingSelectProps, 'defaultOptions' | 'options' | 'localFilter' | 'mode' | 'labelInValue'> & {
+    transferProps?: Omit<TablePagingTransferProps<T>, keyof PagingTransferOptions<T> | 'targetKeys' | 'value' | 'onChange' | 'selectedKeys' | 'onSelectChange'>;
+};
 export type CheckboxHOCComponent = ReturnType<typeof createFactory<CheckboxProps>> & {
     AutoCompleteCheckboxSelect: typeof AutoCompleteCheckboxSelect;
     AutoCompleteCheckAllCheckboxSelect: typeof AutoCompleteCheckAllCheckboxSelect;
@@ -771,6 +788,8 @@ export type TransferHOCComponent = ReturnType<typeof createFactory<TransferHOCPr
     TransferSelect: typeof TransferSelect;
     TreeTransfer: typeof TreeTransfer;
     TableTransfer: typeof TableTransfer;
+    TablePagingTransfer: typeof TablePagingTransfer;
+    TablePagingTransferSelect: typeof TablePagingTransferSelect;
     TreeTransferSelect: typeof TreeTransferSelect;
     TableTransferSelect: typeof TableTransferSelect;
 };

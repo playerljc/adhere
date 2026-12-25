@@ -64,10 +64,16 @@ function CreateFunProxy<T extends (...args: any[]) => any>(fun: T, property: str
 
       if (!entry || !diffParams(entry.argArray, argArray)) {
         const result = funTarget.apply(context, argArray);
-        funParams.set(property, {
-          argArray,
-          result,
-        });
+        const next = { argArray, result };
+        funParams.set(property, next);
+
+        // Permit retries without evicting a newer request for the same dictionary.
+        if (result instanceof Promise) {
+          result.catch(() => {
+            if (funParams.get(property) === next) funParams.delete(property);
+          });
+        }
+
         return result;
       }
 

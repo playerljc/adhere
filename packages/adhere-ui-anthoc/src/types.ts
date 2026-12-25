@@ -126,6 +126,8 @@ import VerticalCheckAllCheckableTagGroup from './tag/VerticalCheckAllCheckableTa
 import VerticalCheckableTagGroup from './tag/VerticalCheckableTagGroup';
 import VerticalTagGroup from './tag/VerticalTagGroup';
 import AutoCompleteTransferSelect from './transfer/AutoCompleteTransferSelect';
+import TablePagingTransfer from './transfer/TablePagingTransfer';
+import TablePagingTransferSelect from './transfer/TablePagingTransferSelect';
 import TableTransfer from './transfer/TableTransfer';
 import TableTransferSelect from './transfer/TableTransferSelect';
 import TransferSelect from './transfer/TransferSelect';
@@ -169,8 +171,8 @@ export type PagingWrapperProps<T> = {
   loadData: (
     page: number,
     limit: number,
-    // AutoComplete 系列传入原始关键字字符串；TablePagingSelect/ListPagingSelect 服务器搜索
-    // （localFilter=false）时传入由 optionFilterProp 构造的查询参数对象
+    // AutoComplete 系列传入原始关键字字符串，分页下拉框和穿梭框的服务器搜索
+    // 传入由 optionFilterProp 构造的查询参数对象
     kw?: string | Record<string, string>,
   ) => Promise<{
     totalCount: number;
@@ -932,6 +934,45 @@ export type TableTransferSelectProps = DropdownRenderSelectProps & {
   >;
 };
 
+type PagingTransferOptions<T> = Pick<TableTransferProps, 'leftColumns' | 'rightColumns'> &
+  Pick<PagingSelectProps, 'optionFilterProp' | 'searchDebounceWait'> & {
+    /** 左侧远程分页，搜索时按 optionFilterProp 构造查询参数。 */
+    pagingProps: PagingWrapperProps<T> & {
+      /** 级联条件等变化时重新请求，避免内联 loadData 在每次渲染时触发请求。 */
+      refreshDeps?: unknown[];
+      /** 仅当当前页请求成功且仍有效时，通知完整的分页结果。 */
+      onPageLoad?: (
+        result: Awaited<ReturnType<PagingWrapperProps<T>['loadData']>>,
+        page: number,
+        limit: number,
+      ) => void;
+    };
+    /** 初始已选项的完整记录，包含不在当前页的行。 */
+    defaultOptions?: T[];
+  };
+
+export type TablePagingTransferProps<T = any> = PagingTransferOptions<T> &
+  Omit<
+    TableTransferProps,
+    'dataSource' | 'children' | 'pagination' | 'oneWay' | 'showSelectAll' | 'isHideInvalidValue'
+  >;
+
+export type TablePagingTransferSelectProps<T = any> = PagingTransferOptions<T> &
+  Omit<
+    PagingSelectProps,
+    'defaultOptions' | 'options' | 'localFilter' | 'mode' | 'labelInValue'
+  > & {
+    transferProps?: Omit<
+      TablePagingTransferProps<T>,
+      | keyof PagingTransferOptions<T>
+      | 'targetKeys'
+      | 'value'
+      | 'onChange'
+      | 'selectedKeys'
+      | 'onSelectChange'
+    >;
+  };
+
 export type CheckboxHOCComponent = ReturnType<typeof createFactory<CheckboxProps>> & {
   AutoCompleteCheckboxSelect: typeof AutoCompleteCheckboxSelect;
   AutoCompleteCheckAllCheckboxSelect: typeof AutoCompleteCheckAllCheckboxSelect;
@@ -1039,6 +1080,8 @@ export type TransferHOCComponent = ReturnType<typeof createFactory<TransferHOCPr
   TransferSelect: typeof TransferSelect;
   TreeTransfer: typeof TreeTransfer;
   TableTransfer: typeof TableTransfer;
+  TablePagingTransfer: typeof TablePagingTransfer;
+  TablePagingTransferSelect: typeof TablePagingTransferSelect;
   TreeTransferSelect: typeof TreeTransferSelect;
   TableTransferSelect: typeof TableTransferSelect;
 };

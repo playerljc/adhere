@@ -368,6 +368,8 @@ import TransferDynamicSelect from './Transfer/Select';
 import TransferStandard from './Transfer/Standard';
 import TransferDynamicSuspenseStandard from './Transfer/SuspenseStandard';
 import TransferDynamicTable from './Transfer/Table';
+import TransferTablePaging from './Transfer/TablePaging';
+import TransferTablePagingSelect from './Transfer/TablePagingSelect';
 import TransferDynamicTableSelect from './Transfer/TableSelect';
 import TransferDynamicStandard from './Transfer/TransferDynamicStandard';
 import TransferDynamicTree from './Transfer/TransferDynamicTree';
@@ -455,8 +457,16 @@ DictConfig();
 e2e.PC({
   children: (
     <Provider store={store}>
-      {/* <TableDynamicSelect /> */}
-      <ValueHOCSuite />
+      {new URLSearchParams(window.location.search).get('demo') === 'TablePagingTransfer' ? (
+        <>
+          <h3>分页表格穿梭框</h3>
+          <TransferTablePaging />
+          <h3>下拉分页表格穿梭框</h3>
+          <TransferTablePagingSelect />
+        </>
+      ) : (
+        <ValueHOCSuite />
+      )}
     </Provider>
   ),
 });
