@@ -1,0 +1,113 @@
+.lg-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  color: #20302b;
+  font: 15px/1.5 system-ui, sans-serif;
+  place-items: center;
+
+  &-body {
+    width: min(100%, 940px);
+
+    h3 {
+      margin: 0;
+      color: inherit;
+      font-weight: 650;
+    }
+
+    p {
+      margin: 8px 0 28px;
+      color: #53645e;
+    }
+  }
+
+  &-editor {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+    gap: 24px 40px;
+    align-items: center;
+    margin-bottom: 24px;
+    padding: 24px;
+    background: white;
+    border: 1px solid #dfe6e2;
+    border-radius: 22px;
+
+    > label {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    input[type='color'] {
+      width: 36px;
+      height: 36px;
+      padding: 2px;
+      border: 1px solid #d5dad7;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  }
+
+  &-samples {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+    gap: 20px;
+    align-items: end;
+  }
+
+  &-column {
+    display: grid;
+    gap: 14px;
+  }
+
+  &-panel {
+    display: grid;
+    min-width: 0;
+    padding: clamp(18px, 3vw, 40px);
+    overflow: hidden;
+    background: radial-gradient(ellipse at 85% 12%, #f6db86 6%, transparent 36%),
+      repeating-radial-gradient(ellipse at 0% 100%, transparent 0 22px, #ffffff69 24px 26px),
+      linear-gradient(128deg, #a4deca, #4cb4ad);
+    border-radius: 32px;
+
+    &[data-mode='dark'] {
+      color: #fff;
+      background: radial-gradient(ellipse at 86% 20%, #ca7fac, transparent 47%),
+        repeating-radial-gradient(ellipse at 0% 100%, transparent 0 22px, #bbabfa40 24px 26px),
+        linear-gradient(120deg, #211c55, #684caa);
+    }
+  }
+
+  &-card {
+    display: grid;
+    gap: 22px;
+    min-width: 0;
+    padding: clamp(16px, 2vw, 26px);
+
+    header,
+    footer,
+    code {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    header {
+      justify-content: space-between;
+    }
+
+    code i {
+      width: 14px;
+      height: 14px;
+      border: 1px solid #ffffff80;
+      border-radius: 50%;
+    }
+
+    > [data-glass-host] {
+      width: 100%;
+      min-width: 0;
+    }
+  }
+}

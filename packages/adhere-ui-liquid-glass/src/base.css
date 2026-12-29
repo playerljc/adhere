@@ -1,0 +1,80 @@
+/* 只对组件自己生成的节点补齐 Tailwind 布局所依赖的浏览器默认值。 */
+:where([data-adhere-liquid-glass]) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
+
+:where(button, input, textarea, select):where([data-adhere-liquid-glass]) {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  background-color: transparent;
+}
+
+:where(h1, h2, h3, h4, h5, h6):where([data-adhere-liquid-glass]) {
+  font: inherit;
+}
+
+/* CSS 降级、键盘交互和挂载到 body 的菜单使用相同的局部主题。 */
+[data-adhere-liquid-glass][data-lg-scope]:where(
+    input,
+    button,
+    textarea,
+    select,
+    [data-glass-host]
+  ) {
+  font-family: var(--lg-font-family, inherit);
+}
+
+[data-adhere-liquid-glass][data-lg-family='GlassInput']::placeholder,
+[data-adhere-liquid-glass][data-lg-family='GlassSearch']::placeholder {
+  color: var(
+    --lg-placeholder-color,
+    var(--lg-color-text-placeholder, color-mix(in srgb, currentColor 50%, transparent))
+  );
+}
+
+[data-adhere-liquid-glass][data-lg-family='GlassSearch'][data-highlighted] {
+  background-color: var(
+    --lg-active-item-bg,
+    var(--lg-color-primary-bg, color-mix(in srgb, currentColor 10%, transparent))
+  );
+}
+
+[data-adhere-liquid-glass][data-lg-family='GlassMenu'][data-highlighted] {
+  background-color: var(
+    --lg-item-focus-bg,
+    var(--lg-color-primary-bg, color-mix(in srgb, currentColor 10%, transparent))
+  );
+}
+
+[data-adhere-liquid-glass][data-lg-family='GlassMenu']:is([data-checked], [aria-checked='true']) {
+  color: var(--lg-selected-color, var(--lg-color-primary, inherit));
+}
+
+[data-adhere-liquid-glass][data-lg-family='GlassDropdownMenu'][data-highlighted] {
+  background-color: var(
+    --lg-item-hover-bg,
+    var(--lg-color-primary-bg, color-mix(in srgb, currentColor 10%, transparent))
+  );
+}
+
+[data-adhere-liquid-glass][data-lg-family='GlassSelect'][data-highlighted] {
+  background-color: var(
+    --lg-option-active-bg,
+    var(--lg-color-primary-bg, color-mix(in srgb, currentColor 10%, transparent))
+  );
+}
+
+[data-adhere-liquid-glass][data-lg-family='GlassSelect'][data-selected] {
+  color: var(--lg-option-selected-color, var(--lg-color-primary, inherit));
+}
+
+[data-adhere-liquid-glass][data-lg-motion='off'] {
+  transition-delay: 0s !important;
+  transition-duration: 0s !important;
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+}

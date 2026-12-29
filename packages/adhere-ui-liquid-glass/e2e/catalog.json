@@ -1,0 +1,110 @@
+{
+  "概览": [
+    ["Basic", "综合示例"],
+    ["LiquidGlassProvider", "主题与动效"],
+    ["GlassSurfaceProvider", "材质上下文"]
+  ],
+  "操作": [
+    ["GlassButton", "按钮"],
+    ["GlassActionButton", "异步按钮"],
+    ["GlassButtonGroup", "按钮组", {
+      "GlassButtonGroupItem": "分组按钮",
+      "GlassButtonGroupSeparator": "按钮分隔线",
+      "GlassButtonGroupText": "分组文本"
+    }],
+    ["GlassSlideToConfirm", "滑动确认"]
+  ],
+  "数据录入": [
+    ["Checkbox", "复选框"],
+    ["Switch", "开关"],
+    ["RangeSlider", "滑块"],
+    ["GlassInput", "输入框", { "GlassInputError": "错误提示" }],
+    ["GlassSearch", "搜索框"],
+    ["GlassSelect", "选择器"],
+    ["GlassDateReel", "日期滚轮"]
+  ],
+  "展示与导航": [
+    ["GlassCard", "卡片"],
+    ["GlassBadge", "徽标"],
+    ["GlassCounter", "数字滚动"],
+    ["Icon", "图标"],
+    ["GlassTabs", "分段选择"],
+    ["GlassTabBar", "标签栏", { "GlassTabBarPanel": "标签面板" }],
+    ["GlassAccordion", "折叠面板", {
+      "GlassAccordionList": "面板列表",
+      "GlassAccordionItem": "面板项",
+      "GlassAccordionTrigger": "展开按钮",
+      "GlassAccordionContent": "面板内容",
+      "GlassAccordionPrevious": "上一项",
+      "GlassAccordionNext": "下一项",
+      "GlassAccordionClose": "收起按钮"
+    }],
+    ["GlassCarousel", "轮播图", {
+      "GlassCarouselSlides": "轮播视口",
+      "GlassCarouselItem": "轮播项",
+      "GlassCarouselControls": "轮播控制栏",
+      "GlassCarouselIndicators": "页码指示器",
+      "GlassCarouselPlay": "播放与暂停",
+      "GlassCarouselPrevious": "上一张",
+      "GlassCarouselNext": "下一张"
+    }]
+  ],
+  "浮层与反馈": [
+    ["GlassDropdownMenu", "下拉菜单", {
+      "GlassDropdownMenuTrigger": "下拉触发器",
+      "GlassDropdownMenuContent": "下拉内容",
+      "GlassDropdownMenuItem": "下拉选项",
+      "GlassDropdownMenuSeparator": "下拉分隔线"
+    }],
+    ["GlassMenu", "菜单", {
+      "GlassMenuTrigger": "菜单触发器",
+      "GlassMenuContent": "菜单内容",
+      "GlassMenuItem": "菜单项",
+      "GlassMenuCheckboxItem": "复选菜单项",
+      "GlassMenuRadioGroup": "单选菜单组",
+      "GlassMenuRadioItem": "单选菜单项",
+      "GlassMenuGroup": "菜单分组",
+      "GlassMenuLabel": "分组标题",
+      "GlassMenuShortcut": "快捷键提示",
+      "GlassMenuSeparator": "菜单分隔线",
+      "GlassMenuSub": "子菜单",
+      "GlassMenuSubTrigger": "子菜单触发器",
+      "GlassMenuSubContent": "子菜单内容"
+    }],
+    ["GlassPopover", "气泡卡片", {
+      "GlassPopoverTrigger": "气泡触发器",
+      "GlassPopoverContent": "气泡内容",
+      "GlassPopoverTitle": "气泡标题",
+      "GlassPopoverDescription": "气泡说明",
+      "GlassPopoverClose": "关闭气泡"
+    }],
+    ["GlassDialog", "对话框", {
+      "GlassDialogTrigger": "对话框触发器",
+      "GlassDialogContent": "对话框内容",
+      "GlassDialogIcon": "对话框图标",
+      "GlassDialogTitle": "对话框标题",
+      "GlassDialogDescription": "对话框说明",
+      "GlassDialogFooter": "对话框底栏",
+      "GlassDialogClose": "关闭对话框"
+    }],
+    ["GlassToaster", "通知容器"],
+    ["GlassToast", "自定义通知", {
+      "GlassToastTitle": "通知标题",
+      "GlassToastDescription": "通知说明",
+      "GlassToastAction": "通知操作",
+      "GlassToastClose": "关闭通知"
+    }]
+  ],
+  "玻璃与动效": [
+    ["GlassLayer", "玻璃层"],
+    ["GlassLens", "滑动透镜"],
+    ["GlassPopupAnchor", "浮层锚点", {
+      "GlassPopupSurface": "浮层表面",
+      "GlassPopupText": "浮层文字"
+    }],
+    ["GlassStyles", "基础样式"],
+    ["GlassSwap", "内容替换"],
+    ["GlassReveal", "文字展开"],
+    ["sweepPage", "页面转场"]
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "name": "@baifendian/adhere-ui-liquid-glass",
+  "version": "2.11.0",
+  "description": "Liquid Glass UI 液态玻璃组件库（React 19）",
+  "homepage": "https://github.com/playerljc/adhere",
+  "bugs": {
+    "url": "https://github.com/playerljc/adhere/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/playerljc/adhere"
+  },
+  "license": "MIT",
+  "author": "playerljc",
+  "sideEffects": [
+    "**/*.css",
+    "**/*.less"
+  ],
+  "imports": {
+    "#adhere-context": {
+      "import": "@baifendian/adhere-ui-configprovider/es/Context.js",
+      "require": "@baifendian/adhere-ui-configprovider/lib/Context.js"
+    }
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./es/index.d.ts",
+        "default": "./es/index.js"
+      },
+      "require": {
+        "types": "./lib/index.d.ts",
+        "default": "./lib/index.js"
+      }
+    },
+    "./adhere": {
+      "import": {
+        "types": "./es/adhere/index.d.ts",
+        "default": "./es/adhere/index.js"
+      },
+      "require": {
+        "types": "./lib/adhere/index.d.ts",
+        "default": "./lib/adhere/index.js"
+      }
+    },
+    "./antd": {
+      "import": {
+        "types": "./es/antd/index.d.ts",
+        "default": "./es/antd/index.js"
+      },
+      "require": {
+        "types": "./lib/antd/index.d.ts",
+        "default": "./lib/antd/index.js"
+      }
+    },
+    "./integrations": {
+      "import": {
+        "types": "./es/integrations/index.d.ts",
+        "default": "./es/integrations/index.js"
+      },
+      "require": {
+        "types": "./lib/integrations/index.d.ts",
+        "default": "./lib/integrations/index.js"
+      }
+    },
+    "./package.json": "./package.json",
+    "./es": "./es/index.js",
+    "./lib": "./lib/index.js",
+    "./es/index.css": "./es/index.css",
+    "./lib/index.css": "./lib/index.css",
+    "./es/*/style": "./es/index.css",
+    "./lib/*/style": "./lib/index.css",
+    "./es/*/style/css": "./es/index.css",
+    "./lib/*/style/css": "./lib/index.css",
+    "./es/*": "./es/*/index.js",
+    "./lib/*": "./lib/*/index.js"
+  },
+  "main": "lib/index.js",
+  "module": "es/index.js",
+  "typings": "es/index.d.ts",
+  "files": [
+    "lib",
+    "es",
+    "umd",
+    "LICENSE",
+    "THEME.md",
+    "COMPONENTS.md",
+    "CONTROLS.md",
+    "PHYSICS.md",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "scripts": {
+    "buildpackage": "node script/build.cjs",
+    "buildpackage:cjs": "node script/build.cjs lib",
+    "buildpackage:esm": "node script/build.cjs es",
+    "prebuildumd": "npm run buildpackage:esm",
+    "buildumd": "ctbuild buildumd --packagename AdhereLiquidGlass --define alias=@,evnVars=true",
+    "pree2e": "node -e \"require('node:fs').mkdirSync('lessFiles',{recursive:true})\" && npm run buildpackage:esm",
+    "e2e": "cross-env e2e media=false",
+    "test": "node --test tests/*.test.cjs",
+    "typecheck": "node -e \"require('typescript/bin/tsc')\" -- tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ant-design/colors": "^8.0.1",
+    "@ant-design/fast-color": "^3.0.1",
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.28.0",
+    "@baifendian/adhere-e2e": "^2.11.0",
+    "@baifendian/adhere-ui-configprovider": "^2.11.0",
+    "@ctsj/build": "6.4.4",
+    "@tailwindcss/oxide": "4.3.3",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "antd": "^6.4.5",
+    "babel-plugin-import": "^1.13.8",
+    "cross-env": "^7.0.3",
+    "postcss": "^8.4.20",
+    "postcss-selector-parser": "^6.1.0",
+    "raw-loader": "^4.0.2",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5.8.3"
+  },
+  "peerDependencies": {
+    "@baifendian/adhere-ui-configprovider": "^2.11.0",
+    "antd": "^5.0.0 || ^6.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@baifendian/adhere-ui-configprovider": {
+      "optional": true
+    },
+    "antd": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

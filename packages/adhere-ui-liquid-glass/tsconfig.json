@@ -1,0 +1,14 @@
+{
+  "extends": "../../node_modules/@ctsj/build/buildpackagetsconfig-base",
+  "compilerOptions": {
+    "target": "ES2022",
+    "jsx": "react-jsx",
+    "moduleResolution": "Bundler",
+    "module": "ESNext",
+    "noImplicitAny": true,
+    "rootDir": "./src",
+    "types": ["react", "react-dom"],
+    "paths": {}
+  },
+  "include": ["src/**/*"]
+}

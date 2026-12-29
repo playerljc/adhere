@@ -1,0 +1,38 @@
+.lg-lens-track {
+  display: flex;
+  padding: 4px;
+  background: #274c751c;
+  border-radius: 28px;
+
+  button {
+    position: relative;
+    width: clamp(44px, 12vw, 72px);
+    height: 44px;
+    color: #405475;
+    background: transparent;
+    border: 0;
+    border-radius: 22px;
+    cursor: pointer;
+
+    &[aria-checked='true'] {
+      color: #14376e;
+    }
+  }
+
+  strong {
+    position: relative;
+    z-index: 20;
+  }
+
+  [data-glass-highlight] {
+    position: absolute;
+    background: white;
+    border-radius: 22px;
+    box-shadow: 0 2px 6px #16376f22;
+    inset: 0;
+  }
+
+  &[data-glass-moving] [data-glass-highlight] {
+    opacity: 0;
+  }
+}

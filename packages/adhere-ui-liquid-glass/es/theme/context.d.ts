@@ -1,0 +1,22 @@
+import { toast } from '@ui-sdk/react/toast';
+import { type ResolvedTheme } from "./resolve.js";
+import type { ComponentsConfig, GlassComponentName, LiquidGlassToken, ThemeMode } from "./types.js";
+export type GlassTokenValues = Partial<LiquidGlassToken> & {
+    scopeId?: string;
+    attributes?: Record<string, string>;
+};
+export interface GlassContextValue {
+    theme: ResolvedTheme;
+    id?: string;
+    toast: typeof toast;
+}
+export declare const GlassContext: import("react").Context<GlassContextValue>;
+export declare function useToken(): {
+    token: LiquidGlassToken;
+    theme: import("./types.js").LiquidGlassThemeConfig;
+    hashId: string;
+};
+export declare function useGlassTokens<K extends GlassComponentName>(name: K, part?: GlassComponentName, inherited?: GlassTokenValues | ThemeMode): Partial<LiquidGlassToken> & {
+    scopeId?: string;
+    attributes?: Record<string, string>;
+} & ComponentsConfig[K];
