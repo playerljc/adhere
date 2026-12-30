@@ -90,7 +90,7 @@ DelConfirm.open = ({ success, ...params }: OpenFunction): void => {
   MessageDialog.Confirm({
     ...params,
     title: params.title || Intl.get('hint'),
-    text: params.text || `${Intl.get('confirm_delete')}?`,
+    text: params.text || `${Intl.get('confirm_delete')}`,
     zIndex: params.zIndex ?? 1999,
     onSuccess: (): Promise<void> =>
       new Promise((resolve, reject) => {
