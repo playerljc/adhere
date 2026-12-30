@@ -19,13 +19,19 @@ const config: LiquidGlassThemeConfig = {
   token: { glassPhysics: { springs: { press: { omega: 18, zeta: 0.6 } } } },
   components: {
     GlassButtonGroupSeparator: { separatorWidth: 3 },
+    GlassInput: { dimensions: { heightSM: 32, width: 290 } },
     Switch: { refraction: 26, knobBounce: 0.4 },
     GlassDialogTitle: { colorText: 'rebeccapurple' },
   },
 };
-const props: Parameters<typeof Both>[0] = { priority: ['antd', 'adhere'], theme: config };
+const props: Parameters<typeof Both>[0] = {
+  priority: ['antd', 'adhere'], theme: config,
+  rem: { breakPoints: { mobile: { maxWidth: 575.98, rootValue: 37.5 }, pc: { minWidth: 576, designWidth: 1440 } } },
+};
 const color: string = theme.getDesignToken(config).colorPrimary;
 const invalid: ComponentsConfig = {
+  // @ts-expect-error 对话框的尺寸不属于输入框
+  GlassInput: { dimensions: { panelWidth: 40 } },
   // @ts-expect-error 滑块专属配置不能写入开关
   Switch: { pressSpeed: 30 },
 };

@@ -41,6 +41,7 @@
 // Without WebGL2 it is a plain frosted list.
 
 import { useGlassTokens } from '../theme/context'
+import { useIntl } from '../intl'
 import {
   Menu,
   MenuCheckboxItem,
@@ -100,10 +101,11 @@ const SURFACE = 'min-w-44 rounded-3xl p-1.5 text-[15px] text-neutral-900 outline
 const icon = { 'aria-hidden': true, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
 export function GlassMenu({ children, tempo, surface, ...options }: GlassMenuProps) {
+  const Intl = useIntl()
   const tokens = useGlassTokens('GlassMenu')
   const popup = useGlassPopup({ glassTokens: tokens, opening: 'grow', tempo, surface })
   return (
-    <Menu {...options}>
+    <Menu pendingAnnouncement={Intl.get('loading')} {...options}>
       <GlassPopupContext.Provider value={popup}>{children}</GlassPopupContext.Provider>
     </Menu>
   )
@@ -120,7 +122,7 @@ export function GlassMenuTrigger({ children, asChild = false, className = '', ..
   return (
     <MenuTrigger
       data-glass-host=""
-      style={{ height: tokens.controlHeight, borderRadius: tokens.borderRadius }}
+      style={{ height: tokens.cssLength(tokens.dimensionOverrides?.triggerHeight ?? tokens.controlHeight), borderRadius: tokens.cssLength(tokens.borderRadius) }}
       className={`inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 text-[15px] font-medium whitespace-nowrap text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 [&_svg]:size-4 [&_svg]:shrink-0 ${className}`}
       {...rest}
     >
@@ -132,11 +134,11 @@ export function GlassMenuTrigger({ children, asChild = false, className = '', ..
 }
 
 /** The menu. `side` (default `bottom`) and `align` (default `start`) say where it lies against its button; it flips when there is no room. */
-export function GlassMenuContent({ children, className = '', side = 'bottom', align = 'start', sideOffset = 8, ...rest }: GlassMenuContentProps) {
+export function GlassMenuContent({ children, className = '', side = 'bottom', align = 'start', sideOffset, ...rest }: GlassMenuContentProps) {
   const _tokens = useGlassTokens('GlassMenu', 'GlassMenuContent')
   const popup = useContext(GlassPopupContext)
   return (
-    <MenuContent data-glass-popup="" data-glass-skip="" side={side} align={align} sideOffset={sideOffset} className={`group/glass ${SURFACE} ${className}`} {...rest}>
+    <MenuContent data-glass-popup="" data-glass-skip="" style={{ minWidth: _tokens.cssLength(_tokens.dimensionOverrides?.minWidth) }} side={side} align={align} sideOffset={sideOffset ?? _tokens.pixels(_tokens.dimensions.sideOffset)} className={`group/glass ${SURFACE} ${className}`} {...rest}>
       {popup && <GlassPopupSurface popup={popup} />}
       {/* A submenu inside is a surface of its own, not this menu's. */}
       <GlassPopupContext.Provider value={null}>
@@ -151,14 +153,14 @@ export function GlassMenuContent({ children, className = '', side = 'bottom', al
 /** An action. Pressing it runs `onSelect` and closes the menu. `destructive` paints it red. */
 export function GlassMenuItem({ className = '', ...rest }: GlassMenuItemProps) {
   const _tokens = useGlassTokens('GlassMenu', 'GlassMenuItem')
-  return <MenuItem className={`${ROW} data-[destructive]:text-red-600 group-data-[glass-tone=dark]/glass:data-[destructive]:text-red-400 ${className}`} {...rest} />
+  return <MenuItem style={{ height: _tokens.cssLength(_tokens.dimensionOverrides?.itemHeight) }} className={`${ROW} data-[destructive]:text-red-600 group-data-[glass-tone=dark]/glass:data-[destructive]:text-red-400 ${className}`} {...rest} />
 }
 
 /** An option that is on or off: `checked` / `defaultChecked` / `onCheckedChange`. The menu stays open unless `closeOnSelect`. */
 export function GlassMenuCheckboxItem({ children, className = '', ...rest }: GlassMenuCheckboxItemProps) {
   const _tokens = useGlassTokens('GlassMenu', 'GlassMenuCheckboxItem')
   return (
-    <MenuCheckboxItem data-glass-item="" className={`${ROW} ${className}`} {...rest}>
+    <MenuCheckboxItem data-glass-item="" style={{ height: _tokens.cssLength(_tokens.dimensionOverrides?.itemHeight) }} className={`${ROW} ${className}`} {...rest}>
       {children}
       <MenuItemIndicator className="ml-auto pl-4">
         <svg {...icon} strokeWidth={2.4}>
@@ -179,7 +181,7 @@ export function GlassMenuRadioGroup({ className = '', ...rest }: { className?: s
 export function GlassMenuRadioItem({ children, className = '', ...rest }: GlassMenuRadioItemProps) {
   const _tokens = useGlassTokens('GlassMenu', 'GlassMenuRadioItem')
   return (
-    <MenuRadioItem data-glass-item="" className={`${ROW} ${className}`} {...rest}>
+    <MenuRadioItem data-glass-item="" style={{ height: _tokens.cssLength(_tokens.dimensionOverrides?.itemHeight) }} className={`${ROW} ${className}`} {...rest}>
       {children}
       <MenuItemIndicator className="ml-auto pl-4">
         <span aria-hidden className="block size-2 rounded-full bg-current" />
@@ -222,7 +224,7 @@ export function GlassMenuSub(props: MenuSubProps) {
 export function GlassMenuSubTrigger({ children, className = '', ...rest }: GlassMenuSubTriggerProps) {
   const _tokens = useGlassTokens('GlassMenu', 'GlassMenuSubTrigger')
   return (
-    <MenuSubTrigger data-glass-item="" className={`${ROW} data-[open]:bg-current/10 ${className}`} {...rest}>
+    <MenuSubTrigger data-glass-item="" style={{ height: _tokens.cssLength(_tokens.dimensionOverrides?.itemHeight) }} className={`${ROW} data-[open]:bg-current/10 ${className}`} {...rest}>
       {children}
       <svg {...icon} className="ml-auto opacity-50 rtl:-scale-x-100">
         <path d="M9 6l6 6-6 6" />
@@ -232,18 +234,18 @@ export function GlassMenuSubTrigger({ children, className = '', ...rest }: Glass
 }
 
 /** The submenu: a card of the same glass beside its row. It fades in where it lies, and out again. */
-export function GlassMenuSubContent({ children, className = '', sideOffset, alignOffset = -6, ...rest }: GlassMenuContentProps) {
+export function GlassMenuSubContent({ children, className = '', sideOffset, alignOffset, ...rest }: GlassMenuContentProps) {
   const tokens = useGlassTokens('GlassMenu', 'GlassMenuSubContent')
   const tone = 'data-[glass-tone=dark]:[&_[data-destructive]]:text-red-400'
   const dark = usePanelDark()
+  // The submenu shares the parent menu's glass, which draws past its box.
   return (
     <MenuSubContent
       data-glass-skip=""
       // Measured from the row, which lies 6px inside its menu: 8px clear of the menu's edge, the first rows level.
-      sideOffset={sideOffset ?? tokens.subMenuOffset ?? 14}
-      alignOffset={alignOffset}
-      // (Never a scroll box: the glass is drawn a little past the card's own box.)
-      // The glass of the menu it lies beside, not a card's own.
+      sideOffset={sideOffset ?? tokens.pixels(tokens.subMenuOffset ?? tokens.dimensions.subMenuOffset)}
+      alignOffset={alignOffset ?? -tokens.pixels(tokens.dimensions.subMenuInset)}
+      style={{ minWidth: tokens.cssLength(tokens.dimensionOverrides?.minWidth) }}
       render={<GlassCard {...surfaceCard(dark)} className={`${SURFACE} overflow-visible! origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-[ending-style]:duration-100 data-[ending-style]:scale-[0.97] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.97] data-[starting-style]:opacity-0 motion-reduce:scale-100! ${tone} ${className}`} />}
       {...rest}
     >

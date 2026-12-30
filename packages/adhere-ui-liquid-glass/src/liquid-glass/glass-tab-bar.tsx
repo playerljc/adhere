@@ -90,9 +90,6 @@ const FLASH = 0.25
 /** The lens is shaded as Tabs' lens is when it is open (GlassLens): this share of the shader's first lens. */
 const SHADE = (80 * 1.35) / 120
 
-/** The pill reaches this far past its tab at each side, and the row this far in from the bar's ends (px). */
-const PILL_OVER = 4
-const ROW_IN = 8
 /** The bar's canvas keeps room for this much stretch. */
 const STRETCH = 0.18
 /** The page is pictured this far round the lens's canvas (px): what a pulled bar comes over. */
@@ -104,6 +101,8 @@ const COVERS = 0.25
 /** Runs the lens and the bar's stretch on the host (the tab list). */
 function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject<HTMLSpanElement | null>, canvasRef: RefObject<HTMLCanvasElement | null>, index: number, count: number, live: boolean, lensGlass: GlassTabBarLens) {
   const tokens = useGlassTokens('GlassTabBar')
+  const pillInset = tokens.pixels(tokens.dimensions.pillInset)
+  const rowInset = tokens.pixels(tokens.dimensions.rowInset)
   const viewConfig = useMemo(() => ({ physics: resolvePhysics(tokens.glassPhysics), faces: resolveFace(tokens.glassFace) }), [tokens])
   const config = useRef(viewConfig)
   config.current = viewConfig
@@ -127,7 +126,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
     const measure = (): TabBarSize => ({
       w: host.offsetWidth,
       h: host.offsetHeight,
-      slots: tabs().map((el) => ({ x: el.offsetLeft + el.offsetWidth / 2, w: el.offsetWidth + 2 * PILL_OVER, off: el.matches(':disabled, [aria-disabled="true"]') })),
+      slots: tabs().map((el) => ({ x: el.offsetLeft + el.offsetWidth / 2, w: el.offsetWidth + 2 * pillInset, off: el.matches(':disabled, [aria-disabled="true"]') })),
     })
     let size = measure()
     const motion = createTabBarMotion(size, Math.max(0, chosen()), () => latestTokens.current)
@@ -236,7 +235,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
       else delete host.dataset.glassMoving
       return true
     }
-    const pillHeight = (f: TabBarFrame) => (size.h - 2 * PILL_OVER + f.lens.grow) * f.lens.sy
+    const pillHeight = (f: TabBarFrame) => (size.h - 2 * pillInset + f.lens.grow) * f.lens.sy
     const run = () => {
       stopDriving ??= engine.drive(step)
       engine.wake()
@@ -264,7 +263,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
         const { bar, lens, up } = f
         const h = pillHeight(f)
         // Shaded as GlassLens is when open: designed for a lens 120 units tall over an option of 80.
-        const unit = (size.h - 2 * PILL_OVER) / 80
+        const unit = (size.h - 2 * pillInset) / 80
         const width = size.w + 2 * PAD.x
         const height = size.h + PAD.top + PAD.bottom
         const at = restAt()
@@ -471,7 +470,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
       removeEventListener('scroll', onScroll, { capture: true })
       selectRef.current = null
     }
-  }, [hostRef, pillRef, canvasRef, count, lensGlass])
+  }, [hostRef, pillRef, canvasRef, count, lensGlass, pillInset, rowInset])
 
   useEffect(() => {
     selectRef.current?.(index)
@@ -486,14 +485,16 @@ function Bar<T extends string>({ items, value, surface, lens, tint, blur, optics
   const glass = useGlassSurface(surface, tokens.glassSurface ?? (tint === undefined && blur === undefined && !optics ? DEFAULT_SURFACE : 'liquid')) // (A tint, a frost or optics of yours are those of `liquid`.)
   const index = items.findIndex((item) => item.value === value)
   useTabBar(host, pill, canvas, index, items.length, live, lens ?? tokens.lens ?? (glass === 'liquid' ? 'liquid' : 'frosted'))
-  const column = `(100% - ${2 * ROW_IN}px) / ${items.length}`
+  const { rowInset, pillInset } = tokens.dimensions
+  const length = (n: number) => tokens.cssLength(`${n}px`)
+  const column = `(100% - ${length(2 * rowInset)}) / ${items.length}`
   return (
     <TabsList
       ref={host}
       aria-label={label}
       data-glass-host=""
-      className="relative isolate flex h-[62px] w-full touch-pan-y rounded-full bg-white/70 text-neutral-900 ring-1 ring-black/10 backdrop-blur-md ring-inset select-none [-webkit-tap-highlight-color:transparent] dark:bg-neutral-900/70 dark:text-white dark:ring-white/15 data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
-      style={{ padding: `4px ${ROW_IN}px`, '--tab-bar-accent': tokens.activeColor ?? tokens.colorPrimary } as CSSProperties}
+      className="relative isolate flex w-full touch-pan-y rounded-full bg-white/70 text-neutral-900 ring-1 ring-black/10 backdrop-blur-md ring-inset select-none [-webkit-tap-highlight-color:transparent] dark:bg-neutral-900/70 dark:text-white dark:ring-white/15 data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
+      style={{ height: length(tokens.dimensions.height), padding: `${length(pillInset)} ${length(rowInset)}`, '--tab-bar-accent': tokens.activeColor ?? tokens.colorPrimary } as CSSProperties}
     >
       {/* The glass layer must be the host's first child. */}
       <GlassLayer surface={glass} floating tint={tint} blur={blur} live={live} swell={false} flash={FLASH} slack={{ x: 40, y: 40, fixedWidth: true }} optics={optics ? { ...OPTICS, ...optics } : OPTICS} />
@@ -502,8 +503,8 @@ function Bar<T extends string>({ items, value, surface, lens, tint, blur, optics
         ref={pill}
         aria-hidden
         data-glass-highlight=""
-        className={`pointer-events-none absolute inset-y-1 w-[var(--tab-bar-pill)] rounded-full bg-black/[0.075] text-[color:var(--tab-bar-accent,#0055b3)] ${glass !== 'liquid' ? 'dark:bg-black/[0.34]' : 'dark:bg-white/[0.12]'} dark:text-[color:var(--tab-bar-accent,#7ac0ff)] ${index < 0 ? 'hidden' : ''}`}
-        style={{ insetInlineStart: `calc(${ROW_IN - PILL_OVER}px + ${Math.max(0, index)} * ${column})`, ['--tab-bar-pill' as string]: `calc(${column} + ${2 * PILL_OVER}px)` }}
+        className={`pointer-events-none absolute w-[var(--tab-bar-pill)] rounded-full bg-black/[0.075] text-[color:var(--tab-bar-accent,#0055b3)] ${glass !== 'liquid' ? 'dark:bg-black/[0.34]' : 'dark:bg-white/[0.12]'} dark:text-[color:var(--tab-bar-accent,#7ac0ff)] ${index < 0 ? 'hidden' : ''}`}
+        style={{ insetBlock: length(pillInset), insetInlineStart: `calc(${length(rowInset - pillInset)} + ${Math.max(0, index)} * ${column})`, ['--tab-bar-pill' as string]: `calc(${column} + ${length(2 * pillInset)})` }}
       />
       {items.map((item) => (
         <TabsTab
@@ -539,7 +540,7 @@ export function GlassTabBar<T extends string>({ items, value, defaultValue, onVa
       {({ value: chosen }) => (
         <>
           {children}
-          <div className={`max-w-full ${className}`} style={{ width: items.length * 86 + 2 * ROW_IN, ...style }}>
+          <div className={`max-w-full ${className}`} style={{ width: _tokens.cssLength(items.length * _tokens.dimensions.tabWidth + 2 * _tokens.dimensions.rowInset), ...style }}>
             <Bar items={items} value={chosen} {...bar} />
           </div>
         </>

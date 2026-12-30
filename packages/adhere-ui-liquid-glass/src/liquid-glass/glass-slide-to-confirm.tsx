@@ -38,6 +38,7 @@
 
 import { tune } from '../theme/engine'
 import { useGlassTokens } from '../theme/context'
+import { sizeSuffix } from '../theme/formSizes'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { Slider, SliderThumb } from '@ui-sdk/react/slider'
@@ -112,8 +113,6 @@ const BULGE_SPEED = 0.8
 const MEMBRANE = { omega: 24, zeta: 0.32 }
 /** A thumb that lands past the end takes the track's end with it, by this share of its way… */
 const RUBBER_TRACK = 0.78
-/** …but neither end of the track ever reaches further out than this (px), however hard the pull. */
-const OVERFLOW = 16
 /** Pushed against the start the thumb leans into the wall: the wall gives this share of its way (up to the thumb's inset). */
 const WALL_GIVE = 0.75
 /**
@@ -130,10 +129,6 @@ const WHITEN = { omega: 24, zeta: 1 }
 const MARK_GLOW = 'transition-[filter] duration-200 [[data-glass-traveling]_&]:[filter:drop-shadow(0_0_5px_rgb(255_255_255/0.35))]'
 /** The fill swells with the track, by this share of the track's bell. */
 const FILL_BULGE = 0.8
-/** Reaching this far (px) out from under the thumb, the fill is fully shown. */
-const FILL_SHOWN = 6
-/** The track's and the fill's shape at rest: their boxes are 8 px taller on both sides, to leave the swell room. */
-const REST = 'inset(8px 0 round 999px)'
 /** Holding Space or Enter glides the thumb to the end in this many seconds. */
 const HOLD_SECONDS = 0.9
 /** Milliseconds between two idle nudges. */
@@ -148,8 +143,8 @@ const HINT_EVERY = 4200
  * wait): two transforms, which need no painting.
  */
 const SHIMMER = { seconds: 2, spread: 2, reach: 75 }
-const bandOf = (letters: number): CSSProperties => {
-  const mask = `linear-gradient(90deg,#0000,#000,#0000) center / ${2 * SHIMMER.spread * letters}px 100% no-repeat`
+const bandOf = (letters: number, spread: number): CSSProperties => {
+  const mask = `linear-gradient(90deg,#0000,#000,#0000) center / ${2 * spread * letters}px 100% no-repeat`
   return { mask, WebkitMask: mask }
 }
 /** Once confirmed, the spinner takes the chevron's place when the track is this far drawn in. */
@@ -166,7 +161,6 @@ const MORPH = { omega: 20, zeta: 1 }
  */
 const SWAP = { omega: 30, zeta: 1 }
 const SWAP_SCALE = 0.25
-const SWAP_BLUR = 4
 /** Opening again, the dissolved disc stays until the track is this far drawn in, and the thumb waits at the end until it is this close to open. */
 const REFORM = 0.75
 const REOPEN = 0.09
@@ -235,8 +229,13 @@ export function GlassSlideToConfirm({
 }: GlassSlideToConfirmProps) {
   const tokens = useGlassTokens('GlassSlideToConfirm')
   const s = sizes[size]
-  const thumb = tokens.thumbSize
-  const height = thumb === undefined ? undefined : thumb + 8
+  const dims = tokens.dimensions
+  const diameter = Math.max(1, tokens.thumbSize ?? dims[`thumb${sizeSuffix[size]}`])
+  const pad = Math.max(0, dims.inset)
+  const inset = tokens.cssLength(pad)
+  const thumb = tokens.cssLength(diameter)
+  const height = tokens.cssLength(diameter + 2 * pad)
+  const clipPath = `inset(${tokens.cssLength(`${2 * pad}px`)} 0 round 999px)`
   const fillClassName = customFill ?? 'bg-[#3291FF] text-white'
   const fillStyle = customFill ? undefined : { backgroundColor: tokens.colorPrimary, color: tokens.colorTextLightSolid }
   const motion = useMemo(() => ({
@@ -283,8 +282,8 @@ export function GlassSlideToConfirm({
   // What the gesture reads: always the latest props, without rebuilding the glass.
   // The glass the thumb rests as: under `<GlassSurfaceProvider surface="liquid">` it is the white one.
   const rests = useGlassSurface(undefined, tokens.glassSurface ?? DEFAULT_SURFACE)
-  const live = useRef({ run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, tokens, motion })
-  live.current = { run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, tokens, motion }
+  const live = useRef({ run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, tokens, motion, clipPath })
+  live.current = { run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, tokens, motion, clipPath }
 
   useEffect(() => {
     alive.current = true
@@ -534,8 +533,10 @@ export function GlassSlideToConfirm({
       const shift = 12 * p
       const speed = clamp(Math.abs(x.v) / (22 * d))
       // Against the start the wall gives a little; past the end the track stretches after the thumb.
-      const lead = Math.min(OVERFLOW, WALL_GIVE * Math.min(pad, Math.max(0, -at)))
-      const stretch = Math.min(OVERFLOW, RUBBER_TRACK * Math.max(0, at - travel))
+      const { pixels, dimensions } = live.current.tokens
+      const overflow = pixels(dimensions.overflow)
+      const lead = Math.min(overflow, WALL_GIVE * Math.min(pad, Math.max(0, -at)))
+      const stretch = Math.min(overflow, RUBBER_TRACK * Math.max(0, at - travel))
       stretchX = (1 + STRETCH_W * speed) * (1 - squash) * (1 + POP * popX.x)
       stretchY = (1 - STRETCH_H * speed) * (1 + SQUASH_TALL * squash) * (1 + POP * popY.x)
       disc.style.scale = Math.abs(stretchX - 1) > 0.004 || Math.abs(stretchY - 1) > 0.004 ? `${stretchX.toFixed(3)} ${stretchY.toFixed(3)}` : ''
@@ -583,7 +584,7 @@ export function GlassSlideToConfirm({
         fill.style.clipPath = `path('M${r} ${(rim - first).toFixed(2)}${upper}${over}${cap(last)}${end.toFixed(1)} ${(rim + d + last).toFixed(2)}${under}${lower}${cap(first)}${r} ${(rim - first).toFixed(2)}Z')`
         shaped = true
       } else if (shaped) {
-        fill.style.clipPath = REST
+        fill.style.clipPath = live.current.clipPath
         shaped = false
       }
       // Lying only under the thumb, the fill would just fringe its edge: under the flat disc it
@@ -591,7 +592,7 @@ export function GlassSlideToConfirm({
       // frosting lens never rims itself in blue. It comes out over its first few pixels of reach.
       const out = Math.max(tailAt, headAt) - 0.5
       // A bare track (`fill={false}`) never shows it.
-      const show = live.current.fill ? lerp(lensOn ? clamp(press.x) : 0, 1, clamp(out / FILL_SHOWN)) : 0
+      const show = live.current.fill ? lerp(lensOn ? clamp(press.x) : 0, 1, clamp(out / Math.max(0.01, pixels(dimensions.fillShown)))) : 0
       const veil = show < 0.01 ? 'hidden' : show > 0.99 ? '' : String(+show.toFixed(3))
       if (veil !== fillVeil) {
         fillVeil = veil
@@ -619,7 +620,7 @@ export function GlassSlideToConfirm({
         bed.style.clipPath = `path('M${R} ${(margin - start).toFixed(2)}${upper}${cap(end)}${(width - R).toFixed(1)} ${(margin + h + end).toFixed(2)}${lower}${cap(start)}${R} ${(margin - start).toFixed(2)}Z')`
         bulged = true
       } else if (bulged) {
-        bed.style.clipPath = REST
+        bed.style.clipPath = live.current.clipPath
         bulged = false
       }
       label.style.translate = `${shift.toFixed(2)}px`
@@ -655,9 +656,9 @@ export function GlassSlideToConfirm({
           // A custom icon and the check swap in place: one shrinks, blurs and fades as the other comes in.
           const leave = v > 0 && v < 1
           glyph.style.scale = leave ? String(+lerp(1, SWAP_SCALE, v).toFixed(3)) : ''
-          glyph.style.filter = leave ? `blur(${+(SWAP_BLUR * v).toFixed(2)}px)` : ''
+          glyph.style.filter = leave ? `blur(${+(pixels(dimensions.swapBlur) * v).toFixed(2)}px)` : ''
           check.style.scale = leave ? String(+lerp(SWAP_SCALE, 1, v).toFixed(3)) : ''
-          check.style.filter = leave ? `blur(${+(SWAP_BLUR * (1 - v)).toFixed(2)}px)` : ''
+          check.style.filter = leave ? `blur(${+(pixels(dimensions.swapBlur) * (1 - v)).toFixed(2)}px)` : ''
         }
       }
       const now = String(Math.round(p * 100))
@@ -867,7 +868,7 @@ export function GlassSlideToConfirm({
         // canvas that changes size takes its picture of the page again, and that must not be the
         // frame the thumb swells on.
         const spill = live.current.state !== 'idle' ? 72 : 0
-        const padX = Math.round(d * 0.75 + 12) + OVERFLOW + spill
+        const padX = Math.round(d * 0.75 + 12) + live.current.tokens.pixels(live.current.tokens.dimensions.overflow) + spill
         const padTop = Math.round(d * 0.3 + 6) + spill
         const padBottom = Math.round(d * 1.1 + 8) + spill
         const box = early ?? root.getBoundingClientRect()
@@ -1178,7 +1179,7 @@ export function GlassSlideToConfirm({
       <canvas ref={canvasRef} aria-hidden style={{ position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }} />
       {/* The track. Once confirmed its left edge retreats into the thumb, carrying the status text. */}
       <span aria-hidden data-glass-slide="track" className="absolute inset-y-0 right-0 left-0">
-        <span data-glass-slide="bed" className="absolute inset-x-0 -inset-y-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1]" style={{ clipPath: REST, backgroundColor: tokens.trackColor }} />
+        <span data-glass-slide="bed" className="absolute inset-x-0 -inset-y-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1]" style={{ clipPath, insetBlock: tokens.cssLength(-2 * pad), backgroundColor: tokens.trackColor }} />
         {/* The success disc is rounded, not clipped: a clip-path leaves a dark seam on its edge. */}
         <span data-glass-slide="done" style={fillStyle} className={`absolute inset-0 rounded-full opacity-0 ${fillClassName}`} />
         <span data-glass-slide="status" className="absolute top-0 right-full flex h-full items-center pr-3 text-neutral-900 opacity-0 dark:text-white">
@@ -1193,7 +1194,7 @@ export function GlassSlideToConfirm({
           // Both wait a band's way off to the left until the shimmer runs (and stay there with reduced motion, where the label is plain).
           <span className="relative">
             <span style={{ color: tokens.hintColor }} className="motion-safe:text-neutral-400 dark:motion-safe:text-neutral-500">{text}</span>
-            <span data-glass-slide="band" className="absolute inset-0 [transform:translateX(-75%)] text-black motion-reduce:hidden dark:text-white" style={bandOf(text.length)}>
+            <span data-glass-slide="band" className="absolute inset-0 [transform:translateX(-75%)] text-black motion-reduce:hidden dark:text-white" style={bandOf(text.length, tokens.pixels(SHIMMER.spread))}>
               <span className="absolute inset-0 [transform:translateX(75%)]">{text}</span>
             </span>
           </span>
@@ -1202,8 +1203,8 @@ export function GlassSlideToConfirm({
         )}
       </span>
       {/* The fill the thumb pulls behind it, with its own copy of the label. */}
-      <span aria-hidden data-glass-slide="fill" className={`absolute -top-1 left-1 overflow-hidden rounded-full ${s.fill} ${fillClassName}`} style={{ ...fillStyle, clipPath: REST, width: thumb, height: thumb === undefined ? undefined : thumb + 16 }}>
-        <span data-glass-slide="copy" style={{ height, left: thumb === undefined ? undefined : thumb + 4 }} className={`${centered} top-1 ${s.copy}`}>
+      <span aria-hidden data-glass-slide="fill" className={`absolute -top-1 left-1 overflow-hidden rounded-full ${s.fill} ${fillClassName}`} style={{ ...fillStyle, clipPath, top: tokens.cssLength(-pad), left: inset, width: thumb, height: tokens.cssLength(diameter + 4 * pad) }}>
+        <span data-glass-slide="copy" style={{ height, left: tokens.cssLength(diameter + pad), top: inset }} className={`${centered} top-1 ${s.copy}`}>
           {text}
         </span>
       </span>
@@ -1214,7 +1215,7 @@ export function GlassSlideToConfirm({
       <span
         aria-hidden
         data-glass-slide="thumb"
-        style={{ width: thumb, height: thumb }}
+        style={{ width: thumb, height: thumb, top: inset, left: inset }}
         className={`absolute top-1 left-1 z-40 flex items-center justify-center text-neutral-900 transition-colors duration-150 ${fill ? '[[data-glass-traveling]_&]:text-[color:var(--glass-slide-ink)]' : 'dark:[[data-glass-traveling]_&]:text-white'} [[data-glass-moving][data-state=idle][data-glass-tone=dark]:not([data-glass-traveling])_&]:text-white [&_svg]:shrink-0 ${s.thumb}`}
       >
         <span

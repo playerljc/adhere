@@ -1,6 +1,9 @@
 export { LiquidGlassProvider } from './theme/provider';
 export { theme } from './theme/theme';
-export { useToken } from './theme/context';
+export { useToken, useRem } from './theme/context';
+export { defaultDimensions } from './theme/dimensions';
+export type { GlassDimensions } from './theme/dimensions';
+export type { GlassRem, GlassRemConfig, GlassBreakPoint, GlassBreakPoints } from './theme/rem';
 export { useLiquidGlass } from './theme/hooks';
 export { getDesignToken } from './theme/resolve';
 export { defaultAlgorithm, darkAlgorithm, compactAlgorithm } from './theme/algorithms';

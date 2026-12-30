@@ -8,6 +8,7 @@ const adhere_1 = require("../theme/adapters/adhere");
 const provider_1 = require("../theme/provider");
 function LiquidGlassProvider({ adhereContext, ...props }) {
     const adhere = (0, adhere_1.useAdhereTokens)(adhereContext);
-    const sources = (0, react_1.useMemo)(() => ({ adhere }), [adhere]);
+    const media = (0, adhere_1.useAdhereMedia)(adhereContext);
+    const sources = (0, react_1.useMemo)(() => ({ adhere, media }), [adhere, media]);
     return (0, jsx_runtime_1.jsx)(provider_1.LiquidGlassProvider, { ...props, sources: sources });
 }

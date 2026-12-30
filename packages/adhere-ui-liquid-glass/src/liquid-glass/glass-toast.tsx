@@ -39,6 +39,7 @@
 import { componentOptics } from '../theme/components'
 import { tune } from '../theme/engine'
 import { GlassContext as LiquidThemeContext, useGlassTokens } from '../theme/context'
+import { useIntl } from '../intl'
 import { Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle, toast as pageToaster, type ToastData, type ToastItem, type ToastRegionProps } from '@ui-sdk/react/toast'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type FocusEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -61,7 +62,7 @@ export type GlassToasterProps = {
   offset?: number
   /** A name for the list, shown at the start of its header while the stack is open (Notifications, an app's name). Left out, the header is its two buttons alone. */
   title?: ReactNode
-  /** The words on the header's buttons, in the page's language (default `{ less: 'Show less', clear: 'Clear' }`). */
+  /** Override the localized collapse and clear actions in the header. */
   labels?: { less?: string; clear?: string }
   /** The toasts' glass: how much tint covers the page (0–1, default 0.6: white on a light page; on a dark one the controls' grey, 0.7). */
   tint?: number
@@ -69,7 +70,7 @@ export type GlassToasterProps = {
   blur?: number
   /** Fine-tuning of the toasts' glass, merged over their own. */
   optics?: GlassOptics
-  /** Classes for the region: `w-[min(22.5rem,calc(100vw-2rem))]` by default. */
+  /** Classes for the region (default width 360 design px with a 16 px viewport inset). */
   className?: string
 } & Pick<ToastRegionProps, 'toaster' | 'side' | 'align' | 'maxVisible' | 'expanded' | 'shortcut' | 'pendingAnnouncement' | 'container' | 'aria-label'>
 
@@ -120,11 +121,6 @@ const DARK = { borderColor: '#ffffff', borderAlpha: 0 }
  * nothing of it may reach past that edge (iOS would count it into the width of the page).
  */
 const SLACK = { x: 96, y: 240, fixedWidth: true }
-/** The gap between the toasts of an open stack (px). (Closed, each toast behind the newest shows 10 px past the one before it and is 5% smaller: PLACE, below.) */
-const GAP = 10
-/** The header of an open list: how tall its row is, and the room it takes with the gap under it (px). */
-const ROW = 44
-const HEAD = ROW + 10
 /**
  * The header's row has no glass to show: no tint, no line, no bend, no light and no shadow, and
  * no edge. It only frosts the page behind it, so the list's name reads over whatever the list
@@ -321,9 +317,12 @@ function useOneStand(toaster: typeof pageToaster, place: string) {
  */
 export function GlassToaster({ children, gather: ownGather = true, offset: ownOffset, title, labels, tint: ownTint, blur: ownBlur, optics: ownOptics, className = '', side = 'top', align = 'end', expanded = false, toaster, ...rest }: GlassToasterProps) {
   const tokens = useGlassTokens('GlassToaster')
-  const gap = tokens.stackGap ?? GAP
+  const Intl = useIntl()
+  const { dimensions: size } = tokens
+  const gap = tokens.stackGap ?? size.stackGap
+  const length = (n: number) => tokens.cssLength(`${n}px`)
   const gather = ownGather && tokens.motion !== false
-  const offset = ownOffset ?? tokens.offset ?? 16
+  const offset = ownOffset ?? tokens.offset ?? size.offset
   const blur = ownBlur ?? tokens.glassBlur ?? BLUR
   const optics = useMemo(() => componentOptics(OPTICS, tokens, ownOptics), [tokens, ownOptics])
   const moved = useFollow()
@@ -412,29 +411,34 @@ export function GlassToaster({ children, gather: ownGather = true, offset: ownOf
   const lift =
     side === 'bottom'
       ? headed
-        ? `calc(-1 * (var(--toast-stack-height, 0px) + (var(--toast-count, 1) - 1) * ${gap}px + ${HEAD - ROW}px))`
-        : `${-(held.current.stack + (held.current.count - 1) * gap + HEAD - ROW)}px`
+        ? `calc(-1 * (var(--toast-stack-height, 0px) + (var(--toast-count, 1) - 1) * ${length(gap)} + ${length(size.headerGap)}))`
+        : `${-(held.current.stack + tokens.pixels((held.current.count - 1) * gap + size.headerGap))}px`
       : undefined
   // Where the region stands. Written here, not left to the stylesheet: it is a popover, and the
   // browser's own rule for one (`inset: 0; margin: auto`) would otherwise centre it.
-  const edge = `${Math.max(0, offset)}px`
+  const edge = length(Math.max(0, offset))
   const place: Record<string, string | number> = {
     inset: 'auto',
     [side]: side === 'top' ? `calc(env(safe-area-inset-top, 0px) + ${edge})` : `calc(var(--keyboard-inset, 0px) + env(safe-area-inset-bottom, 0px) + ${edge})`,
     ...(align === 'center' ? { left: '50%', translate: '-50% 0' } : align === 'start' ? { insetInlineStart: `calc(env(safe-area-inset-left, 0px) + ${edge})` } : { insetInlineEnd: `calc(env(safe-area-inset-right, 0px) + ${edge})` }),
-    '--glass-toast-gap': `${gap}px`,
+    '--glass-toast-gap': length(gap),
+    '--glass-toast-width': `min(${length(size.width)}, 100vw - ${length(2 * size.viewportInset)})`,
     // A pile (0) or a list (1), the room the list's header takes, and whether the toasts behind the newest have their corner buttons.
     '--glass-toast-open': open ? 1 : 0,
-    '--glass-toast-head': head ? `${HEAD}px` : '0px',
+    '--glass-toast-head': head ? length(size.headerHeight + size.headerGap) : '0px',
     '--glass-toast-behind': open ? 'visible' : 'hidden',
     // The look before the glass draws reads these (FALLBACK).
     '--glass-toast-tint': `${Math.min(1, Math.max(0, tint)) * 100}%`,
     '--glass-toast-dark': `color-mix(in srgb, ${panel.color} ${Math.min(1, Math.max(0, darkTint)) * 100}%, transparent)`,
-    '--glass-toast-blur': `${Math.max(0, blur)}px`,
+    '--glass-toast-blur': length(Math.max(0, blur)),
   }
+  // Layout containment keeps swiping toasts from widening the page on iOS.
+  // Numeric-only interpolation lets the SDK measure auto heights without a transition.
   return (
     <GlassContext.Provider value={glass}>
       <ToastRegion
+        aria-label={Intl.get('notifications')}
+        pendingAnnouncement={Intl.get('loading')}
         // No glass pictures the toasts: they stand over the page, and they move.
         data-glass-skip=""
         data-listed={open ? '' : undefined}
@@ -446,9 +450,7 @@ export function GlassToaster({ children, gather: ownGather = true, offset: ownOf
         onPointerDown={(event: ReactPointerEvent<HTMLElement>) => (down.current = { x: event.clientX, y: event.clientY })}
         onClick={press}
         onFocus={focus}
-        // (`contain: layout`: what reaches past the region, a toast as it lands a little larger than its size or one swiped off to the side, is paint and no part of the page's width. iOS would otherwise let the page be dragged sideways for as long as it does.)
-        // (`interpolate-size: numeric-only`: UI SDK measures a toast by setting its height to `auto` for a moment and reading it. On a page that sets `interpolate-size: allow-keywords`, the toast's height transition would run towards `auto` from the height it has, and what is read is where it starts: a toast behind the newest, which is as tall as the newest in a pile, was measured as tall as the newest, and stood cut to that height in the open list.)
-        className={`group/toaster m-0 h-(--toast-front-height) [contain:layout] [-webkit-tap-highlight-color:transparent] [interpolate-size:numeric-only] w-[min(22.5rem,calc(100vw-2rem))] overflow-visible border-0 bg-transparent p-0 text-inherit data-[listed]:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*var(--glass-toast-gap)+var(--glass-toast-head))] ${className}`}
+        className={`group/toaster m-0 h-(--toast-front-height) [contain:layout] [-webkit-tap-highlight-color:transparent] [interpolate-size:numeric-only] w-(--glass-toast-width) overflow-visible border-0 bg-transparent p-0 text-inherit data-[listed]:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*var(--glass-toast-gap)+var(--glass-toast-head))] ${className}`}
         {...rest}
       >
         {children ??
@@ -467,16 +469,16 @@ export function GlassToaster({ children, gather: ownGather = true, offset: ownOf
       {region &&
         (count > 1 || kept) &&
         createPortal(
+          // Keep the list open until the last dismiss animation finishes.
           <ToastHead
             shown={headed}
             side={side}
             lift={lift}
             title={title}
-            less={expanded ? undefined : (labels?.less ?? 'Show less')}
-            clear={labels?.clear ?? 'Clear'}
+            less={expanded ? undefined : (labels?.less ?? Intl.get('collapse'))}
+            clear={labels?.clear ?? Intl.get('clear')}
             moved={moved}
             onLess={() => setListed(false)}
-            // (The list stays a list while its toasts go: it closes once they have.)
             onClear={() => (toaster ?? pageToaster).dismiss()}
           />,
           region,
@@ -515,10 +517,13 @@ function Face({ word, at, children }: { word: string; at: 'rest' | 'reach'; chil
  */
 function ToastHead({ shown, side, lift, title, less, clear, moved, onLess, onClear }: { shown: boolean; side: 'top' | 'bottom'; lift?: string; title: ReactNode; less?: string; clear: string; moved: (host: HTMLElement | null) => void; onLess: () => void; onClear: () => void }) {
   const tokens = useGlassTokens('GlassToaster')
-  const haze = tune(HAZE, tokens.haze, { layers: [1, 12], peak: [0, 10] })
+  const haze = { ...tune(HAZE, tokens.haze, { layers: [1, 12], peak: [0, 10] }) }
+  for (const key of ['x', 'top', 'bottom', 'rampX', 'rampTop', 'rampBottom'] as const) {
+    haze[key] = tokens.pixels(haze[key])
+  }
   const row = useRef<HTMLDivElement>(null)
   const glass = useContext(GlassContext)
-  const blur = glass?.blur ?? BLUR
+  const blur = tokens.pixels(glass?.blur ?? BLUR)
   // How far the frost reaches past the row's sides, and how much of that would be past the edges of the screen (`cut`): it is cut there.
   const reach = Math.max(0, haze.x)
   const [cut, setCut] = useState({ left: 0, right: 0 })
@@ -558,7 +563,7 @@ function ToastHead({ shown, side, lift, title, less, clear, moved, onLess, onCle
       inert={!shown}
       className={`absolute inset-x-0 h-11 transition-[translate] duration-300 ease-out motion-reduce:transition-none ${side === 'top' ? 'top-0' : 'bottom-0'} ${shown ? '' : `pointer-events-none ${lift ? '' : 'translate-y-2'}`}`}
       // (Hidden, it waits 8 px nearer the list, as it does at the top.)
-      style={lift ? { translate: `0 calc(${lift} + ${shown ? 0 : 8}px)` } : undefined}
+      style={{ height: tokens.cssLength(tokens.dimensions.headerHeight), translate: lift ? `0 calc(${lift} + ${tokens.cssLength(shown ? '0px' : '8px')})` : undefined }}
     >
       <span aria-hidden className="pointer-events-none absolute" style={{ top: -haze.top, bottom: -haze.bottom, left: cut.left - reach, right: cut.right - reach }}>
         {layers.map((layer, i) => (
@@ -665,7 +670,7 @@ export function GlassToast({ children, icon, className = '', ...rest }: GlassToa
       const height = host.offsetHeight
       // At the bottom the newest stands on the toasts behind it: under the header of a list, 10 px over each in a pile.
       const behind = Math.max(0, (Number(region.style.getPropertyValue('--toast-count')) || 1) - 1)
-      const y = side === 'top' ? box.top + height / 2 : region.hasAttribute('data-listed') ? box.top + HEAD + height / 2 : box.bottom - behind * (container.stackGap ?? GAP) - height / 2
+      const y = side === 'top' ? box.top + height / 2 : region.hasAttribute('data-listed') ? box.top + container.pixels(container.dimensions.headerHeight + container.dimensions.headerGap) + height / 2 : box.bottom - behind * container.pixels(container.stackGap ?? container.dimensions.stackGap) - height / 2
       gatherPage({ x: box.left + box.width / 2, y }, { glassTokens: container, skip: (el) => el === region, haze: arrive.haze })
     }, LEAD)
     // With the page leaning in, the toast waits for it; otherwise it comes at once.
@@ -677,7 +682,7 @@ export function GlassToast({ children, icon, className = '', ...rest }: GlassToa
     host.style.setProperty('--glass-toast-spring', spring.easing)
     // How it will go, when it does.
     host.style.setProperty('--glass-toast-leave', `${leave.time}s`)
-    host.style.setProperty('--glass-toast-leave-blur', `${leave.blur}px`)
+    host.style.setProperty('--glass-toast-leave-blur', `calc(var(--lg-unit, 1px) * ${leave.blur})`)
     host.style.setProperty('--glass-toast-leave-scale', String(leave.scale))
     // It counts as arriving for its wait and its spring.
     const timer = window.setTimeout(() => setArriving(false), wait + spring.time * 1000 + 50)
@@ -698,7 +703,7 @@ export function GlassToast({ children, icon, className = '', ...rest }: GlassToa
   return (
     <Toast
       data-glass-host=""
-      style={{ borderRadius: corners ? tokens.borderRadius : undefined }}
+      style={{ borderRadius: corners ? tokens.cssLength(tokens.borderRadius) : undefined }}
       data-glass-toast=""
       data-arriving={arriving ? '' : undefined}
       className={`group/toast ${glass.side === 'top' ? FROM_TOP : FROM_BOTTOM} ${PLACE} ${MOTION} ${corners} ${FALLBACK} text-sm outline-none select-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${className}`}
@@ -758,13 +763,13 @@ export function GlassToastDescription({ className = '', ...rest }: { className?:
  */
 export function GlassToastAction({ className = '', ...rest }: { className?: string } & Omit<ComponentProps<typeof ToastAction>, 'className' | 'render'>) {
   const tokens = useGlassTokens('GlassToast', 'GlassToastAction')
-  return <ToastAction style={{ color: tokens.actionColor }} data-glass-pick="" className={`${BUTTON} bg-current/10 hover:bg-current/15 ${className}`} {...rest} />
+  return <ToastAction style={{ color: tokens.actionColor, height: tokens.cssLength(tokens.dimensionOverrides?.actionHeight) }} data-glass-pick="" className={`${BUTTON} bg-current/10 hover:bg-current/15 ${className}`} {...rest} />
 }
 
 /** A button that closes the toast, as plain text beside the action (Dismiss, Got it). Its `action` runs first; a Promise from it keeps the toast open until it settles. */
 export function GlassToastClose({ className = '', ...rest }: { className?: string } & Omit<ComponentProps<typeof ToastClose>, 'className' | 'render'>) {
   const tokens = useGlassTokens('GlassToast', 'GlassToastClose')
-  return <ToastClose style={{ height: tokens.closeSize }} data-glass-pick="" className={`${BUTTON} -mx-1.5 px-2.5 opacity-70 hover:opacity-100 ${className}`} {...rest} />
+  return <ToastClose style={{ height: tokens.cssLength(tokens.closeSize ?? tokens.dimensionOverrides?.actionHeight) }} data-glass-pick="" className={`${BUTTON} -mx-1.5 px-2.5 opacity-70 hover:opacity-100 ${className}`} {...rest} />
 }
 
 /**
@@ -773,11 +778,12 @@ export function GlassToastClose({ className = '', ...rest }: { className?: strin
  * It is gone the moment the toast begins to leave.
  */
 function ToastCorner() {
+  const Intl = useIntl()
   const tokens = useGlassTokens('GlassToast', 'GlassToastClose')
   return (
     <ToastClose
-      aria-label="Close"
-      style={{ height: tokens.closeSize, width: tokens.closeSize }}
+      aria-label={Intl.get('close')}
+      style={{ height: tokens.cssLength(tokens.closeSize ?? tokens.dimensionOverrides?.closeSize), width: tokens.cssLength(tokens.closeSize ?? tokens.dimensionOverrides?.closeSize) }}
       className="absolute -top-1.5 -left-1.5 z-[1] grid size-5.5 cursor-pointer place-items-center rounded-full bg-white text-neutral-600 opacity-0 shadow-[0_0_0_0.5px_rgb(0_0_0/0.12),0_2px_6px_rgb(0_0_0/0.12)] outline-none transition-[opacity,scale] duration-150 group-hover/toast:opacity-100 group-focus-visible/toast:opacity-100 group-has-[:focus-visible]/toast:opacity-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] active:scale-[0.92] motion-reduce:active:scale-100 group-[:not([data-front])]/toast:[visibility:var(--glass-toast-behind)] group-data-[ending-style]/toast:invisible! group-data-[glass-tone=dark]/toast:bg-neutral-800 group-data-[glass-tone=dark]/toast:text-neutral-300 group-data-[glass-tone=dark]/toast:shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_2px_6px_rgb(0_0_0/0.3)] group-data-[glass-tone=dark]/toast:hover:text-white [@media(hover:none)]:opacity-100"
     >
       <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.75} strokeLinecap="round" className="pointer-events-none size-2.5">

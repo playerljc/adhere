@@ -22,6 +22,8 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 // (no second press, announced to screen readers) until it settles. Needs @ui-sdk/core
 // and @ui-sdk/react. COPY VERBATIM. MIT.
 const context_1 = require("../theme/context");
+const intl_1 = require("../intl");
+const formSizes_1 = require("../theme/formSizes");
 const button_1 = require("@ui-sdk/react/button");
 const react_1 = require("react");
 const glass_layer_1 = require("./glass-layer");
@@ -39,6 +41,7 @@ const fallback = {
     tinted: '',
 };
 function GlassButton({ children, material: ownMaterial, surface, size = 'md', icon, iconPosition = 'end', tint, pull: ownPull, asChild = false, tempo, className = '', type = 'button', style, ...rest }) {
+    const Intl = (0, intl_1.useIntl)();
     const tokens = (0, context_1.useGlassTokens)('GlassButton');
     const material = ownMaterial ?? tokens.glassMaterial ?? 'clear';
     const pull = ownPull ?? tokens.pull ?? true;
@@ -49,10 +52,16 @@ function GlassButton({ children, material: ownMaterial, surface, size = 'md', ic
     const classes = `inline-flex shrink-0 cursor-pointer items-center justify-center ${corners} font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0 ${sizes[size]} ${fallback[material]}`;
     // (A tint of yours, how much or its colour, is that of `liquid`.)
     const glass = (0, glass_surface_1.useGlassSurface)(surface, tokens.glassSurface ?? (tint === undefined && tokens.glassTint === undefined && !own.includes('--glass-tint') ? glass_surface_1.DEFAULT_SURFACE : 'liquid'));
+    const suffix = formSizes_1.sizeSuffix[size];
+    // Keep the utility classes in control until a dimension is actually customized.
+    const dims = tokens.dimensionOverrides;
     const themed = {
-        height: (size === 'sm' ? tokens.controlHeightSM : size === 'lg' ? tokens.controlHeightLG : undefined) ?? tokens.controlHeight,
-        borderRadius: corners ? tokens.borderRadius : undefined,
-        gap: tokens.iconGap,
+        height: tokens.cssLength(dims?.[`height${suffix}`]
+            ?? (size === 'sm' ? tokens.controlHeightSM : size === 'lg' ? tokens.controlHeightLG : undefined)
+            ?? tokens.controlHeight),
+        borderRadius: corners ? tokens.cssLength(tokens.borderRadius) : undefined,
+        gap: tokens.cssLength(tokens.iconGap ?? dims?.[`gap${suffix}`]),
+        paddingInline: tokens.cssLength(dims?.[`padding${suffix}`]),
         ...(material === 'tinted' && !/(^|\s)!?bg-/.test(own) ? { backgroundColor: tokens.tintedBg ?? tokens.colorPrimary, color: tokens.colorTextLightSolid } : {}),
     };
     // The glass layer must be the host's first child.
@@ -61,6 +70,6 @@ function GlassButton({ children, material: ownMaterial, surface, size = 'md', ic
         const child = react_1.Children.only(children);
         return (0, react_1.cloneElement)(child, { "data-adhere-liquid-glass": "", ...tokens.attributes, ...rest, style: { ...themed, ...child.props.style, ...style }, 'data-glass-host': '', 'data-glass-tempo': tempo ?? tokens.glassTempo, className: `${classes} ${child.props.className ?? ''} ${className}` }, content(child.props.children));
     }
-    return ((0, jsx_runtime_1.jsx)(button_1.Button, { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-host": "", "data-glass-tempo": tempo ?? tokens.glassTempo, style: { ...themed, ...style }, type: type, className: `${classes} ${className}`, ...rest, children: content(children) }));
+    return ((0, jsx_runtime_1.jsx)(button_1.Button, { "data-adhere-liquid-glass": '', ...tokens.attributes, pendingAnnouncement: Intl.get('loading'), "data-glass-host": "", "data-glass-tempo": tempo ?? tokens.glassTempo, style: { ...themed, ...style }, type: type, className: `${classes} ${className}`, ...rest, children: content(children) }));
 }
 exports.default = GlassButton;

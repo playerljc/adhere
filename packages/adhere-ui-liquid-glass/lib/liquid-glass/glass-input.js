@@ -48,6 +48,8 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 const engine_1 = require("../theme/engine");
 const components_1 = require("../theme/components");
 const context_1 = require("../theme/context");
+const intl_1 = require("../intl");
+const formSizes_1 = require("../theme/formSizes");
 const field_1 = require("@ui-sdk/react/field");
 const input_1 = require("@ui-sdk/react/input");
 const react_2 = require("react");
@@ -55,9 +57,9 @@ const glass_layer_1 = require("./glass-layer");
 const glass_surface_1 = require("./glass-surface");
 // Text is 16 px on a phone at every size, or iOS zooms the page in on focus.
 const sizes = {
-    sm: { h: 32, pad: 12, text: 'text-[16px] sm:text-[13px]', icon: '[&_svg]:size-3.5' },
-    md: { h: 40, pad: 16, text: 'text-[16px] sm:text-sm', icon: '[&_svg]:size-4' },
-    lg: { h: 48, pad: 18, text: 'text-[16px]', icon: '[&_svg]:size-[18px]' },
+    sm: { text: 'text-[16px] sm:text-[13px]', icon: '[&_svg]:size-3.5' },
+    md: { text: 'text-[16px] sm:text-sm', icon: '[&_svg]:size-4' },
+    lg: { text: 'text-[16px]', icon: '[&_svg]:size-[18px]' },
 };
 // Apart, the body ends this far from the host's end (× its height): the droplet, as tall as the
 // field, and the engine's gap (DROPLET_GAP in glass-layer.tsx, 0.25). The text's room closes by it.
@@ -132,11 +134,21 @@ function now(animation) {
     return animation;
 }
 const Cross = () => ((0, jsx_runtime_1.jsx)("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.25, strokeLinecap: "round", "aria-hidden": true, children: (0, jsx_runtime_1.jsx)("path", { d: "M7 7l10 10M17 7 7 17" }) }));
-function GlassInput({ size = 'md', start, end, clearable = true, clearLabel = 'Clear', shake: ownShake, material: ownMaterial, surface, tint: ownTint, blur: ownBlur, optics, className = '', inputClassName = '', controller, value, defaultValue, onValueChange, disabled, readOnly, ...rest }) {
+function GlassInput({ size = 'md', start, end, clearable = true, clearLabel: ownClearLabel, shake: ownShake, material: ownMaterial, surface, tint: ownTint, blur: ownBlur, optics, className = '', inputClassName = '', controller, value, defaultValue, onValueChange, disabled, readOnly, ...rest }) {
+    const Intl = (0, intl_1.useIntl)();
+    const clearLabel = ownClearLabel === undefined ? Intl.get('clear') : ownClearLabel;
     const tokens = (0, context_1.useGlassTokens)('GlassInput');
+    const { pixels } = tokens;
     const material = ownMaterial ?? tokens.glassMaterial ?? 'clear';
-    const height = (size === 'sm' ? tokens.controlHeightSM : size === 'lg' ? tokens.controlHeightLG : undefined) ?? tokens.controlHeight;
-    const s = { ...sizes[size], pad: tokens.inputPadding ?? sizes[size].pad, h: (0, engine_1.finite)(height, sizes[size].h, 1, 512) };
+    const s = sizes[size];
+    const suffix = formSizes_1.sizeSuffix[size];
+    const height = tokens.dimensionOverrides?.[`height${suffix}`]
+        ?? (size === 'sm' ? tokens.controlHeightSM : size === 'lg' ? tokens.controlHeightLG : undefined)
+        ?? tokens.controlHeight ?? tokens.dimensions[`height${suffix}`];
+    const h = tokens.cssLength(height);
+    const pad = tokens.cssLength(tokens.inputPadding ?? tokens.dimensions[`padding${suffix}`]);
+    // The text and the clear button follow the same CSS length, including a user-provided calc() or rem.
+    const clearance = `calc(${typeof h === 'number' ? h + 'px' : h} * ${APART} - ${typeof pad === 'number' ? pad + 'px' : pad} / 2)`;
     const shake = ownShake ?? (tokens.shake !== false);
     // (A tint, a frost or optics of yours are those of `liquid`.)
     const made = (0, glass_surface_1.useGlassSurface)(surface, tokens.glassSurface ?? (ownTint === undefined && ownBlur === undefined && !optics && tokens.glassTint === undefined && tokens.glassBlur === undefined && !tokens.optics ? glass_surface_1.DEFAULT_SURFACE : 'liquid'));
@@ -179,7 +191,7 @@ function GlassInput({ size = 'md', start, end, clearable = true, clearLabel = 'C
             if (running?.playState === 'running' && Number(running.currentTime ?? 0) < 60)
                 return;
             running?.cancel();
-            running = now(el.animate(frames.map((x) => ({ transform: `translateX(${x}px)`, easing: shakeStyle?.ease ?? exports.INPUT_SHAKE.ease })), { duration: (0, engine_1.finite)(shakeStyle?.ms, exports.INPUT_SHAKE.ms, 0, 10000) }));
+            running = now(el.animate(frames.map((x) => ({ transform: `translateX(${pixels(x)}px)`, easing: shakeStyle?.ease ?? exports.INPUT_SHAKE.ease })), { duration: (0, engine_1.finite)(shakeStyle?.ms, exports.INPUT_SHAKE.ms, 0, 10000) }));
         };
         let was = input.getAttribute('aria-invalid') === 'true';
         const watch = new MutationObserver(() => {
@@ -195,16 +207,13 @@ function GlassInput({ size = 'md', start, end, clearable = true, clearLabel = 'C
             input.removeEventListener('invalid', play);
             running?.cancel();
         };
-    }, [shake, tokens.motion, tokens.shake]);
-    // Your width, or 18rem.
+    }, [shake, tokens.motion, tokens.shake, pixels]);
+    // Your width, or 288px.
     const width = /(^|\s)!?(w-|max-w-full)/.test(className) ? '' : 'w-72 max-w-full';
-    return ((0, jsx_runtime_1.jsxs)(input_1.InputGroup, { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: host, "data-glass-host": "", style: { height: height ?? s.h, paddingLeft: s.pad, paddingRight: s.pad, borderRadius: tokens.borderRadius }, className: `group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${fallback[material]} ${className}`, children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassLayer, { glassTokens: tokens, material: material, surface: made, tint: tint, blur: blur, swell: false, droplet: clearable ? (out ? 'apart' : 'merged') : 'none', optics: glass }), start && (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex shrink-0 items-center whitespace-nowrap opacity-60 select-none", children: start }), (0, jsx_runtime_1.jsx)(input_1.Input, { "data-adhere-liquid-glass": '', ...tokens.attributes, controller: field, value: value, defaultValue: defaultValue, disabled: disabled, readOnly: readOnly, onValueChange: (next, details) => {
+    return ((0, jsx_runtime_1.jsxs)(input_1.InputGroup, { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: host, "data-glass-host": "", style: { width: width ? tokens.cssLength(tokens.dimensionOverrides?.width) : undefined, height: h, paddingLeft: pad, paddingRight: pad, borderRadius: tokens.cssLength(tokens.borderRadius) }, className: `group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${fallback[material]} ${className}`, children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassLayer, { glassTokens: tokens, material: material, surface: made, tint: tint, blur: blur, swell: false, droplet: clearable ? (out ? 'apart' : 'merged') : 'none', optics: glass }), start && (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex shrink-0 items-center whitespace-nowrap opacity-60 select-none", children: start }), (0, jsx_runtime_1.jsx)(input_1.Input, { "data-adhere-liquid-glass": '', ...tokens.attributes, controller: field, value: value, defaultValue: defaultValue, disabled: disabled, readOnly: readOnly, onValueChange: (next, details) => {
                     onValueChange?.(next, details);
                     queueMicrotask(() => setTyped(field.getValue() !== ''));
-                }, className: `h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/50 disabled:cursor-not-allowed ${inputClassName}`, ...rest }), end && (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex shrink-0 items-center whitespace-nowrap opacity-60 select-none", children: end }), clearable && ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `-ml-2 shrink-0 transition-[width] duration-300 ${ease}`, style: { width: out ? s.h * APART - s.pad / 2 : 0 } }), (0, jsx_runtime_1.jsx)("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, type: "button", "data-glass-drop": "", "aria-label": clearLabel, "aria-hidden": !out || undefined, tabIndex: out ? 0 : -1, onClick: clear, style: { width: s.h, height: s.h }, 
-                        // The glass draws the droplet at the host's outer end; the button sits inside its border,
-                        // so it is moved out by the clear look's 1px border to keep the cross at the droplet's centre.
-                        className: `absolute top-1/2 -translate-y-1/2 ${material === 'clear' ? '-right-px' : 'right-0'} grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${out ? '' : 'pointer-events-none'}`, children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `grid place-items-center transition-[opacity,scale,filter] ${ease} ${out ? 'scale-100 opacity-70 blur-none delay-150 duration-300' : 'scale-[.4] opacity-0 blur-[6px] duration-150 motion-reduce:scale-100 motion-reduce:blur-none'}`, children: (0, jsx_runtime_1.jsx)(Cross, {}) }) })] }))] }));
+                }, className: `h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/50 disabled:cursor-not-allowed ${inputClassName}`, ...rest }), end && (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex shrink-0 items-center whitespace-nowrap opacity-60 select-none", children: end }), clearable && ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `-ml-2 shrink-0 transition-[width] duration-300 ${ease}`, style: { width: out ? clearance : 0 } }), (0, jsx_runtime_1.jsx)("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, type: "button", "data-glass-drop": "", "aria-label": clearLabel, "aria-hidden": !out || undefined, tabIndex: out ? 0 : -1, onClick: clear, style: { width: h, height: h }, className: `absolute top-1/2 -translate-y-1/2 ${material === 'clear' ? '-right-px' : 'right-0'} grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${out ? '' : 'pointer-events-none'}`, children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `grid place-items-center transition-[opacity,scale,filter] ${ease} ${out ? 'scale-100 opacity-70 blur-none delay-150 duration-300' : 'scale-[.4] opacity-0 blur-[6px] duration-150 motion-reduce:scale-100 motion-reduce:blur-none'}`, children: (0, jsx_runtime_1.jsx)(Cross, {}) }) })] }))] }));
 }
 /**
  * The message of a GlassInput that failed its check, as a pill under the field. Put it right
@@ -282,6 +291,7 @@ function GlassInputError({ children, match, hideAfter: ownHideAfter, onShownChan
 function ErrorPill({ content, leaving, className, onGone }) {
     const el = (0, react_2.useRef)(null);
     const tokens = (0, context_1.useGlassTokens)('GlassInput', 'GlassInputError');
+    const { pixels } = tokens;
     const arrival = (0, react_2.useRef)(null);
     const gone = (0, react_2.useRef)(onGone);
     gone.current = onGone;
@@ -298,11 +308,11 @@ function ErrorPill({ content, leaving, className, onGone }) {
         arrival.current = reduced()
             ? node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' })
             : now(node.animate([
-                { opacity: 0, transform: `translateY(${from.y}px) scale(${from.scale})`, filter: `blur(${from.blur}px)` },
+                { opacity: 0, transform: `translateY(${pixels(from.y)}px) scale(${from.scale})`, filter: `blur(${pixels(from.blur)}px)` },
                 { opacity: 1, transform: 'translateY(0px) scale(1)', filter: 'blur(0px)' },
             ], { duration: curve.ms, easing: curve.easing }));
         return () => arrival.current?.cancel();
-    }, [tokens.errorSpring, tokens.motion]);
+    }, [tokens.errorSpring, tokens.motion, pixels]);
     // Out: up, larger and into a blur, from wherever it is (also halfway in).
     (0, react_2.useLayoutEffect)(() => {
         const node = el.current;
@@ -317,10 +327,10 @@ function ErrorPill({ content, leaving, className, onGone }) {
         coming?.cancel();
         const out = reduced()
             ? node.animate([{ opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'forwards' })
-            : now(node.animate([{ opacity: 0, transform: `translateY(${leave.y}px) scale(${leave.scale})`, filter: `blur(${leave.blur}px)` }], { duration: leave.ms, easing: leave.ease, fill: 'forwards' }));
+            : now(node.animate([{ opacity: 0, transform: `translateY(${pixels(leave.y)}px) scale(${leave.scale})`, filter: `blur(${pixels(leave.blur)}px)` }], { duration: leave.ms, easing: leave.ease, fill: 'forwards' }));
         out.onfinish = () => gone.current();
         return () => out.cancel();
-    }, [leaving, tokens.motion]);
+    }, [leaving, tokens.motion, pixels]);
     return ((0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: el, style: { color: tokens.errorColor ?? tokens.colorError, backgroundColor: tokens.colorErrorBg }, className: `[grid-area:1/1] rounded-full bg-[#CE2C3C1F] px-3.5 py-1.5 text-sm leading-5 tracking-[0.02em] whitespace-nowrap text-[#A12D39] backdrop-blur-[3px] dark:bg-[#FF5C6C29] dark:text-[#FFA3AC] ${className}`, children: content }));
 }
 exports.default = GlassInput;

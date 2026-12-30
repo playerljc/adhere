@@ -54,6 +54,7 @@
 // Without WebGL2 it is a plain button with a divider. COPY VERBATIM. MIT.
 
 import { useGlassTokens } from '../theme/context'
+import { sizeSuffix } from '../theme/formSizes'
 import { Button } from '@ui-sdk/react/button'
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
@@ -120,16 +121,15 @@ export type GlassActionButtonProps = {
 // (droplet + gap); merged, just the icon's slot (below). The difference is a spacer that springs
 // closed (a child, so the glass re-reading the host's colours never cuts its transition).
 const sizes = {
-  sm: { host: 'h-8 pl-4 text-[13px]', drop: 'size-8 [&_svg]:size-3.5', apart: 52, merged: 30, cap: 32 },
-  md: { host: 'h-10 pl-5 text-sm', drop: 'size-10 [&_svg]:size-4', apart: 65, merged: 36, cap: 40 },
-  lg: { host: 'h-12 pl-6 text-[15px]', drop: 'size-12 [&_svg]:size-[18px]', apart: 78, merged: 42, cap: 48 },
+  sm: { host: 'h-8 pl-4 text-[13px]', drop: 'size-8 [&_svg]:size-3.5' },
+  md: { host: 'h-10 pl-5 text-sm', drop: 'size-10 [&_svg]:size-4' },
+  lg: { host: 'h-12 pl-6 text-[15px]', drop: 'size-12 [&_svg]:size-[18px]' },
 }
 // Merged, the icon is no longer a droplet of its own: it sits by the label as an icon in a
 // button does. What is drawn of it ends 5/6 of the left padding from the edge (16 → 13,
 // 20 → 17, 24 → 20: a round end needs less room beside an icon than beside text) and starts a
 // third of the left padding after the label. `merged` is that slot, measured on the icon's box
 // (what is drawn sits an eighth of it inside); the icon moves this far in from the droplet's centre.
-const MERGED_SHIFT = 3
 
 const fallback: Record<GlassMaterial, string> = {
   // Text follows the glass's own tone once it draws, so it reads on any backdrop.
@@ -147,19 +147,17 @@ const CHECK = 0.54
 // On a success the glass stays swollen until the label and the check are in, and this much longer (seconds).
 const SUCCESS_WAIT = 0.6
 const LETTERS_CSS = `
-@keyframes glass-letter{from{opacity:0;filter:blur(10px) brightness(0)}}
+@keyframes glass-letter{from{opacity:0;filter:blur(calc(10 * var(--lg-unit, 1px))) brightness(0)}}
 [data-glass-letter]{animation:glass-letter var(--glass-letter-time,.4s) var(--glass-letter-ease,ease-out) both;animation-delay:calc(var(--glass-c,0) * .01s)}
 @keyframes glass-fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){[data-glass-letter]{animation:glass-fade .15s ease-out both}}
 `
 
 // The label's box fades out at its edges instead of cutting what is in it (a letter's blur).
-const fade = (to: string) => `linear-gradient(${to},transparent,#000 8px,#000 calc(100% - 8px),transparent)`
-const LABEL_MASK: CSSProperties = {
-  maskImage: `${fade('to right')},${fade('to bottom')}`,
-  maskComposite: 'intersect',
-  WebkitMaskImage: `${fade('to right')},${fade('to bottom')}`,
-  WebkitMaskComposite: 'source-in',
+function labelMask(edge: string): CSSProperties {
+  const fade = (to: string) => `linear-gradient(${to},transparent,#000 ${edge},#000 calc(100% - ${edge}),transparent)`
+  const maskImage = `${fade('to right')},${fade('to bottom')}`
+  return { maskImage, maskComposite: 'intersect', WebkitMaskImage: maskImage, WebkitMaskComposite: 'source-in' }
 }
 
 // When the action succeeds the glass swells once (GlassLayer's `pulse`): the label and the icon stretch with it.
@@ -170,7 +168,7 @@ const ease = 'duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transit
 const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 // Optically centred: the head carries the weight, so the arrow sits one unit left of the
 // box centre and reads as centred in the droplet.
-const Arrow = ({ size }: { size?: number }) => (
+const Arrow = ({ size }: { size?: number | string }) => (
   <svg {...svg} style={{ width: size, height: size }} strokeWidth="2">
     <path d="M4 12h14" />
     <path d="m11 5 7 7-7 7" />
@@ -210,7 +208,13 @@ export function GlassActionButton({
   const tokens = useGlassTokens('GlassActionButton')
   const material = ownMaterial ?? tokens.glassMaterial ?? 'clear'
   const s = sizes[size]
-  const height = (size === 'sm' ? tokens.controlHeightSM : size === 'lg' ? tokens.controlHeightLG : undefined) ?? tokens.controlHeight
+  const suffix = sizeSuffix[size]
+  const dims = tokens.dimensions
+  const height = tokens.cssLength(tokens.dimensionOverrides?.[`height${suffix}`]
+    ?? (size === 'sm' ? tokens.controlHeightSM : size === 'lg' ? tokens.controlHeightLG : undefined)
+    ?? tokens.controlHeight ?? dims[`height${suffix}`])
+  const apart = dims[`apart${suffix}`]
+  const merged = dims[`merged${suffix}`]
   // (A tint of yours is that of `liquid`.)
   const glass = useGlassSurface(surface, tokens.glassSurface ?? (tint === undefined && tokens.glassTint === undefined && !className.includes('--glass-tint') ? DEFAULT_SURFACE : 'liquid'))
   const [state, setState] = useState<GlassActionState>('idle')
@@ -341,7 +345,7 @@ export function GlassActionButton({
       onClick={press}
       style={{
         height,
-        paddingRight: s.merged,
+        paddingRight: tokens.cssLength(merged),
         ...(material === 'tinted' && !/(^|\s)!?bg-/.test(className) ? { backgroundColor: tokens.colorPrimary, color: tokens.colorTextLightSolid } : {}),
         ...(ink && { color: ink }),
         ...(duration !== undefined && { '--glass-letter-time': `${duration}ms`, '--glass-swap-time': `${duration}ms` }),
@@ -356,7 +360,7 @@ export function GlassActionButton({
       </style>
       {/* The label's box is 16px larger than the text on every side and fades out over its outer
           8px: a letter's blur has room, and is never cut off at a hard edge. */}
-      <span aria-hidden className={`relative -m-4 box-content inline-flex overflow-hidden p-4 transition-[width] ${ease}`} style={{ width: labelWidth, ...LABEL_MASK, ...BEND }}>
+      <span aria-hidden className={`relative -m-4 box-content inline-flex overflow-hidden p-4 transition-[width] ${ease}`} style={{ width: labelWidth, ...labelMask(tokens.cssLength(`${dims.labelFade}px`)), ...BEND }}>
         <span ref={sizer} className="invisible absolute">
           {label}
         </span>
@@ -374,14 +378,14 @@ export function GlassActionButton({
           </span>
         )}
       </span>
-      <span aria-hidden className={`shrink-0 transition-[width] ${ease}`} style={{ width: state === 'idle' ? s.apart - s.merged : 0 }} />
+      <span aria-hidden className={`shrink-0 transition-[width] ${ease}`} style={{ width: state === 'idle' ? tokens.cssLength(apart - merged) : 0 }} />
       {/* Divider for the plain CSS look; hidden once the glass draws the droplet itself. */}
       {state === 'idle' && (
-        <span aria-hidden data-glass-fallback="" className="pointer-events-none absolute inset-y-2 w-px bg-current opacity-20" style={{ right: s.cap }} />
+        <span aria-hidden data-glass-fallback="" className="pointer-events-none absolute inset-y-2 w-px bg-current opacity-20" style={{ right: height }} />
       )}
-      <span aria-hidden data-glass-drop="" className={`pointer-events-none absolute top-0 right-0 flex items-center justify-center transition-[translate] [&_svg]:shrink-0 ${ease} ${s.drop}`} style={{ ...BEND, height, width: height, translate: state === 'idle' ? undefined : `${-MERGED_SHIFT}px` }}>
+      <span aria-hidden data-glass-drop="" className={`pointer-events-none absolute top-0 right-0 flex items-center justify-center transition-[translate] [&_svg]:shrink-0 ${ease} ${s.drop}`} style={{ ...BEND, height, width: height, translate: state === 'idle' ? undefined : tokens.cssLength(`${-dims.mergedShift}px`) }}>
         <span key={state} className="flex" {...swap}>
-          {state === 'pending' ? <Spinner /> : state === 'success' ? <Check /> : (icon ?? <Arrow size={tokens.arrowSize} />)}
+          {state === 'pending' ? <Spinner /> : state === 'success' ? <Check /> : (icon ?? <Arrow size={tokens.cssLength(tokens.arrowSize)} />)}
         </span>
       </span>
       <span className="sr-only">{children}</span>

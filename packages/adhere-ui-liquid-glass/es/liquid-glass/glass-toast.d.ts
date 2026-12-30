@@ -12,7 +12,7 @@ export type GlassToasterProps = {
     offset?: number;
     /** A name for the list, shown at the start of its header while the stack is open (Notifications, an app's name). Left out, the header is its two buttons alone. */
     title?: ReactNode;
-    /** The words on the header's buttons, in the page's language (default `{ less: 'Show less', clear: 'Clear' }`). */
+    /** Override the localized collapse and clear actions in the header. */
     labels?: {
         less?: string;
         clear?: string;
@@ -23,7 +23,7 @@ export type GlassToasterProps = {
     blur?: number;
     /** Fine-tuning of the toasts' glass, merged over their own. */
     optics?: GlassOptics;
-    /** Classes for the region: `w-[min(22.5rem,calc(100vw-2rem))]` by default. */
+    /** Classes for the region (default width 360 design px with a 16 px viewport inset). */
     className?: string;
 } & Pick<ToastRegionProps, 'toaster' | 'side' | 'align' | 'maxVisible' | 'expanded' | 'shortcut' | 'pendingAnnouncement' | 'container' | 'aria-label'>;
 export type GlassToastProps = {

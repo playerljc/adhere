@@ -43,6 +43,8 @@
 import { finite, tune } from '../theme/engine'
 import { componentOptics } from '../theme/components'
 import { useGlassTokens } from '../theme/context'
+import { useIntl } from '../intl'
+import { sizeSuffix } from '../theme/formSizes'
 import { FieldError } from '@ui-sdk/react/field'
 import { Input, InputGroup, createInputController } from '@ui-sdk/react/input'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
@@ -61,7 +63,7 @@ export type GlassInputProps = {
   end?: ReactNode
   /** A clear button that pinches off the field's end as a droplet while there is text. Default `true`. */
   clearable?: boolean
-  /** The clear button's accessible name. Write it in the page's language. Default `'Clear'`. */
+  /** The clear button's accessible name. Defaults to the localized clear action. */
   clearLabel?: string
   /** Shake from side to side when the value fails its check (a submit, or a Field's `invalid`); inside a Field the whole Field shakes, its label and message too. Default `true`. */
   shake?: boolean
@@ -75,17 +77,17 @@ export type GlassInputProps = {
   blur?: number
   /** Fine-tuning of the glass (see GlassOptics). */
   optics?: GlassOptics
-  /** On the glass: its width (`w-80`, `w-full`; 18rem by default) and, for tinted glass, its `bg-*`. */
+  /** On the glass: its width (`w-80`, `w-full`; 288px by default) and, for tinted glass, its `bg-*`. */
   className?: string
   /** On the native input inside. */
   inputClassName?: string
 } & Omit<ComponentProps<typeof Input>, 'className' | 'size' | 'render'>
 
 // Text is 16 px on a phone at every size, or iOS zooms the page in on focus.
-const sizes: Record<GlassInputSize, { h: number; pad: number; text: string; icon: string }> = {
-  sm: { h: 32, pad: 12, text: 'text-[16px] sm:text-[13px]', icon: '[&_svg]:size-3.5' },
-  md: { h: 40, pad: 16, text: 'text-[16px] sm:text-sm', icon: '[&_svg]:size-4' },
-  lg: { h: 48, pad: 18, text: 'text-[16px]', icon: '[&_svg]:size-[18px]' },
+const sizes: Record<GlassInputSize, { text: string; icon: string }> = {
+  sm: { text: 'text-[16px] sm:text-[13px]', icon: '[&_svg]:size-3.5' },
+  md: { text: 'text-[16px] sm:text-sm', icon: '[&_svg]:size-4' },
+  lg: { text: 'text-[16px]', icon: '[&_svg]:size-[18px]' },
 }
 
 // Apart, the body ends this far from the host's end (× its height): the droplet, as tall as the
@@ -180,7 +182,7 @@ export function GlassInput({
   start,
   end,
   clearable = true,
-  clearLabel = 'Clear',
+  clearLabel: ownClearLabel,
   shake: ownShake,
   material: ownMaterial,
   surface,
@@ -197,10 +199,20 @@ export function GlassInput({
   readOnly,
   ...rest
 }: GlassInputProps) {
+  const Intl = useIntl()
+  const clearLabel = ownClearLabel === undefined ? Intl.get('clear') : ownClearLabel
   const tokens = useGlassTokens('GlassInput')
+  const { pixels } = tokens
   const material = ownMaterial ?? tokens.glassMaterial ?? 'clear'
-  const height = (size === 'sm' ? tokens.controlHeightSM : size === 'lg' ? tokens.controlHeightLG : undefined) ?? tokens.controlHeight
-  const s = { ...sizes[size], pad: tokens.inputPadding ?? sizes[size].pad, h: finite(height, sizes[size].h, 1, 512) }
+  const s = sizes[size]
+  const suffix = sizeSuffix[size]
+  const height = tokens.dimensionOverrides?.[`height${suffix}`]
+    ?? (size === 'sm' ? tokens.controlHeightSM : size === 'lg' ? tokens.controlHeightLG : undefined)
+    ?? tokens.controlHeight ?? tokens.dimensions[`height${suffix}`]
+  const h = tokens.cssLength(height)
+  const pad = tokens.cssLength(tokens.inputPadding ?? tokens.dimensions[`padding${suffix}`])
+  // The text and the clear button follow the same CSS length, including a user-provided calc() or rem.
+  const clearance = `calc(${typeof h === 'number' ? h + 'px' : h} * ${APART} - ${typeof pad === 'number' ? pad + 'px' : pad} / 2)`
   const shake = ownShake ?? (tokens.shake !== false)
   // (A tint, a frost or optics of yours are those of `liquid`.)
   const made = useGlassSurface(surface, tokens.glassSurface ?? (ownTint === undefined && ownBlur === undefined && !optics && tokens.glassTint === undefined && tokens.glassBlur === undefined && !tokens.optics ? DEFAULT_SURFACE : 'liquid'))
@@ -244,7 +256,7 @@ export function GlassInput({
       running?.cancel()
       running = now(
         el.animate(
-          frames.map((x) => ({ transform: `translateX(${x}px)`, easing: shakeStyle?.ease ?? INPUT_SHAKE.ease })),
+          frames.map((x) => ({ transform: `translateX(${pixels(x)}px)`, easing: shakeStyle?.ease ?? INPUT_SHAKE.ease })),
           { duration: finite(shakeStyle?.ms, INPUT_SHAKE.ms, 0, 10000) },
         ),
       )
@@ -262,15 +274,15 @@ export function GlassInput({
       input.removeEventListener('invalid', play)
       running?.cancel()
     }
-  }, [shake, tokens.motion, tokens.shake])
+  }, [shake, tokens.motion, tokens.shake, pixels])
 
-  // Your width, or 18rem.
+  // Your width, or 288px.
   const width = /(^|\s)!?(w-|max-w-full)/.test(className) ? '' : 'w-72 max-w-full'
   return (
     <InputGroup
       ref={host}
       data-glass-host=""
-      style={{ height: height ?? s.h, paddingLeft: s.pad, paddingRight: s.pad, borderRadius: tokens.borderRadius }}
+      style={{ width: width ? tokens.cssLength(tokens.dimensionOverrides?.width) : undefined, height: h, paddingLeft: pad, paddingRight: pad, borderRadius: tokens.cssLength(tokens.borderRadius) }}
       className={`group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${fallback[material]} ${className}`}
     >
       {/* The glass layer must be the host's first child. Still under the pointer, as a field is. */}
@@ -294,9 +306,10 @@ export function GlassInput({
         <>
           {/* The text's room closes as the body pulls back from the droplet (a child, so the glass
               re-reading the host's colours never cuts its transition). */}
-          <span aria-hidden className={`-ml-2 shrink-0 transition-[width] duration-300 ${ease}`} style={{ width: out ? s.h * APART - s.pad / 2 : 0 }} />
+          <span aria-hidden className={`-ml-2 shrink-0 transition-[width] duration-300 ${ease}`} style={{ width: out ? clearance : 0 }} />
           {/* The droplet: the glass draws it at the host's end while there is text. The button
-              rides in it, and its cross comes in out of a blur once the droplet has pinched off. */}
+              rides in it, and its cross comes in out of a blur once the droplet has pinched off.
+              Offset the button by the host border so the cross stays centered. */}
           <button
             type="button"
             data-glass-drop=""
@@ -304,9 +317,7 @@ export function GlassInput({
             aria-hidden={!out || undefined}
             tabIndex={out ? 0 : -1}
             onClick={clear}
-            style={{ width: s.h, height: s.h }}
-            // The glass draws the droplet at the host's outer end; the button sits inside its border,
-            // so it is moved out by the clear look's 1px border to keep the cross at the droplet's centre.
+            style={{ width: h, height: h }}
             className={`absolute top-1/2 -translate-y-1/2 ${material === 'clear' ? '-right-px' : 'right-0'} grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${out ? '' : 'pointer-events-none'}`}
           >
             <span
@@ -425,6 +436,7 @@ export function GlassInputError({ children, match, hideAfter: ownHideAfter, onSh
 function ErrorPill({ content, leaving, className, onGone }: { content: ReactNode; leaving: boolean; className: string; onGone: () => void }) {
   const el = useRef<HTMLSpanElement>(null)
   const tokens = useGlassTokens('GlassInput', 'GlassInputError')
+  const { pixels } = tokens
   const arrival = useRef<Animation | null>(null)
   const gone = useRef(onGone)
   gone.current = onGone
@@ -441,13 +453,13 @@ function ErrorPill({ content, leaving, className, onGone }: { content: ReactNode
       ? node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' })
       : now(node.animate(
           [
-            { opacity: 0, transform: `translateY(${from.y}px) scale(${from.scale})`, filter: `blur(${from.blur}px)` },
+            { opacity: 0, transform: `translateY(${pixels(from.y)}px) scale(${from.scale})`, filter: `blur(${pixels(from.blur)}px)` },
             { opacity: 1, transform: 'translateY(0px) scale(1)', filter: 'blur(0px)' },
           ],
           { duration: curve.ms, easing: curve.easing },
         ))
     return () => arrival.current?.cancel()
-  }, [tokens.errorSpring, tokens.motion])
+  }, [tokens.errorSpring, tokens.motion, pixels])
 
   // Out: up, larger and into a blur, from wherever it is (also halfway in).
   useLayoutEffect(() => {
@@ -460,10 +472,10 @@ function ErrorPill({ content, leaving, className, onGone }: { content: ReactNode
     coming?.cancel()
     const out = reduced()
       ? node.animate([{ opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'forwards' })
-      : now(node.animate([{ opacity: 0, transform: `translateY(${leave.y}px) scale(${leave.scale})`, filter: `blur(${leave.blur}px)` }], { duration: leave.ms, easing: leave.ease, fill: 'forwards' }))
+      : now(node.animate([{ opacity: 0, transform: `translateY(${pixels(leave.y)}px) scale(${leave.scale})`, filter: `blur(${pixels(leave.blur)}px)` }], { duration: leave.ms, easing: leave.ease, fill: 'forwards' }))
     out.onfinish = () => gone.current()
     return () => out.cancel()
-  }, [leaving, tokens.motion])
+  }, [leaving, tokens.motion, pixels])
 
   return (
     <span

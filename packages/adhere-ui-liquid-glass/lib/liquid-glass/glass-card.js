@@ -53,7 +53,7 @@ const CARD_OPTICS = {
     cursorLight: false,
     shadow: 0,
 };
-const SHADOW = '0 16.5px 36px rgba(0, 0, 0, 0.08), 0 26.4px 55.9px rgba(0, 0, 0, 0.08)';
+const shadow = (offset, blur) => `0 calc(var(--lg-unit, 1px) * ${offset}) calc(var(--lg-unit, 1px) * ${blur}) rgba(0, 0, 0, 0.08)`;
 const TINT = 0.85;
 /** Dark glass: its own tint colour and cover, a white line just inside the rim and a faint black outline on the very edge. */
 const DARK = { tintColor: '#282828', tint: 0.62, borderColor: '#ffffff', borderAlpha: 0.45, outlineColor: '#000000', outlineAlpha: 0.17 };
@@ -86,7 +86,7 @@ function GlassCard({ children, material: ownMaterial, surface: instanceSurface, 
     const look = {
         '--glass-card-tint': `${Math.min(1, Math.max(0, tint ?? TINT)) * 100}%`,
         '--glass-card-tint-dark': `${Math.min(1, Math.max(0, tint ?? DARK.tint)) * 100}%`,
-        '--glass-card-blur': `${Math.max(0, blur)}px`,
+        '--glass-card-blur': tokens.cssLength(`${Math.max(0, blur)}px`),
     };
     // Yours over the card's own. Dark glass has its own tint, line and outline; a `tint`, a line or
     // outline colour, or a line or outline opacity of yours applies to it too.
@@ -103,6 +103,6 @@ function GlassCard({ children, material: ownMaterial, surface: instanceSurface, 
             ...optics?.dark,
         },
     }), [optics, tint]);
-    return ((0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-host": "", className: `${corners} ${fallback[material]} ${className}`, style: { ...look, borderRadius: corners ? tokens.borderRadius : undefined, ...style }, ...rest, children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassLayer, { glassTokens: tokens, material: material, surface: surface, darkSurface: surface === 'hybrid' ? 'liquid' : undefined, look: made, tint: tint ?? TINT, blur: blur, live: live, swell: false, optics: glass }), ((surface !== 'frosted' && surface !== 'clear') || material !== 'clear') && ((0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `pointer-events-none absolute inset-0 rounded-[inherit] ${surface === 'hybrid' && material === 'clear' ? 'hidden dark:block [[data-glass-tone=dark]>&]:block [[data-glass-tone=light]>&]:hidden' : ''}`, style: { zIndex: -2, boxShadow: tokens.boxShadow ?? SHADOW } })), children] }));
+    return ((0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-host": "", className: `${corners} ${fallback[material]} ${className}`, style: { ...look, borderRadius: corners ? tokens.cssLength(tokens.borderRadius) : undefined, ...style }, ...rest, children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassLayer, { glassTokens: tokens, material: material, surface: surface, darkSurface: surface === 'hybrid' ? 'liquid' : undefined, look: made, tint: tint ?? TINT, blur: blur, live: live, swell: false, optics: glass }), ((surface !== 'frosted' && surface !== 'clear') || material !== 'clear') && ((0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `pointer-events-none absolute inset-0 rounded-[inherit] ${surface === 'hybrid' && material === 'clear' ? 'hidden dark:block [[data-glass-tone=dark]>&]:block [[data-glass-tone=light]>&]:hidden' : ''}`, style: { zIndex: -2, boxShadow: tokens.boxShadow ? 'var(--lg-box-shadow)' : `${shadow(tokens.dimensions.shadowOffset, tokens.dimensions.shadowBlur)}, ${shadow(tokens.dimensions.outerShadowOffset, tokens.dimensions.outerShadowBlur)}` } })), children] }));
 }
 exports.default = GlassCard;

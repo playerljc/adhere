@@ -1,4 +1,5 @@
 import { type CSSProperties } from 'react';
+import type { GlassRem } from "../../theme/rem.js";
 import type { LiquidGlassToken } from "../../theme/types.js";
 import { type ControlPalette } from "./glass/tokens.js";
 /** Per-component theme override; omit it to follow the page (data-theme="dark" or class="dark"). */
@@ -8,6 +9,7 @@ export declare function controlTheme(tk: Partial<LiquidGlassToken> & {
     lensOptics?: {
         frostBlur?: number;
     };
+    cssLength: GlassRem['cssLength'];
 }, theme?: Theme, override?: ControlPalette): {
     palette: ControlPalette;
     fallback: CSSProperties;

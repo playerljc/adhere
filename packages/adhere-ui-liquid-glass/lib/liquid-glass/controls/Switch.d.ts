@@ -17,5 +17,5 @@ export type SwitchProps = {
     refraction?: number;
     knobBounce?: number;
 };
-export declare function Switch({ checked, onChange, label, description, theme, color, size, labelSide, disabled, name, lensScale: ownScale, refraction, knobBounce, }: SwitchProps): import("react").JSX.Element;
+export declare function Switch({ checked, onChange, label: ownLabel, description, theme, color, size, labelSide, disabled, name, lensScale: ownScale, refraction, knobBounce, }: SwitchProps): import("react").JSX.Element;
 export default Switch;

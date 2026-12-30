@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
+import type { GlassRem } from '../../theme/rem'
 import type { LiquidGlassToken } from '../../theme/types'
 import { finite, tune } from '../../theme/engine'
 import { HOVER_X, HOVER_Y, PRESS } from './glass/physics'
@@ -12,7 +13,7 @@ export type Theme = 'light' | 'dark'
 
 /** The same palette is consumed by the canvas and the fallback DOM. */
 export function controlTheme(
-  tk: Partial<LiquidGlassToken> & { lensOptics?: { frostBlur?: number } },
+  tk: Partial<LiquidGlassToken> & { lensOptics?: { frostBlur?: number }; cssLength: GlassRem['cssLength'] },
   theme?: Theme,
   override: ControlPalette = {},
 ) {
@@ -37,10 +38,10 @@ export function controlTheme(
   const { springs, layer } = tk.glassPhysics ?? {}
   const blur = tk.lensOptics?.frostBlur ?? tk.glassBlur
   const fallback: CSSProperties = {
-    borderWidth: tk.lineWidth,
+    borderWidth: tk.cssLength(tk.lineWidth),
     borderStyle: tk.lineType as CSSProperties['borderStyle'],
     borderColor: tk.colorBorder,
-    backdropFilter: blur === undefined ? undefined : `blur(${finite(blur, 0, 0, 128)}px)`,
+    backdropFilter: blur === undefined ? undefined : `blur(${tk.cssLength(`${finite(blur, 0, 0, 128)}px`)})`,
   }
   // An explicitly supplied solid fill wins over the inherited palette gradient.
   if (override.accent) palette.accentDeep = undefined

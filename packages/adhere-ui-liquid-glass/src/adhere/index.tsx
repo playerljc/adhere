@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 
-import { type AdhereBridgeProps, useAdhereTokens } from '../theme/adapters/adhere';
+import { type AdhereBridgeProps, useAdhereMedia, useAdhereTokens } from '../theme/adapters/adhere';
 import { LiquidGlassProvider as Provider } from '../theme/provider';
 import type { LiquidGlassProviderProps as BaseProps } from '../theme/types';
 
@@ -10,6 +10,7 @@ export type LiquidGlassProviderProps = Omit<BaseProps, 'priority'> & AdhereBridg
 
 export function LiquidGlassProvider({ adhereContext, ...props }: LiquidGlassProviderProps) {
   const adhere = useAdhereTokens(adhereContext);
-  const sources = useMemo(() => ({ adhere }), [adhere]);
+  const media = useAdhereMedia(adhereContext);
+  const sources = useMemo(() => ({ adhere, media }), [adhere, media]);
   return <Provider {...props} sources={sources} />;
 }

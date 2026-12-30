@@ -60,7 +60,7 @@ export const preview = theme.getDesignToken(config);
 4. 未设置的字段从宿主逐项读取，再回退到组件自己的预设。原有的 `GlassSurfaceProvider` 仍能为采用 `useGlassSurface` 的组件指定表面。
 5. 嵌套 Provider 按字段合并对象，数组整体替换。`undefined` 跳过当前层。去掉当前层的设置即可恢复继承。`theme={{ inherit: false }}` 从默认值开始，只接受本层适配入口实际读取的来源。
 
-Adhere 的 `colorPrimary`、`colorTextBase`、`colorBgBase`、`lineWidth` 直接使用。`colorBorderBase`、`colorSplitBase`、`fontSizeBase`、`borderRadiusBase` 分别映射到 `colorBorder`、`colorSplit`、`fontSize`、`borderRadius`。线型兼容 `lineType` 与 `lintType`。尺寸字符串保留原单位。
+Adhere 的 `colorPrimary`、`colorTextBase`、`colorBgBase`、`lineWidth` 直接使用。`colorBorderBase`、`colorSplitBase`、`fontSizeBase`、`borderRadiusBase` 分别映射到 `colorBorder`、`colorSplit`、`fontSize`、`borderRadius`。线型兼容 `lineType` 与 `lintType`。纯 px 长度可随 Provider 换算，已有的 rem 长度保留原单位。
 
 Ant Design 适配层比较 `theme.useToken()` 和宿主默认 Token 的差异，读取基础色、文本、底色、边框、控件尺寸、间距、阴影与动效。主色色阶根据最终主色重新计算。若显式指定的值恰好等于 Ant Design 默认值，适配层无法区分它和框架补全值。要强制应用该值，请在 Liquid Glass 的 `token` 中直接设置。
 
@@ -121,6 +121,78 @@ export function Preview() {
 | `glassPhysics`、`glassFace`、`optics`、`glassPalette` | 分组对象。仅填写需要覆盖的属性，具体参数见引擎和控件参考 |
 
 数字长度按 px 处理，CSS 长度字段也接受 `rem`、`px` 等字符串。颜色优先使用可解析的实色。若使用 CSS 变量，请保证它在实际挂载节点可用，尤其是挂到 `body` 的浮层。数值越界时会限制到相应区间，`NaN` 和无穷值在主题合并时跳过。可取零的字段保留零。
+
+## 尺寸 Token 与 rem
+
+尺寸默认按 CSS px 设计。应用统一高度、字号或圆角时修改 `theme.token`。要单独调整某类组件的预设，使用 `theme.components.组件名.dimensions`，只传入要修改的数值。组件已有的专用字段仍然生效，例如 `GlassButton.iconGap` 优先于各档位的默认间距。可通过主入口的 `defaultDimensions` 查看预设，通过 `GlassDimensions<'GlassInput'>` 获取该组件的字段类型。
+
+| 组件 | 部分预设，单位为 px |
+| --- | --- |
+| `GlassButton` | `heightSM` 32、`heightMD` 40、`heightLG` 48、`heightXL` 64、`paddingMD` 20 |
+| `GlassInput` | `width` 288、`heightMD` 40、`paddingMD` 16 |
+| `GlassSearch` | `width` 320、`height` 48、`resultsMaxHeight` 320 |
+| `GlassDialog` | `panelWidth` 448、`alertWidth` 320、`viewportInset` 16 |
+| `Switch` | `heightSM` 22、`heightMD` 28、`heightLG` 36 |
+
+### 一次性传入断点
+
+现有文件可用 `import breakPoints from './breakPoints.json'` 导入。以下写法展示完整结构，分组名称可以自定义。切换设计稿宽度或替换整个对象时，由 Provider 重新计算作用域内的尺寸，包含通过 React Portal 打开的弹层。
+
+```tsx
+import { GlassInput, LiquidGlassProvider, type GlassBreakPoints } from '@baifendian/adhere-ui-liquid-glass';
+
+const breakPoints: GlassBreakPoints = {
+  mobile:   {                 maxWidth: 575.98,  rootValue: 37.5,  designWidth: 375 },
+  mobileSM: { minWidth: 576,  maxWidth: 767.98,  rootValue: 57.6,  designWidth: 576 },
+  tablet:   { minWidth: 768,  maxWidth: 991.98,  rootValue: 76.8,  designWidth: 768 },
+  tabletLG: { minWidth: 992,  maxWidth: 1199.98, rootValue: 102.4, designWidth: 1024 },
+  laptop:   { minWidth: 1200, maxWidth: 1399.98, rootValue: 144,   designWidth: 1440 },
+  desktop:  { minWidth: 1400,                    rootValue: 192,   designWidth: 1920 },
+};
+
+export function AdaptiveForm() {
+  return (
+    <LiquidGlassProvider
+      rem={{ breakPoints }}
+      theme={{ components: { GlassInput: { dimensions: { width: 320 } } } }}
+    >
+      <GlassInput aria-label="展览名称" />
+    </LiquidGlassProvider>
+  );
+}
+```
+
+1. 按配置顺序匹配 `window.innerWidth`，采用第一个有效区间。上下界均包含自身，省略的一端不设限制。宽度 575 命中 mobile，576 命中 mobileSM。断点始终以 CSS px 表示。
+2. 尺寸换算公式为 `尺寸 px / rootValue`。如果省略断点的 `rootValue`，使用 `designWidth / 10`。例如 desktop 下高度 40 输出约 0.208333rem，laptop 下同一高度输出约 0.277778rem。
+3. 如需指定未命中断点时的设计稿宽度，可传入 `rem={{ breakPoints, designWidth: 1920 }}`。只有一套设计稿时可省略 `breakPoints`。无有效配置时使用上级换算规则，顶层默认使用 px。嵌套 Provider 可以传入 `rem={false}` 显式关闭换算。
+4. 使用 `/adhere` 或 `/integrations` 入口时，可传入 `rem={{ inheritAdhere: true }}` 跟随宿主的 `media.isUseMedia`。现有 Adhere 的 `media.designWidth` 填写的是换算除数，例如 192 或 37.5。Provider 会直接使用该值。手工设置的有效断点和设计稿宽度优先。
+
+### 根字号与实际显示尺寸
+
+页面根字号由宿主控制，组件库不会写入 `html` 或 `body` 字号。两种模式使用相同的设计稿和断点。
+
+- **宿主模式**是默认值，可显式指定 `root: 'host'`。浏览器按页面根字号显示 rem。例如设计宽度 1920、控件高度 40，根字号从 192px 变成 144px 时，控件由 40px 缩至 30px。若页面根字号始终是 16px，同一控件会缩至约 3.33px。
+- **局部模式**使用 `root: 'local'`。在当前作用域内对 rem 值乘以 `(视口宽度 / 10) / 实际根字号`，使最终尺寸随视口等比缩放。设计宽度 1920、视口 1440 时，高度 40 显示为 30px。此模式适合外部不控制字号的项目。
+- 服务端没有可测量的视口。固定设计宽度的宿主模式可直接生成 rem。断点配置在首次渲染使用回退值，局部模式先使用 px，客户端挂载后再同步。
+
+### 自定义样式
+
+`theme.useToken()` 保留设计值。用 `useRem()` 读取当前 `enabled`、`root`、`breakPoint`、`rootValue` 和 `scale`。自定义 React 样式可调用 `cssLength`，需要数值坐标时调用 `pixels`。已测量的 DOM 尺寸、透明度、时间和物理倍率无需换算。
+
+```tsx
+import { GlassCard, useRem } from '@baifendian/adhere-ui-liquid-glass';
+
+export function CustomPanel() {
+  const { cssLength, pixels, breakPoint } = useRem();
+  return (
+    <GlassCard style={{ padding: cssLength(16), maxWidth: cssLength(480) }}>
+      {breakPoint ?? '固定尺寸'} · 内边距 {pixels(16).toFixed(2)} px
+    </GlassCard>
+  );
+}
+```
+
+开启换算后，`cssLength` 处理数字和纯 px 字符串，原样保留已有的 rem、百分比、`calc()`、`clamp()` 和 CSS 变量。调用方自行传入的 `style`、业务 CSS 应按需适配。宿主的 PostCSS 转换插件应排除 `@baifendian/adhere-ui-liquid-glass` 的 CSS，避免二次转换。
 
 ## 局部调用与跨容器
 

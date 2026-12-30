@@ -88,7 +88,7 @@ export function paintOptions(back, front, root, selectedColor, through, redraw) 
             return raw;
         let lang;
         try {
-            lang = Intl.getCanonicalLocales(document.documentElement.lang)[0];
+            lang = globalThis.Intl.getCanonicalLocales(document.documentElement.lang)[0];
         }
         catch {
             // Not a language tag: the default locale's rules apply.
@@ -170,6 +170,7 @@ export function GlassLens({ glassTokens, value, orientation, disabled = false, s
         }, { ...theme.glassPhysics?.lens, ...glassTokens?.lensMotion }, {
             magnify: [0, 10], refraction: [0, 512], dispersion: [0, 10], blurCenter: [0, 12], blurEdge: [0, 12], frostBlur: [0, 128],
         });
+        // Lens blurCenter/blurEdge are mipmap levels, not CSS lengths. The face's frost is in CSS px.
         return { theme, lens, physics: resolvePhysics(theme.glassPhysics), faces: resolveFace(theme.glassFace), optics };
     }, [theme, glassTokens]);
     const settings = useRef(config);
@@ -456,8 +457,10 @@ export function GlassLens({ glassTokens, value, orientation, disabled = false, s
                     paintOptions(frosted ? null : back, front, root, selectedColor, through, again);
                 };
                 const face = frosted ? faceOf(glass, 2 * hx, 2 * hy, dark, false, 0.5, faces) : undefined;
-                if (face)
-                    tuneFace(face, optics, theme.glassBlur ?? theme.glassFace?.frosted?.frost);
+                if (face) {
+                    const frost = theme.glassBlur ?? theme.glassFace?.frosted?.frost;
+                    tuneFace(face, optics, frost == null ? undefined : theme.pixels(frost));
+                }
                 return {
                     left: -padX,
                     top: -padTop,

@@ -93,6 +93,10 @@ declare const IntlService: {
      * ```
      */
     init({ prefix, currentLocale, mainLanguage, locales, ...rest }: InitConfig, reload?: boolean): Promise<void>;
+    /** Subscribe to changes of the active locale or its messages. */
+    subscribe(listener: () => void): () => void;
+    /** Snapshot for external store subscriptions, including same-locale reloads. */
+    getRevision(): number;
     /**
      * Check if the service has been initialized
      *

@@ -32,5 +32,5 @@ export declare function useGlassCap({ box, radius, on, pressed, swell, color, th
     /** The mark of the plain CSS look, shown where there is no WebGL2. */
     mark: ReactNode;
 }): import("react").ReactElement<unknown, string | import("react").JSXElementConstructor<any>>;
-export declare function Checkbox({ checked, onChange, label, description, theme, color, shape, size, disabled, name, swell, }: CheckboxProps): import("react").JSX.Element;
+export declare function Checkbox({ checked, onChange, label: ownLabel, description, theme, color, shape, size, disabled, name, swell, }: CheckboxProps): import("react").JSX.Element;
 export default Checkbox;

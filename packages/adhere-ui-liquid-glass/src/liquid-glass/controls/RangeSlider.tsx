@@ -13,6 +13,8 @@ import { GlassCounter } from '../glass-counter'
 import { drawTrack, scaleOptics } from './glass/draw'
 import { controlOptics, pressedLens, stepSpring, saturate, type Spring } from './glass/physics'
 import { useGlassTokens } from '../../theme/context'
+import { useIntl } from '../../intl'
+import { sizeSuffix } from '../../theme/formSizes'
 import { finite } from '../../theme/engine'
 import { useGlassCanvas } from './glass/useGlassCanvas'
 import { Icon, type IconName } from './Icon'
@@ -57,7 +59,6 @@ const PRESS_LEAD = 22
 /** The smallest `lensScale`: a held lens as tall as the thumb at rest. Above 1 it would leave the canvas. */
 const MIN_LENS = REST.h / LENS.h
 const MARGIN = { x: 80, top: 80, bottom: 220 }
-const trackHeights = { sm: 8, md: 12, lg: 18, xl: 26 }
 
 export function RangeSlider({
   value = 50,
@@ -66,7 +67,7 @@ export function RangeSlider({
   max = 100,
   step = 1,
   disabled = false,
-  label = 'Volume',
+  label: ownLabel,
   name,
   theme,
   color,
@@ -85,6 +86,8 @@ export function RangeSlider({
   pressSpeed: ownSpeed,
   pressBounce: ownBounce,
 }: RangeSliderProps) {
+  const Intl = useIntl()
+  const label = ownLabel === undefined ? Intl.get('volume') : ownLabel
   const tk = useGlassTokens('RangeSlider', undefined, theme)
   const view = controlTheme(tk, theme, {
     track: tk.trackColor,
@@ -100,9 +103,12 @@ export function RangeSlider({
   const [current, setCurrent] = useSyncedState(value, onChange)
   const [areaRef, { width: areaW }] = useElementSize<HTMLDivElement>()
 
-  const unit = trackHeights[size] / TRACK
+  const trackHeight = Math.max(1, tk.dimensions[`track${sizeSuffix[size]}`])
+  const iconSize = Math.max(tk.dimensions.minIconSize, trackHeight + tk.dimensions.iconOffset)
+  const unit = tk.pixels(trackHeight) / TRACK
   const length = Math.max(areaW / unit, 1)
-  const areaH = REST.h * unit + 8
+  const designHeight = REST.h * trackHeight / TRACK + tk.dimensions.extraHeight
+  const areaH = tk.pixels(designHeight)
   const fraction = max > min ? saturate((current - min) / (max - min)) : 0
 
   const sim = useRef({ value: { x: fraction, v: 0 } as Spring, press: { x: 0, v: 0 } as Spring, stretch: 0, pressed: false })
@@ -236,7 +242,7 @@ export function RangeSlider({
         className="flex items-center gap-4 text-neutral-500 data-disabled:opacity-40"
         style={{ color: view.palette.textMuted }}
       >
-        {startIcon !== 'none' && <Icon name={startIcon} size={Math.max(14, trackHeights[size] + 4)} className="relative z-10" />}
+        {startIcon !== 'none' && <Icon name={startIcon} size={iconSize} className="relative z-10" />}
         <SliderTrack
           ref={areaRef}
           onPointerDown={onPointerDown}
@@ -244,7 +250,7 @@ export function RangeSlider({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
           className="relative flex-1 cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full select-none active:cursor-grabbing has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[#3291FF]"
-          style={{ height: areaH, cursor: disabled ? 'not-allowed' : undefined, outlineColor: tk.controlOutline ?? tk.colorPrimary, outlineWidth: tk.controlOutlineWidth }}
+          style={{ height: tk.cssLength(designHeight), cursor: disabled ? 'not-allowed' : undefined, outlineColor: tk.controlOutline ?? tk.colorPrimary, outlineWidth: tk.cssLength(tk.controlOutlineWidth) }}
         >
           <canvas
             ref={canvasRef}
@@ -273,7 +279,7 @@ export function RangeSlider({
           {/* The thumb carries the input that takes focus; the canvas draws the glass. */}
           <SliderThumb className="pointer-events-none size-px" />
         </SliderTrack>
-        {endIcon !== 'none' && <Icon name={endIcon} size={Math.max(14, trackHeights[size] + 4)} className="relative z-10" />}
+        {endIcon !== 'none' && <Icon name={endIcon} size={iconSize} className="relative z-10" />}
       </Slider>
     </Field>
   )

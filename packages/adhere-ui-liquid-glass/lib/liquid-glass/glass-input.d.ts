@@ -13,7 +13,7 @@ export type GlassInputProps = {
     end?: ReactNode;
     /** A clear button that pinches off the field's end as a droplet while there is text. Default `true`. */
     clearable?: boolean;
-    /** The clear button's accessible name. Write it in the page's language. Default `'Clear'`. */
+    /** The clear button's accessible name. Defaults to the localized clear action. */
     clearLabel?: string;
     /** Shake from side to side when the value fails its check (a submit, or a Field's `invalid`); inside a Field the whole Field shakes, its label and message too. Default `true`. */
     shake?: boolean;
@@ -27,7 +27,7 @@ export type GlassInputProps = {
     blur?: number;
     /** Fine-tuning of the glass (see GlassOptics). */
     optics?: GlassOptics;
-    /** On the glass: its width (`w-80`, `w-full`; 18rem by default) and, for tinted glass, its `bg-*`. */
+    /** On the glass: its width (`w-80`, `w-full`; 288px by default) and, for tinted glass, its `bg-*`. */
     className?: string;
     /** On the native input inside. */
     inputClassName?: string;
@@ -65,7 +65,7 @@ export declare const INPUT_ERROR: {
         ease: string;
     };
 };
-export declare function GlassInput({ size, start, end, clearable, clearLabel, shake: ownShake, material: ownMaterial, surface, tint: ownTint, blur: ownBlur, optics, className, inputClassName, controller, value, defaultValue, onValueChange, disabled, readOnly, ...rest }: GlassInputProps): import("react").JSX.Element;
+export declare function GlassInput({ size, start, end, clearable, clearLabel: ownClearLabel, shake: ownShake, material: ownMaterial, surface, tint: ownTint, blur: ownBlur, optics, className, inputClassName, controller, value, defaultValue, onValueChange, disabled, readOnly, ...rest }: GlassInputProps): import("react").JSX.Element;
 export type GlassInputErrorProps = {
     /** The message. Write it in the page's language. */
     children: ReactNode;

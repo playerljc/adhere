@@ -2,6 +2,7 @@ import { Context } from '#adhere-context';
 
 import { useContext, useMemo } from 'react';
 
+import type { AdhereMedia } from '../rem';
 import type { LiquidGlassToken } from '../types';
 import { inferMode } from './mode';
 
@@ -35,4 +36,8 @@ export function useAdhereTokens(context: typeof Context = Context) {
     };
     return Object.fromEntries(Object.entries(values).filter(([, value]) => value != null));
   }, [theme]);
+}
+
+export function useAdhereMedia(context: typeof Context = Context): AdhereMedia | undefined {
+  return useContext(context).media;
 }

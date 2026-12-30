@@ -22,6 +22,8 @@ import {
   useLiquidGlass,
 } from '../../es';
 import { LiquidGlassProvider as HostProvider } from '../../es/integrations';
+import IntlPreview from './IntlPreview';
+import RemPreview from './RemPreview';
 
 import './index.less';
 
@@ -157,6 +159,8 @@ export default function ThemeLab() {
             </HostProvider>
           </AntConfigProvider>
         </AdhereContext.Provider>
+        <RemPreview />
+        <IntlPreview />
       </div>
     </div>
   );

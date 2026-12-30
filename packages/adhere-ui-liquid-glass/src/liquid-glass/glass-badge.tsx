@@ -175,13 +175,14 @@ export function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: 
                 back.fillText(children, w / 2, mid)
                 return
               }
-              const tw = back.measureText(children).width + 12
+              const dotSize = tokens.pixels(tokens.dimensions.dotSize)
+              const tw = Math.max(1, back.measureText(children).width + 2 * tokens.pixels(tokens.dimensions.textPadding) + dotSize)
               back.textAlign = 'left'
               for (let x = -((offset % 1) * tw) - tw; x < w + tw; x += tw) {
                 back.fillStyle = ink
-                back.fillText(children, x + 6, mid)
+                back.fillText(children, x + tokens.pixels(tokens.dimensions.textPadding) + dotSize / 2, mid)
                 back.fillStyle = dot
-                back.fillRect(x - 2, h / 2 - 1.5, 4, 4)
+                back.fillRect(x - dotSize / 2, mid - dotSize / 2, dotSize, dotSize)
               }
             },
             refract: 22 * OPTICS * (tokens.glassRefraction ?? 1),
@@ -257,8 +258,8 @@ export function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: 
   return (
     <span
       data-glass-host=""
-      style={{ backgroundColor: tokens.colorPrimary, color: tokens.colorTextLightSolid }}
-      className={`pointer-events-none inline-flex h-[22px] w-16 items-center overflow-visible rounded-full bg-[#3291FF] text-xs leading-none font-semibold tracking-[-0.01em] [:where(&)]:text-white ${className}`}
+      style={{ backgroundColor: tokens.colorPrimary, color: tokens.colorTextLightSolid, ['--glass-badge-height' as string]: tokens.cssLength(`${tokens.dimensions.height}px`), ['--glass-badge-width' as string]: tokens.cssLength(`${tokens.dimensions.width}px`) }}
+      className={`pointer-events-none inline-flex h-(--glass-badge-height) w-(--glass-badge-width) items-center overflow-visible rounded-full bg-[#3291FF] text-xs leading-none font-semibold tracking-[-0.01em] [:where(&)]:text-white ${className}`}
     >
       <GlassStyles />
       <canvas
@@ -276,8 +277,8 @@ export function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: 
         <span data-glass-marquee="" style={{ animationDuration: speed && (tokens.speed !== undefined || ownSpeed !== undefined) ? `${1 / speed}s` : undefined, animationPlayState: speed ? undefined : 'paused' }} className="flex w-max shrink-0 items-center">
           {Array.from({ length: 4 }, (_, i) => (
             <span key={i} className="flex items-center">
-              <span className="px-1">{children}</span>
-              <span className="size-1" style={{ background: dotColor ?? 'currentColor' }} />
+              <span className="px-1" style={{ paddingInline: tokens.cssLength(tokens.dimensions.textPadding) }}>{children}</span>
+              <span className="size-1" style={{ background: dotColor ?? 'currentColor', width: tokens.cssLength(tokens.dimensions.dotSize), height: tokens.cssLength(tokens.dimensions.dotSize) }} />
             </span>
           ))}
         </span>

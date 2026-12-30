@@ -9,6 +9,8 @@ import { useId, useRef, type PointerEvent } from 'react'
 import { drawTrack, scaleOptics } from './glass/draw'
 import { controlOptics, pressedLens, saturate, stepSpring, type Spring } from './glass/physics'
 import { useGlassTokens } from '../../theme/context'
+import { useIntl } from '../../intl'
+import { sizeSuffix } from '../../theme/formSizes'
 import { finite, tune } from '../../theme/engine'
 import { useGlassCanvas } from './glass/useGlassCanvas'
 import { controlTheme, focusRing, useSyncedState, type Theme } from './shared'
@@ -37,14 +39,13 @@ const TRACK = { w: 137, h: 60 }
 const KNOB = { w: 81, h: 51 }
 const PAD = (TRACK.h - KNOB.h) / 2
 const MARGIN = { x: 60, top: 50, bottom: 130 }
-const heights = { sm: 22, md: 28, lg: 36 }
 /** A flick: let go while the knob still moves at least `speed` px per ms (over the last `window` ms), and it goes the way it was flicked. */
 const FLICK = { speed: 0.11, window: 80 }
 
 export function Switch({
   checked = false,
   onChange,
-  label = 'Notifications',
+  label: ownLabel,
   description,
   theme,
   color,
@@ -56,6 +57,8 @@ export function Switch({
   refraction,
   knobBounce,
 }: SwitchProps) {
+  const Intl = useIntl()
+  const label = ownLabel === undefined ? Intl.get('notifications') : ownLabel
   const tk = useGlassTokens('Switch', undefined, theme)
   const view = controlTheme(tk, theme, {
     track: tk.trackColor,
@@ -76,7 +79,8 @@ export function Switch({
   const transitionDuration = tk.motion === false ? '0ms' : tk.motionDurationMid
   const id = useId()
   const [on, setOn] = useSyncedState(checked, onChange)
-  const unit = heights[size] / TRACK.h
+  const designHeight = Math.max(1, tk.dimensions[`height${sizeSuffix[size]}`])
+  const unit = tk.pixels(designHeight) / TRACK.h
   const w = TRACK.w * unit
   const h = TRACK.h * unit
   const travel = TRACK.w - KNOB.w - PAD * 2
@@ -191,7 +195,7 @@ export function Switch({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       className={`relative shrink-0 cursor-pointer touch-none rounded-full disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
-      style={{ width: w, height: h, outlineColor: tk.controlOutline ?? tk.colorPrimary, outlineWidth: tk.controlOutlineWidth }}
+      style={{ width: tk.cssLength(designHeight * TRACK.w / TRACK.h), height: tk.cssLength(designHeight), outlineColor: tk.controlOutline ?? tk.colorPrimary, outlineWidth: tk.cssLength(tk.controlOutlineWidth) }}
     >
       <canvas
         ref={canvasRef}

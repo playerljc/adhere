@@ -164,14 +164,14 @@ ${engine_2.TEMPO_CSS}
 [data-glass-host][data-lg-fill]:not([data-glass-ready]){background-color:var(--lg-fallback-fill)}
 [data-glass-host][data-glass-ready]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* Focus as an outline: the reset above clears box-shadow, focus rings included, and forced colors draws no shadows. Unlayered, so it beats a host's outline-none. */
-[data-glass-host]:focus-visible{outline:var(--lg-control-outline-width,2px) solid var(--lg-control-outline,#3291FF);outline-offset:2px}
+[data-glass-host]:focus-visible{outline:var(--lg-control-outline-width,calc(2 * var(--lg-unit,1px))) solid var(--lg-control-outline,#3291FF);outline-offset:calc(2 * var(--lg-unit,1px))}
 @keyframes glass-marquee{to{transform:translateX(-50%)}}
 [data-glass-marquee]{animation:glass-marquee var(--glass-marquee-duration,5s) linear infinite}
 /* Swapped labels and icons rise from a soft blur; a check draws itself in. */
-@keyframes glass-in{from{opacity:0;filter:blur(3px);transform:translateY(4px)}}
+@keyframes glass-in{from{opacity:0;filter:blur(calc(3 * var(--lg-unit,1px)));transform:translateY(calc(4 * var(--lg-unit,1px)))}}
 [data-glass-in]{animation:glass-in var(--glass-swap-time,.38s) var(--glass-swap-ease,cubic-bezier(.2,.8,.2,1)) both}
 /* What a button says changes letter by letter, each letter out of a blur and the dark (GlassSwap). */
-@keyframes glass-letter{from{opacity:0;filter:blur(10px) brightness(0)}}
+@keyframes glass-letter{from{opacity:0;filter:blur(calc(10 * var(--lg-unit,1px))) brightness(0)}}
 [data-glass-letter]{animation:glass-letter var(--glass-letter-time,.4s) var(--glass-letter-ease,ease-out) both;animation-delay:calc(var(--glass-c,0) * .01s)}
 @keyframes glass-draw{from{stroke-dashoffset:25}}
 [data-glass-draw]{stroke-dasharray:25;animation:glass-draw .42s cubic-bezier(.65,0,.35,1) .12s both}
@@ -355,6 +355,7 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
     const theme = (0, context_1.useGlassTokens)('GlassLayer', undefined, glassTokens);
     const material = ownMaterial ?? theme.glassMaterial ?? 'clear';
     const optics = (0, react_1.useMemo)(() => (0, glass_surface_1.resolveOptics)(theme, ownOptics), [theme, ownOptics]);
+    const designBlur = ownBlur ?? theme.glassBlur;
     const config = (0, react_1.useMemo)(() => ({
         physics: (0, engine_2.resolvePhysics)(theme.glassPhysics),
         faces: (0, glass_surface_1.resolveFace)(theme.glassFace),
@@ -365,9 +366,9 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
             in: [0.1, 200], out: [0.1, 200], back: [0.1, 200], even: [0.1, 200],
             amount: [0, 1], x: [0, 100], y: [0, 100], dropletGap: [0, 1], pulse: [0, 10],
         }),
-        blur: ownBlur ?? theme.glassBlur,
+        blur: designBlur == null ? undefined : theme.pixels(designBlur),
         theme,
-    }), [theme, ownBlur]);
+    }), [theme, designBlur]);
     const settings = (0, react_1.useRef)(config);
     settings.current = config;
     const given = (0, glass_surface_1.useGlassSurface)(ownSurface === 'clear' ? undefined : ownSurface, theme.glassSurface);
@@ -394,10 +395,10 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
         if (!theme.mode && !theme.glassFace && !theme.optics && !theme.glassTintColor && !theme.colorBgContainer &&
             theme.glassTint == null && theme.glassSaturation == null && theme.glassBlur == null)
             return;
-        const frost = config.blur ?? theme.glassFace?.frosted?.frost;
+        const frost = designBlur ?? theme.glassFace?.frosted?.frost;
         const saturation = optics?.saturation;
         if (frost != null || saturation != null) {
-            host.style.setProperty('--lg-fallback-filter', `blur(${(0, engine_1.finite)(frost, 12, 0, 128)}px) saturate(${(0, engine_1.finite)(saturation, 1, 0, 10)})`);
+            host.style.setProperty('--lg-fallback-filter', `blur(${theme.cssLength(`${(0, engine_1.finite)(frost, 12, 0, 128)}px`)}) saturate(${(0, engine_1.finite)(saturation, 1, 0, 10)})`);
             host.dataset.lgFilter = '';
         }
         const dark = theme.mode === 'dark';
@@ -414,7 +415,7 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
             delete host.dataset.lgFilter;
             delete host.dataset.lgFill;
         };
-    }, [config, material, theme, optics, dye, ownTint, tint]);
+    }, [designBlur, material, theme, optics, dye, ownTint, tint]);
     // The droplet mode changes without rebuilding the glass, so the change itself animates.
     const dropletRef = (0, react_1.useRef)(droplet);
     dropletRef.current = droplet;
@@ -591,7 +592,7 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
             else
                 host.style.removeProperty('--glass-bend');
         };
-        const maxScale = () => 1 + (2 * settings.current.layer.maxGrowPx) / Math.max(w, 1);
+        const maxScale = () => 1 + (2 * settings.current.theme.pixels(settings.current.layer.maxGrowPx)) / Math.max(w, 1);
         /** How far the glass has taken its cover over text (0–1), and where that is going (null = no picture of the page yet). */
         let cover = 0;
         let covering = null;
@@ -903,7 +904,7 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
                 const below = ((swell ? 22 : 22 * 0.5) * Math.max(0, tuned?.shadowOffset ?? 1) * 1.6 + softly) / engine_2.DESIGN_HEIGHT;
                 const beside = cast && (tuned?.shadowSoftness ?? 1) > 1 ? Math.ceil((sh * softly) / engine_2.DESIGN_HEIGHT) + 8 : 0;
                 // A bezel (see GlassOptics.bendMode): its bevel's width and the pull at the very edge, in px.
-                const bevelWidth = tuned?.bendMode !== 'bezel' ? 0 : tuned.bendDepth === undefined ? Math.min(0.3 * Math.min(w, h), 36) : ((0, engine_2.clamp)(tuned.bendDepth) * Math.min(w, h)) / 2;
+                const bevelWidth = tuned?.bendMode !== 'bezel' ? 0 : tuned.bendDepth === undefined ? Math.min(0.3 * Math.min(w, h), settings.current.theme.pixels(36)) : ((0, engine_2.clamp)(tuned.bendDepth) * Math.min(w, h)) / 2;
                 const bezel = bevelWidth > 0 ? { depth: bevelWidth, bend: (tuned?.refraction ?? 2) * 0.5 * bevelWidth, zoom: tuned?.zoom, split: 0.2 * Math.max(0, tuned?.dispersion ?? 0.6), shine: tuned?.rimShine } : undefined;
                 // (One that bends the other way reads the page past its own edge: room for that.)
                 const outward = bezel && bezel.bend < 0 ? Math.ceil(-bezel.bend) + 2 : 0;
@@ -952,7 +953,7 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
                 const { optics: o, covers } = tuneRef.current;
                 const over = covers || face?.kitLight !== undefined ? cover : 0;
                 const tint = over ? (0, engine_2.lerp)(tuneRef.current.tint, Math.max(tuneRef.current.tint, settings.current.layer.overText.tint), over) : tuneRef.current.tint;
-                const blur = over ? (0, engine_2.lerp)(tuneRef.current.blur, Math.max(tuneRef.current.blur, settings.current.layer.overText.blur), over) : tuneRef.current.blur;
+                const blur = over ? (0, engine_2.lerp)(tuneRef.current.blur, Math.max(tuneRef.current.blur, settings.current.theme.pixels(settings.current.layer.overText.blur)), over) : tuneRef.current.blur;
                 // How much its own colour covers it. (A face has none; under the kit's light its rim mirrors as much as glass so covered would.)
                 const own = (0, engine_2.clamp)(darkGlass ? (o?.dark?.tint ?? tint) : tint);
                 if (face?.kitLight !== undefined)

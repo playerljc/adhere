@@ -45,13 +45,14 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 const engine_1 = require("../theme/engine");
 const components_1 = require("../theme/components");
 const context_1 = require("../theme/context");
+const intl_1 = require("../intl");
+const formSizes_1 = require("../theme/formSizes");
 const command_1 = require("@ui-sdk/react/command");
 const react_2 = require("react");
 const engine_2 = require("./engine");
 const glass_layer_1 = require("./glass-layer");
 const glass_surface_1 = require("./glass-surface");
 // The field is 48 px tall and so are its droplets. The engine draws four droplets at most.
-const BASE_HEIGHT = 48;
 const DROPLETS = 4;
 /**
  * The field's own timing and measures, read on every render (the droplets' motion itself is the
@@ -70,9 +71,9 @@ exports.SEARCH_QUICK = {
 };
 exports.SEARCH = {
     /** The gap between droplets, and between the field and the first one (px). */
-    gap: 8,
+    gap: formSizes_1.formSizes.GlassSearch.dropletGap,
     /** The field keeps at least this much of itself (px) when its droplets are out: fewer come out of a narrow one. */
-    bodyMin: 120,
+    bodyMin: formSizes_1.formSizes.GlassSearch.bodyMin,
     /**
      * The field growing into its results, and shutting over them: its height rides a spring with
      * some weight. More `mass` makes it slower to start and to stop (and, past what `damping`
@@ -95,19 +96,16 @@ exports.SEARCH = {
     iconFrom: 0.7,
     iconTo: 0.99,
     iconScale: 0.4,
-    iconBlur: 7,
+    iconBlur: formSizes_1.formSizes.GlassSearch.iconBlur,
     /** A placeholder too long for the field flows through it at this speed (px a second), its two copies this far apart (px). */
     flowSpeed: 44,
-    flowGap: 40,
+    flowGap: formSizes_1.formSizes.GlassSearch.flowGap,
     /** With `arrive`: the field comes in over this long (ms), from this much larger (×). */
     arriveMs: 149,
     arriveScale: 1.1,
 };
-// A flowing placeholder fades out at both ends of its room instead of being cut.
-const FLOW_FADE = 'linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent)';
-const FLOW_MASK = { maskImage: FLOW_FADE, WebkitMaskImage: FLOW_FADE };
 const ARRIVE_CSS = `
-@keyframes glass-search-in{from{opacity:0;scale:var(--glass-search-from,1.1);filter:blur(4px)}}
+@keyframes glass-search-in{from{opacity:0;scale:var(--glass-search-from,1.1);filter:blur(calc(4 * var(--lg-unit, 1px)))}}
 [data-glass-arrive]{animation:glass-search-in var(--glass-search-ms,149ms) cubic-bezier(.2,.9,.3,1.12)}
 @keyframes glass-search-fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){[data-glass-arrive]{animation:glass-search-fade .15s ease-out}}
@@ -164,11 +162,24 @@ function rank(item, typed) {
         return 2;
     return 0;
 }
-function GlassSearch({ layers, label, placeholder, onAction, onQueryChange, defaultLayer = null, onLayerChange, layersAfter = 2000, arrive = false, empty = 'No results', limit = 50, material: ownMaterial, surface, tint: ownTint, blur: ownBlur, optics, tempo, className = '', }) {
+function GlassSearch({ layers, label, placeholder, onAction, onQueryChange, defaultLayer = null, onLayerChange, layersAfter = 2000, arrive = false, empty: ownEmpty, limit = 50, material: ownMaterial, surface, tint: ownTint, blur: ownBlur, optics, tempo, className = '', }) {
+    const Intl = (0, intl_1.useIntl)();
+    const empty = ownEmpty === undefined ? Intl.get('no_results') : ownEmpty;
     const tokens = (0, context_1.useGlassTokens)('GlassSearch');
     const material = ownMaterial ?? tokens.glassMaterial ?? 'clear';
-    const { gap: GAP, bodyMin: BODY_MIN, meltMs: MELT_MS } = exports.SEARCH;
-    const HEIGHT = (0, engine_1.finite)(tokens.controlHeight, BASE_HEIGHT, 1, 512);
+    const { dimensions: dims, pixels, cssLength } = tokens;
+    const MELT_MS = exports.SEARCH.meltMs;
+    const GAP = pixels(dims.dropletGap);
+    const BODY_MIN = pixels(dims.bodyMin);
+    const row = (0, react_2.useRef)(null);
+    const [measured, setMeasured] = (0, react_2.useState)(0);
+    const designHeight = tokens.dimensionOverrides?.height ?? tokens.controlHeight ?? dims.height;
+    const fieldHeight = cssLength(designHeight);
+    // The host grows with its results. Only the stationary input row gives the true resting height.
+    const HEIGHT = measured || pixels(typeof designHeight === 'number' ? designHeight : dims.height);
+    const fade = cssLength(`${dims.flowFade}px`);
+    const maskImage = `linear-gradient(to right, transparent, #000 ${fade}, #000 calc(100% - ${fade}), transparent)`;
+    const maxHeight = `min(${cssLength(`${dims.resultsMaxHeight}px`)}, 60vh)`;
     const quick = (0, glass_layer_1.useGlassTempo)(tempo ?? tokens.glassTempo) === 'quick';
     const time = (0, react_2.useMemo)(() => {
         const defaults = quick ? exports.SEARCH_QUICK : exports.SEARCH;
@@ -285,11 +296,16 @@ function GlassSearch({ layers, label, placeholder, onAction, onQueryChange, defa
         const host = el?.closest('[data-glass-host]');
         if (!el || !host)
             return;
+        const rest = row.current;
         const ro = new ResizeObserver(() => {
+            if (rest)
+                setMeasured(parseFloat(getComputedStyle(rest).height) || 0);
             setBodyHeight(el.offsetHeight);
             setWidth(host.offsetWidth);
         });
         ro.observe(el);
+        if (rest)
+            ro.observe(rest);
         ro.observe(host);
         return () => ro.disconnect();
     }, []);
@@ -350,7 +366,7 @@ function GlassSearch({ layers, label, placeholder, onAction, onQueryChange, defa
             if (!open)
                 setLeaving(false);
         };
-        if (tokens.motion === false || matchMedia('(prefers-reduced-motion: reduce)').matches)
+        if ((!open && !leaving) || tokens.motion === false || matchMedia('(prefers-reduced-motion: reduce)').matches)
             return land();
         // Already open and at rest, or open and the results are gone: the new height at once.
         const growing = Math.abs(spring.v) > 0.5;
@@ -391,7 +407,7 @@ function GlassSearch({ layers, label, placeholder, onAction, onQueryChange, defa
         };
         raf = requestAnimationFrame(tick);
         return () => cancelAnimationFrame(raf);
-    }, [goal, open, time, HEIGHT, tokens.motion]);
+    }, [goal, open, leaving, time, HEIGHT, tokens.motion]);
     // The placeholder is the field's own text (not the input's), so one too long for the field can
     // flow through it: measured against the room the text has, which narrows as the droplets come out.
     const room2 = (0, react_2.useRef)(null);
@@ -436,9 +452,8 @@ function GlassSearch({ layers, label, placeholder, onAction, onQueryChange, defa
     };
     const line = (row, rootList) => ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "grid size-7 shrink-0 place-items-center [&_svg]:size-5", children: row.item.icon ?? row.layer.icon }), (0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "min-w-0 flex-1", children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "block truncate text-[15px] leading-5 font-medium", children: row.item.label }), row.item.description && (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "block truncate text-xs leading-4 opacity-60", children: row.item.description })] }), rootList && (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "shrink-0 pr-1 text-xs opacity-50", children: row.layer.label })] }));
     const rowClass = 'flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-2.5 py-1.5 outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-current/10 data-[pending]:opacity-60';
-    return ((0, jsx_runtime_1.jsxs)(command_1.Command, { "data-adhere-liquid-glass": '', ...tokens.attributes, controller: controller, query: query, onQueryChange: type, 
-        // The layers are searched and ranked here: UI SDK keeps every result it is given.
-        filter: false, status: loading ? 'loading' : 'idle', onAction: (value) => {
+    // The layers are searched and ranked here: UI SDK keeps every result it is given.
+    return ((0, jsx_runtime_1.jsxs)(command_1.Command, { "data-adhere-liquid-glass": '', ...tokens.attributes, pendingAnnouncement: Intl.get('loading'), controller: controller, query: query, onQueryChange: type, filter: false, status: loading ? 'loading' : 'idle', onAction: (value) => {
             const row = rows.find((r) => r.key === value);
             if (!row)
                 return;
@@ -450,15 +465,11 @@ function GlassSearch({ layers, label, placeholder, onAction, onQueryChange, defa
                     type('');
             }, () => { });
             return result;
-        }, onFocus: () => setFocused(true), onBlur: (e) => !e.currentTarget.contains(e.relatedTarget) && setFocused(false), onPointerEnter: (e) => e.pointerType === 'mouse' && setHovered(true), onPointerLeave: () => setHovered(false), "data-glass-arrive": arrive ? '' : undefined, style: { height: HEIGHT, ...(arrive ? { '--glass-search-from': exports.SEARCH.arriveScale, '--glass-search-ms': `${exports.SEARCH.arriveMs}ms` } : {}) }, className: `relative h-12 w-80 max-w-full ${open || leaving ? 'z-20' : ''} ${className}`, children: [arrive && ((0, jsx_runtime_1.jsx)("style", { href: "liquid-glass-search", precedence: "default", children: ARRIVE_CSS })), (0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: host, "data-glass-host": "", "data-state": open ? 'open' : 'closed', onPointerDown: onPointerDown, className: `group/glass absolute inset-x-0 top-0 h-12 cursor-text rounded-[24px] text-[16px] ${fallback[material]}`, children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassLayer, { glassTokens: tokens, material: material, surface: made, tint: tint, blur: blur, swell: false, droplet: apart ? 'apart' : 'merged', restHeight: HEIGHT, optics: glass }), (0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: clip, className: "absolute inset-x-0 top-0 h-12 overflow-hidden rounded-[inherit]", children: [(0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex h-12 items-center gap-2.5 pl-4 transition-[padding] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none", style: { height: HEIGHT, paddingRight: apart ? room + 8 : 14, transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }, children: [(0, jsx_runtime_1.jsx)(Lens, {}), chosen && ((0, jsx_runtime_1.jsxs)("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, type: "button", "aria-label": chosen.label, "aria-pressed": "true", onClick: () => pick(null), className: "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 pr-2.5 pl-2 text-[13px] font-medium outline-none select-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-3.5 [&_svg]:shrink-0", children: [chosen.icon, chosen.label] })), (0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: room2, className: "relative h-full min-w-0 flex-1", children: [(0, jsx_runtime_1.jsx)(command_1.CommandInput, { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-label": label, 
-                                                // Command is an inline list, open at all times to itself: the field says what the glass shows.
-                                                render: (0, jsx_runtime_1.jsx)("input", { "aria-expanded": open }), placeholder: placeholder, onKeyDown: onKeyDown, autoComplete: "off", autoCorrect: "off", spellCheck: false, enterKeyHint: "search", className: "relative h-full w-full bg-transparent font-medium outline-none placeholder:text-transparent" }), placeholder && ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-current/50", style: flow && !query ? FLOW_MASK : undefined, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: sizer, className: "invisible absolute", children: placeholder }), query ? null : flow ? ((0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-marquee": "", className: "flex w-max", style: { '--glass-marquee-duration': `${((flow + exports.SEARCH.flowGap) / Math.max(1, tokens.flowSpeed ?? exports.SEARCH.flowSpeed)).toFixed(2)}s` }, children: [0, 1].map((half) => ((0, jsx_runtime_1.jsx)("span", { style: { paddingRight: exports.SEARCH.flowGap }, children: placeholder }, half))) })) : (placeholder)] })), completion && ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-0 flex items-center overflow-hidden font-medium whitespace-pre", children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "invisible", children: query }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "rounded-[5px] bg-current/15", children: completion }), (0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "truncate font-normal opacity-50", children: [" \u2014 ", top.layer.label] })] }))] }), open && top && !melting && ((0, react_1.createElement)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: top.key, "aria-hidden": true, className: "grid size-6 shrink-0 place-items-center [&_svg]:size-5" }, top.item.icon ?? top.layer.icon))] }), (0, jsx_runtime_1.jsxs)("div", { ref: body, style: { backgroundColor: tokens.resultBg }, children: [(open || leaving) && (0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `mx-4 h-px bg-current/10 transition-opacity duration-200 ease-out ${open ? 'opacity-100' : 'opacity-0'}` }), (open || leaving) && shown.chips.length > 1 && ((0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex gap-1.5 overflow-x-auto px-3 pt-2.5 [scrollbar-width:none]", children: shown.chips.map((l) => ((0, react_1.createElement)("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: l.value, type: "button", "data-glass-pick": "", "aria-pressed": "false", tabIndex: open ? 0 : -1, onClick: () => pick(l.value), className: "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 pr-2.5 pl-2 text-[13px] font-medium whitespace-nowrap outline-none select-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-3.5 [&_svg]:shrink-0" },
+        }, onFocus: () => setFocused(true), onBlur: (e) => !e.currentTarget.contains(e.relatedTarget) && setFocused(false), onPointerEnter: (e) => e.pointerType === 'mouse' && setHovered(true), onPointerLeave: () => setHovered(false), "data-glass-arrive": arrive ? '' : undefined, style: { height: fieldHeight, width: /(^|\s)!?w-/.test(className) ? undefined : cssLength(tokens.dimensionOverrides?.width), ...(arrive ? { '--glass-search-from': exports.SEARCH.arriveScale, '--glass-search-ms': `${exports.SEARCH.arriveMs}ms` } : {}) }, className: `relative h-12 w-80 max-w-full ${open || leaving ? 'z-20' : ''} ${className}`, children: [arrive && ((0, jsx_runtime_1.jsx)("style", { href: "liquid-glass-search", precedence: "default", children: ARRIVE_CSS })), (0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: host, "data-glass-host": "", "data-state": open ? 'open' : 'closed', onPointerDown: onPointerDown, className: `group/glass absolute inset-x-0 top-0 h-12 cursor-text rounded-[24px] text-[16px] ${fallback[material]}`, children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassLayer, { glassTokens: tokens, material: material, surface: made, tint: tint, blur: blur, swell: false, droplet: apart ? 'apart' : 'merged', restHeight: HEIGHT, optics: glass }), (0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: clip, className: "absolute inset-x-0 top-0 h-12 overflow-hidden rounded-[inherit]", children: [(0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: row, className: "flex h-12 items-center gap-2.5 pl-4 transition-[padding] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none", style: { height: fieldHeight, paddingRight: apart ? room + GAP : cssLength(dims.endPadding), transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }, children: [(0, jsx_runtime_1.jsx)(Lens, {}), chosen && ((0, jsx_runtime_1.jsxs)("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, type: "button", "aria-label": chosen.label, "aria-pressed": "true", onClick: () => pick(null), className: "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 pr-2.5 pl-2 text-[13px] font-medium outline-none select-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-3.5 [&_svg]:shrink-0", children: [chosen.icon, chosen.label] })), (0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: room2, className: "relative h-full min-w-0 flex-1", children: [(0, jsx_runtime_1.jsx)(command_1.CommandInput, { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-label": label, render: (0, jsx_runtime_1.jsx)("input", { "aria-expanded": open }), placeholder: placeholder, onKeyDown: onKeyDown, autoComplete: "off", autoCorrect: "off", spellCheck: false, enterKeyHint: "search", className: "relative h-full w-full bg-transparent font-medium outline-none placeholder:text-transparent" }), placeholder && ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-current/50", style: flow && !query ? { maskImage, WebkitMaskImage: maskImage } : undefined, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: sizer, className: "invisible absolute", children: placeholder }), query ? null : flow ? ((0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-marquee": "", className: "flex w-max", style: { '--glass-marquee-duration': `${((flow + pixels(dims.flowGap)) / Math.max(1, pixels(tokens.flowSpeed ?? exports.SEARCH.flowSpeed))).toFixed(2)}s` }, children: [0, 1].map((half) => ((0, jsx_runtime_1.jsx)("span", { style: { paddingRight: cssLength(dims.flowGap) }, children: placeholder }, half))) })) : (placeholder)] })), completion && ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-0 flex items-center overflow-hidden font-medium whitespace-pre", children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "invisible", children: query }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "rounded-[5px] bg-current/15", children: completion }), (0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "truncate font-normal opacity-50", children: [" \u2014 ", top.layer.label] })] }))] }), open && top && !melting && ((0, react_1.createElement)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: top.key, "aria-hidden": true, className: "grid size-6 shrink-0 place-items-center [&_svg]:size-5" }, top.item.icon ?? top.layer.icon))] }), (0, jsx_runtime_1.jsxs)("div", { ref: body, style: { backgroundColor: tokens.resultBg }, children: [(open || leaving) && (0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `mx-4 h-px bg-current/10 transition-opacity duration-200 ease-out ${open ? 'opacity-100' : 'opacity-0'}` }), (open || leaving) && shown.chips.length > 1 && ((0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex gap-1.5 overflow-x-auto px-3 pt-2.5 [scrollbar-width:none]", children: shown.chips.map((l) => ((0, react_1.createElement)("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: l.value, type: "button", "data-glass-pick": "", "aria-pressed": "false", tabIndex: open ? 0 : -1, onClick: () => pick(l.value), className: "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 pr-2.5 pl-2 text-[13px] font-medium whitespace-nowrap outline-none select-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-3.5 [&_svg]:shrink-0" },
                                             l.icon,
-                                            l.label))) })), (0, jsx_runtime_1.jsx)(command_1.CommandList, { "data-adhere-liquid-glass": '', ...tokens.attributes, className: `max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain outline-none ${open && rows.length ? 'p-1.5' : ''}`, children: open &&
-                                            rows.map((row) => ((0, react_1.createElement)(command_1.CommandItem, { "data-adhere-liquid-glass": '', ...tokens.attributes, key: row.key, value: row.key, label: row.item.label, disabled: row.item.disabled, "data-glass-item": "", className: rowClass }, line(row, shown.root)))) }), leaving && shown.rows.length > 0 && ((0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "max-h-[min(20rem,60vh)] overflow-hidden p-1.5", children: shown.rows.map((row, i) => ((0, react_1.createElement)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: row.key, "data-highlighted": i === 0 ? '' : undefined, className: rowClass }, line(row, shown.root)))) })), open && !loading && rows.length === 0 && ((0, jsx_runtime_1.jsx)(command_1.CommandEmpty, { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "px-4 py-6 text-center text-sm opacity-60", children: empty }))] })] }), droplets.map((l, i) => ((0, react_1.createElement)("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: l.value, type: "button", "data-glass-drop": "", "aria-label": l.label, title: l.label, "aria-pressed": "false", "aria-hidden": !apart || undefined, tabIndex: apart ? 0 : -1, onClick: () => pick(l.value), style: { width: HEIGHT, height: HEIGHT, right: (droplets.length - 1 - i) * (HEIGHT + GAP), translate: 'var(--glass-drop-x, 0px) 0', scale: 'var(--glass-drop-size, 1)' }, 
-                        // Without the glass nothing tells the button where it is: it is simply shown or not.
-                        className: `absolute top-0 grid size-12 cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-5 ${apart ? '' : 'pointer-events-none [[data-glass-host]:not([data-glass-ready])_&]:opacity-0'}` },
+                                            l.label))) })), (0, jsx_runtime_1.jsx)(command_1.CommandList, { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { maxHeight }, className: `overflow-y-auto overscroll-contain outline-none ${open && rows.length ? 'p-1.5' : ''}`, children: open &&
+                                            rows.map((row) => ((0, react_1.createElement)(command_1.CommandItem, { "data-adhere-liquid-glass": '', ...tokens.attributes, key: row.key, value: row.key, label: row.item.label, disabled: row.item.disabled, "data-glass-item": "", className: rowClass }, line(row, shown.root)))) }), leaving && shown.rows.length > 0 && ((0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, style: { maxHeight }, className: "overflow-hidden p-1.5", children: shown.rows.map((row, i) => ((0, react_1.createElement)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: row.key, "data-highlighted": i === 0 ? '' : undefined, className: rowClass }, line(row, shown.root)))) })), open && !loading && rows.length === 0 && ((0, jsx_runtime_1.jsx)(command_1.CommandEmpty, { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "px-4 py-6 text-center text-sm opacity-60", children: empty }))] })] }), droplets.map((l, i) => ((0, react_1.createElement)("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: l.value, type: "button", "data-glass-drop": "", "aria-label": l.label, title: l.label, "aria-pressed": "false", "aria-hidden": !apart || undefined, tabIndex: apart ? 0 : -1, onClick: () => pick(l.value), style: { width: HEIGHT, height: HEIGHT, right: (droplets.length - 1 - i) * (HEIGHT + GAP), translate: 'var(--glass-drop-x, 0px) 0', scale: 'var(--glass-drop-size, 1)' }, className: `absolute top-0 grid size-12 cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-5 ${apart ? '' : 'pointer-events-none [[data-glass-host]:not([data-glass-ready])_&]:opacity-0'}` },
                         (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-fallback": "", className: "absolute inset-0 -z-10 rounded-full border border-black/10 bg-white/70 backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70" }),
-                        (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "grid place-items-center", style: { opacity: `clamp(0, ${focus}, 1)`, scale: `calc(${exports.SEARCH.iconScale} + ${1 - exports.SEARCH.iconScale} * clamp(0, ${focus}, 1))`, filter: `blur(calc((1 - clamp(0, ${focus}, 1)) * ${exports.SEARCH.iconBlur}px))` }, children: l.icon }))))] })] }));
+                        (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "grid place-items-center", style: { opacity: `clamp(0, ${focus}, 1)`, scale: `calc(${exports.SEARCH.iconScale} + ${1 - exports.SEARCH.iconScale} * clamp(0, ${focus}, 1))`, filter: `blur(calc((1 - clamp(0, ${focus}, 1)) * ${cssLength(`${dims.iconBlur}px`)}))` }, children: l.icon }))))] })] }));
 }
 exports.default = GlassSearch;

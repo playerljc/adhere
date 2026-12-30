@@ -3,11 +3,29 @@ const path = require('node:path');
 const { Scanner } = require('@tailwindcss/oxide');
 const postcss = require('postcss');
 const selectors = require('postcss-selector-parser');
+const parseValue = require('postcss-value-parser');
 const { compile } = require('tailwindcss');
 
 const marker = 'data-adhere-liquid-glass';
 const scope = `:where([${marker}])`;
 const qualifier = selectors().astSync(scope).first.first;
+
+// 只解析组件库生成的 CSS 值。将原设计的 1rem 还原为 16px，再由作用域提供
+// 每个设计像素对应的长度。媒体查询和容器边界不允许 var()，固定为 CSS px。
+function designLengths(input, query = false) {
+  if (!/\d(?:rem|px)\b/.test(input)) return input;
+  const value = parseValue(input);
+  value.walk((node) => {
+    if (node.type === 'function' && node.value === 'url') return false;
+    if (node.type !== 'word') return;
+    const unit = parseValue.unit(node.value);
+    if (!unit || !['rem', 'px'].includes(unit.unit)) return;
+    const px = Number(unit.number) * (unit.unit === 'rem' ? 16 : 1);
+    if (query || px === 0) node.value = px + 'px';
+    else node.value = px === 1 ? 'var(--lg-unit, 1px)' : `calc(${px} * var(--lg-unit, 1px))`;
+  });
+  return value.toString();
+}
 
 // 布局仍由 Tailwind 生成。保留所有原始回退值，只替换具有稳定含义的视觉参数。
 function themeDeclaration(decl) {
@@ -102,6 +120,12 @@ async function compileStyles() {
   `);
   const css = postcss.parse(compiler.build(scanner.scan()));
   css.walkDecls(themeDeclaration);
+  css.walkDecls((decl) => {
+    decl.value = designLengths(decl.value, decl.prop === 'initial-value');
+  });
+  css.walkAtRules(/^(media|container)$/, (query) => {
+    query.params = designLengths(query.params, true);
+  });
   css.walkRules((rule) => {
     if (rule.selector.startsWith('*,')) {
       // 不支持 @property 的浏览器所需的初始值。

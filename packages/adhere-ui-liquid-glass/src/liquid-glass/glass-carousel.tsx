@@ -11,7 +11,7 @@
 // neighbours above and below, and the controls in two columns as tall as the slide in the middle:
 // play and the dots (one under the other, with a bar that fills downwards) at the slides' start,
 // up and down at their end. A column has no height of its own, so
-// the carousel is `height` tall (`32rem` unless you say), `slideSize` is a slide's height there
+// the carousel is `height` tall (`512px` unless you say), `slideSize` is a slide's height there
 // (`min(60cqh, 308px)`: `cqh` is a share of the carousel's height) and a slide is as wide as the
 // column. The ends that blur, fade and bend are then the top and the bottom, and the controls are
 // 32 px in a carousel under 420 px tall, not wide.
@@ -87,6 +87,7 @@
 
 import { finite, tune } from '../theme/engine'
 import { useGlassTokens } from '../theme/context'
+import { useIntl } from '../intl'
 import {
   Carousel,
   CarouselContent,
@@ -178,7 +179,7 @@ export type GlassCarouselProps = {
    * `cqh` is a share of the carousel's height).
    */
   slideSize?: string
-  /** How tall a vertical carousel is, as a CSS length (default `32rem`; `100%` fills what it is in). A horizontal one is as tall as its slides. */
+  /** How tall a vertical carousel is, as a CSS length (default `512px`; `100%` fills what it is in). A horizontal one is as tall as its slides. */
   height?: string
 } & Omit<ComponentProps<typeof Carousel>, 'children' | 'className' | 'render' | 'align' | 'slidesPerPage'>
 
@@ -226,20 +227,21 @@ type Disc = {
 export type GlassCarouselIndicatorsProps = Disc & {
   /** How many slides there are, for the first paint on the server: the carousel knows only once it has measured them. */
   count?: number
-  /** Names a slide's dot for screen readers (default `Slide 1`, `Slide 2`…). */
+  /** Names a slide's dot for screen readers in the current locale. */
   label?: (slide: number) => string
 } & Omit<ComponentProps<typeof CarouselIndicatorGroup>, 'children' | 'className' | 'render'>
 
 export type GlassCarouselStepProps = Disc & { children?: ReactNode } & Omit<ComponentProps<typeof CarouselPrevious>, 'children' | 'className' | 'render'>
 
 export type GlassCarouselPlayProps = Disc & {
-  /** What the button is called while the carousel stands still and while it turns (default `Start slide rotation`, `Pause slide rotation`). */
+  /** What the button is called while the carousel stands still and while it turns. */
   labels?: { play: string; pause: string }
 } & Omit<ComponentProps<typeof CarouselPlayToggle>, 'children' | 'className' | 'render'>
 
 /** What the parts under a carousel need of it. */
 /** What the pill of dots does with the play button over it while the two arrive (GlassCarouselControls): nothing, one body with it, or letting it go. */
 const Arrival = createContext<GlassDroplet>('none')
+const SlideCount = createContext(0)
 const Shared = createContext<{ controller: CarouselController; rotates: boolean; vertical: boolean }>({ controller: null as unknown as CarouselController, rotates: false, vertical: false })
 
 /** The window fades to nothing over each end, `edge` wide (the top and the bottom of a vertical one). */
@@ -251,9 +253,9 @@ const fadeOf = (edge: string, vertical: boolean) => `linear-gradient(to ${vertic
 // carousel, so they win where both apply.)
 const UPRIGHT = '[data-glass-carousel][data-orientation=vertical]'
 const UPRIGHT_CSS = `[data-glass-carousel-bent]>[data-glass-carousel-window][data-orientation=vertical]{-webkit-mask-image:linear-gradient(to bottom,transparent var(--b),black var(--m),black calc(100% - var(--m)),transparent calc(100% - var(--b)));mask-image:linear-gradient(to bottom,transparent var(--b),black var(--m),black calc(100% - var(--m)),transparent calc(100% - var(--b)))}
-${UPRIGHT} [data-glass-carousel-dot]>span{width:var(--lg-indicator-size,${CAROUSEL.dot}px);height:var(--lg-indicator-size,${CAROUSEL.dot}px);transition-property:height,background-color}
-${UPRIGHT} [data-glass-carousel-dot][data-selected]>span{width:var(--lg-indicator-size,${CAROUSEL.dot}px);height:var(--lg-indicator-bar,${CAROUSEL.bar}px)}
-@container (max-height:${CAROUSEL.narrow}px) or (max-width:${CAROUSEL.slim}px){${UPRIGHT} [data-glass-carousel-dot]>span{width:var(--lg-indicator-size,${CAROUSEL.small.dot}px);height:var(--lg-indicator-size,${CAROUSEL.small.dot}px)}${UPRIGHT} [data-glass-carousel-dot][data-selected]>span{width:var(--lg-indicator-size,${CAROUSEL.small.dot}px);height:var(--lg-indicator-bar,${CAROUSEL.small.bar}px)}}
+${UPRIGHT} [data-glass-carousel-dot]>span{width:var(--lg-indicator-size,calc(var(--lg-unit, 1px) * ${CAROUSEL.dot}));height:var(--lg-indicator-size,calc(var(--lg-unit, 1px) * ${CAROUSEL.dot}));transition-property:height,background-color}
+${UPRIGHT} [data-glass-carousel-dot][data-selected]>span{width:var(--lg-indicator-size,calc(var(--lg-unit, 1px) * ${CAROUSEL.dot}));height:var(--lg-indicator-bar,calc(var(--lg-unit, 1px) * ${CAROUSEL.bar}))}
+@container (max-height:${CAROUSEL.narrow}px) or (max-width:${CAROUSEL.slim}px){${UPRIGHT} [data-glass-carousel-dot]>span{width:var(--lg-indicator-size,calc(var(--lg-unit, 1px) * ${CAROUSEL.small.dot}));height:var(--lg-indicator-size,calc(var(--lg-unit, 1px) * ${CAROUSEL.small.dot}))}${UPRIGHT} [data-glass-carousel-dot][data-selected]>span{width:var(--lg-indicator-size,calc(var(--lg-unit, 1px) * ${CAROUSEL.small.dot}));height:var(--lg-indicator-bar,calc(var(--lg-unit, 1px) * ${CAROUSEL.small.bar}))}}
 ${UPRIGHT} [data-glass-carousel-fill]{transform:scaleY(0);transform-origin:50% 0}
 ${UPRIGHT} [data-glass-carousel-dot][data-selected] [data-glass-carousel-fill]{transform:scaleY(1)}
 @keyframes glass-carousel-fill-down{from{transform:scaleY(0)}}
@@ -276,9 +278,9 @@ const CAROUSEL_CSS = `
 [data-glass-carousel-bent]>[data-glass-carousel-window]{--b:var(--glass-carousel-bend);--m:var(--glass-carousel-meet);-webkit-mask-image:linear-gradient(to right,transparent var(--b),black var(--m),black calc(100% - var(--m)),transparent calc(100% - var(--b)));mask-image:linear-gradient(to right,transparent var(--b),black var(--m),black calc(100% - var(--m)),transparent calc(100% - var(--b)))}
 [data-glass-carousel-glass]{visibility:hidden}
 [data-glass-carousel-bent]>[data-glass-carousel-glass]{visibility:visible}
-[data-glass-carousel-dot]>span{width:var(--lg-indicator-size,${CAROUSEL.dot}px);transition:width ${CAROUSEL.morph},background-color 150ms ease}
-[data-glass-carousel-dot][data-selected]>span{width:var(--lg-indicator-bar,${CAROUSEL.bar}px)}
-[data-glass-carousel-tight] [data-glass-carousel-dot]>span{width:var(--lg-indicator-size,${CAROUSEL.small.dot}px)}[data-glass-carousel-tight] [data-glass-carousel-dot][data-selected]>span{width:var(--lg-indicator-bar,${CAROUSEL.small.bar}px)}
+[data-glass-carousel-dot]>span{width:var(--lg-indicator-size,calc(var(--lg-unit, 1px) * ${CAROUSEL.dot}));transition:width ${CAROUSEL.morph},background-color 150ms ease}
+[data-glass-carousel-dot][data-selected]>span{width:var(--lg-indicator-bar,calc(var(--lg-unit, 1px) * ${CAROUSEL.bar}))}
+[data-glass-carousel-tight] [data-glass-carousel-dot]>span{width:var(--lg-indicator-size,calc(var(--lg-unit, 1px) * ${CAROUSEL.small.dot}))}[data-glass-carousel-tight] [data-glass-carousel-dot][data-selected]>span{width:var(--lg-indicator-bar,calc(var(--lg-unit, 1px) * ${CAROUSEL.small.bar}))}
 [data-glass-carousel-fill]{transform:scaleX(0);transform-origin:0 50%}
 [dir=rtl] [data-glass-carousel-fill]{transform-origin:100% 50%}
 [data-glass-carousel-dot][data-selected] [data-glass-carousel-fill]{transform:scaleX(1)}
@@ -293,8 +295,10 @@ const ROOM = 'px-[calc((100cqw-var(--glass-carousel-slide))/2)]'
 /** The same above and below, in a vertical carousel. */
 const ROOM_UPRIGHT = 'py-[calc((100cqh-var(--glass-carousel-slide))/2)]'
 
-export function GlassCarousel({ children, className = '', orientation = 'horizontal', slideSize, height = '32rem', controller, style, ...rest }: GlassCarouselProps) {
-  const _tokens = useGlassTokens('GlassCarousel')
+export function GlassCarousel({ children, className = '', orientation = 'horizontal', slideSize, height, controller, style, ...rest }: GlassCarouselProps) {
+  const Intl = useIntl()
+  const tokens = useGlassTokens('GlassCarousel')
+  const limit = tokens.cssLength(`${tokens.dimensions.slideMaxSize}px`)
   // (A controller of its own unless you bring one: a tap on a neighbour goes through it.)
   const [own] = useState(createCarouselController)
   const vertical = orientation === 'vertical'
@@ -304,15 +308,19 @@ export function GlassCarousel({ children, className = '', orientation = 'horizon
       <style href="liquid-glass-carousel" precedence="default">
         {CAROUSEL_CSS}
       </style>
+      {/* Vertical slides and controls share a row. Its explicit height also defines cqh. */}
       <Carousel
         data-glass-carousel=""
+        render={(props) => <div {...props} aria-roledescription={rest['aria-roledescription'] ?? Intl.get('carousel')} />}
         align="center"
         orientation={orientation}
         controller={shared.controller}
-        // A vertical one is a row: the column of slides, and the controls beside it. Its height is
-        // said (a column has none of its own), which is also what `cqh` is a share of.
         className={vertical ? `flex w-full min-w-0 gap-4 [container-type:size] ${className}` : `@container grid w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-4 ${className}`}
-        style={{ ...(vertical ? { height } : null), ...(style as CSSProperties), ['--glass-carousel-slide' as string]: slideSize ?? (vertical ? 'min(60cqh, 308px)' : 'min(72cqw, 308px)') }}
+        style={{
+          ...(vertical ? { height: tokens.cssLength(height ?? tokens.dimensions.height) } : null),
+          ...(style as CSSProperties),
+          ['--glass-carousel-slide' as string]: slideSize ? tokens.cssLength(slideSize) : `min(${vertical ? '60cqh' : '72cqw'}, ${limit})`,
+        }}
         {...rest}
       >
         {children}
@@ -791,6 +799,7 @@ function createBend(frame: HTMLElement, viewport: HTMLElement, canvases: HTMLCan
 
 export function GlassCarouselSlides({ children, className = '', contentClassName = '', fade: ownFade, bend: ownBend, ...rest }: GlassCarouselSlidesProps) {
   const tokens = useGlassTokens('GlassCarousel', 'GlassCarouselSlides')
+  const [slideCount, setSlideCount] = useState(0)
   const fade = ownFade ?? (tokens.edgeBlur !== undefined)
   const bend = ownBend ?? tokens.bend ?? false
   const glideSpeed = finite(tokens.glide, CAROUSEL.glide, 0.1, 200)
@@ -815,8 +824,8 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
   const ends = fade && typeof fade === 'object' ? fade : null
   const { controller, vertical } = useContext(Shared)
   // (A vertical carousel's ends are a share of its height.)
-  const edge = ends?.edge || (vertical ? CAROUSEL.edge.replace(/cqw/g, 'cqh') : CAROUSEL.edge)
-  const blur = typeof ends?.blur === 'number' ? Math.max(0, ends.blur) : tokens.edgeBlur ?? CAROUSEL.blur
+  const edge = ends?.edge ? tokens.cssLength(ends.edge) : `min(${vertical ? '20cqh' : '20cqw'}, ${tokens.cssLength(`${tokens.dimensions.edgeMaxSize}px`)})`
+  const blur = tokens.pixels(typeof ends?.blur === 'number' ? Math.max(0, ends.blur) : tokens.edgeBlur ?? CAROUSEL.blur)
   const soft = !!fade && blur > 0
   useLayoutEffect(() => {
     if (!soft) return
@@ -1026,7 +1035,9 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
     // Slides that come and go, and what changes inside one. (The row, not the whole carousel:
     // a dot or the play button changing is nothing a slide shows, and picturing the slides again
     // for it is the most a frame here can cost.)
-    const grown = new MutationObserver(() => {
+    setSlideCount(slides().length)
+    const grown = new MutationObserver((records) => {
+      if (records.some((record) => record.target === content)) setSlideCount(slides().length)
       glass?.retake()
       touch()
     })
@@ -1096,7 +1107,8 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
   // frame keeps that room whether the ends fade or not: the window then stands in the same place
   // in its frame, and the glass, which is placed against the frame, is where it belongs the
   // moment `fade` goes on or off. (In a vertical carousel that room is at the window's two sides.)
-  const pad = bent ? 'var(--glass-carousel-pad, 1rem)' : '1rem'
+  const restingPad = tokens.cssLength(`${tokens.dimensions.slidePadding}px`)
+  const pad = bent ? `var(--glass-carousel-pad, ${restingPad})` : restingPad
   // Under a blur the room is also as much as the blur at the very edge spreads, two and a half
   // times its radius: with less, the blurred slide ends in a line where the frame does (on the
   // docs' vertical demo, 3 levels of 255 with 16 px of room, 1 with 24 and none with 40). The
@@ -1121,7 +1133,7 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
         {...rest}
       >
         <CarouselContent ref={contentRef} className={`flex gap-4 select-none ${vertical ? `w-full flex-col ${ROOM_UPRIGHT}` : `w-max ${ROOM}`} ${contentClassName}`}>
-          {children}
+          <SlideCount.Provider value={slideCount}>{children}</SlideCount.Provider>
         </CarouselContent>
       </CarouselViewport>
       {drawn && <canvas ref={startRef} aria-hidden data-glass-carousel-glass="" className="pointer-events-none absolute" />}
@@ -1134,10 +1146,25 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
 
 /** One slide. What it shows is its children, held in the one face that shrinks and dims. */
 export function GlassCarouselItem({ children, className = '', ...rest }: GlassCarouselItemProps) {
+  const Intl = useIntl()
+  const total = useContext(SlideCount)
   const _tokens = useGlassTokens('GlassCarousel', 'GlassCarouselItem')
   const { vertical } = useContext(Shared)
+  // WebKit measures the row by slide widths, so match the width to the flex basis.
   return (
-    <CarouselItem data-glass-carousel-item="" // (Its size is said twice, as a basis and as a width: WebKit sizes the row, `w-max`, by its slides' widths and not by their bases, and a row narrower than its slides loses the room after the last one, which then cannot come to the middle.)
+    <CarouselItem data-glass-carousel-item=""
+      render={(props, { index }) => {
+        // Reserve the label before measurement so the SDK never supplies an English position.
+        const label = props['aria-label'] ?? (props['aria-labelledby'] ? undefined :
+          index < 0 || !total ? '' : Intl.get('slide_position', { index: index + 1, total }))
+        return (
+          <div
+            {...props}
+            aria-roledescription={rest['aria-roledescription'] ?? Intl.get('carousel_slide')}
+            aria-label={label}
+          />
+        )
+      }}
       className={`${vertical ? 'h-(--glass-carousel-slide) min-h-0' : 'w-(--glass-carousel-slide) min-w-0'} shrink-0 grow-0 basis-(--glass-carousel-slide) ${className}`} {...rest}>
       {(state) => (
         <div data-glass-carousel-face="" className="size-full">
@@ -1444,10 +1471,10 @@ function Twin({ vertical, droplet }: { vertical: boolean; droplet: GlassDroplet 
     >
       {/* The glass layer must be the host's first child. */}
       <GlassLayer swell={false} droplet={droplet} />
-      {chevron(vertical, true)}
+      {chevron(vertical, true, _tokens.cssLength(_tokens.dimensions.iconSize))}
       <span data-glass-drop={vertical ? 'above' : 'beside'} className="absolute grid place-items-center rounded-full" style={{ scale: 'var(--glass-drop-size, 1)' }}>
         <span className="grid place-items-center" style={rides()}>
-          {chevron(vertical, false)}
+          {chevron(vertical, false, _tokens.cssLength(_tokens.dimensions.iconSize))}
         </span>
       </span>
     </span>
@@ -1463,7 +1490,8 @@ const PILL =
  * and End for the ends. The pill is the glass of the buttons beside it, as a surface: it does not
  * swell, and a dot pressed in it lights the glass around it. The dots take the glass's own tone.
  */
-export function GlassCarouselIndicators({ className = '', material: ownMaterial, tint, count, label = (slide) => `Slide ${slide}`, ...rest }: GlassCarouselIndicatorsProps) {
+export function GlassCarouselIndicators({ className = '', material: ownMaterial, tint, count, label, ...rest }: GlassCarouselIndicatorsProps) {
+  const Intl = useIntl()
   const tokens = useGlassTokens('GlassCarousel', 'GlassCarouselIndicators')
   const material = ownMaterial ?? tokens.glassMaterial ?? 'clear'
   const { vertical } = useContext(Shared)
@@ -1495,19 +1523,19 @@ export function GlassCarouselIndicators({ className = '', material: ownMaterial,
             <CarouselIndicator
               key={i}
               page={i + 1}
-              aria-label={label(i + 1)}
+              aria-label={label ? label(i + 1) : Intl.get('slide_number', { index: i + 1 })}
               data-glass-carousel-dot=""
               style={{
                 color: tokens.controlColor,
                 ...(tokens.indicatorSize !== undefined && {
-                  '--lg-indicator-size': `${tokens.indicatorSize}px`,
-                  '--lg-indicator-bar': `${tokens.indicatorSize * 3}px`,
+                  '--lg-indicator-size': tokens.cssLength(`${tokens.indicatorSize}px`),
+                  '--lg-indicator-bar': tokens.cssLength(`${tokens.indicatorSize * 3}px`),
                 }),
               }}
               data-glass-item=""
               className={`group/glass-carousel-dot grid shrink-0 cursor-pointer place-items-center rounded-full outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-inset ${dot}`}
             >
-              <span aria-hidden style={{ height: vertical ? undefined : tokens.indicatorSize }} className={`relative block overflow-hidden rounded-full bg-current/35 group-hover/glass-carousel-dot:bg-current/60 ${vertical ? '' : 'h-2 [[data-glass-carousel-tight]_&]:h-1.5'}`}>
+              <span aria-hidden style={{ height: vertical ? undefined : tokens.cssLength(tokens.indicatorSize) }} className={`relative block overflow-hidden rounded-full bg-current/35 group-hover/glass-carousel-dot:bg-current/60 ${vertical ? '' : 'h-2 [[data-glass-carousel-tight]_&]:h-1.5'}`}>
                 <span data-glass-carousel-fill="" className="absolute inset-0 rounded-[inherit] bg-current" />
               </span>
             </CarouselIndicator>
@@ -1524,8 +1552,8 @@ export function GlassCarouselIndicators({ className = '', material: ownMaterial,
               style={{ scale: 'var(--glass-drop-size, 1)' }}
             >
               <span className="grid place-items-center" style={rides()}>
-                <span data-glass-carousel-bud-play="">{glyph(PLAY, 18)}</span>
-                <span data-glass-carousel-bud-pause="">{glyph(PAUSE, 18)}</span>
+                <span data-glass-carousel-bud-play="">{glyph(PLAY, tokens.cssLength(tokens.dimensions.iconSize))}</span>
+                <span data-glass-carousel-bud-pause="">{glyph(PAUSE, tokens.cssLength(tokens.dimensions.iconSize))}</span>
               </span>
             </span>
           )}
@@ -1540,15 +1568,15 @@ const DISC = 'size-12! px-0! [[data-glass-carousel-tight]_&]:size-8! [[data-glas
 /** The same beside a vertical carousel, where it is height the column may be short of: 32 px in a carousel under 420 px tall, and in one under 340 px wide (`slim`), whose slides the two columns would squeeze. */
 const DISC_UPRIGHT = 'size-12! px-0! [@container_(max-height:420px)_or_(max-width:340px)]:size-8! [@container_(max-height:420px)_or_(max-width:340px)]:[&_svg]:size-3.5 [-webkit-tap-highlight-color:transparent]'
 
-const icon = (path: string, size: number) => (
+const icon = (path: string, size: number | string) => (
   <svg aria-hidden viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" style={{ width: size, height: size }} className="pointer-events-none">
     <path d={path} />
   </svg>
 )
 
 /** The arrow of a step: to the slide before or the one after, up and down in a vertical carousel. */
-const chevron = (vertical: boolean, after: boolean) =>
-  vertical ? icon(after ? 'm6 9 6 6 6-6' : 'm18 15-6-6-6 6', 18) : <span className="inline-flex rtl:-scale-x-100">{icon(after ? 'm9 18 6-6-6-6' : 'm15 18-6-6 6-6', 18)}</span>
+const chevron = (vertical: boolean, after: boolean, size: number | string) =>
+  vertical ? icon(after ? 'm6 9 6 6 6-6' : 'm18 15-6-6-6 6', size) : <span className="inline-flex rtl:-scale-x-100">{icon(after ? 'm9 18 6-6-6-6' : 'm15 18-6-6 6-6', size)}</span>
 
 // In a column, glass casts its shadow on the glass under it: the one above is drawn over the one
 // below (left as written, the lower button's glass lay over the upper one's shadow and cut it off).
@@ -1561,7 +1589,7 @@ const OVER = 'z-[1]'
 const rides = (): CSSProperties => {
   const { from, to, scale, blur } = CAROUSEL.arrive.icon
   const focus = `clamp(0, (var(--glass-drop-out, 1) - ${from}) / ${to - from}, 1)`
-  return { opacity: focus, scale: `calc(${scale} + ${1 - scale} * ${focus})`, filter: `blur(calc((1 - ${focus}) * ${blur}px))` }
+  return { opacity: focus, scale: `calc(${scale} + ${1 - scale} * ${focus})`, filter: `blur(calc((1 - ${focus}) * ${blur} * var(--lg-unit, 1px)))` }
 }
 
 // Play and pause are Hugeicons' PlayIcon and PauseIcon (the free set, MIT), drawn here as that set
@@ -1571,14 +1599,15 @@ const PAUSE = [
   'M4 7C4 5.58579 4 4.87868 4.43934 4.43934C4.87868 4 5.58579 4 7 4C8.41421 4 9.12132 4 9.56066 4.43934C10 4.87868 10 5.58579 10 7V17C10 18.4142 10 19.1213 9.56066 19.5607C9.12132 20 8.41421 20 7 20C5.58579 20 4.87868 20 4.43934 19.5607C4 19.1213 4 18.4142 4 17V7Z',
   'M14 7C14 5.58579 14 4.87868 14.4393 4.43934C14.8787 4 15.5858 4 17 4C18.4142 4 19.1213 4 19.5607 4.43934C20 4.87868 20 5.58579 20 7V17C20 18.4142 20 19.1213 19.5607 19.5607C19.1213 20 18.4142 20 17 20C15.5858 20 14.8787 20 14.4393 19.5607C14 19.1213 14 18.4142 14 17V7Z',
 ]
-const glyph = (paths: string[], size: number) => (
+const glyph = (paths: string[], size: number | string) => (
   <svg aria-hidden viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" style={{ width: size, height: size }} className="pointer-events-none">
     {paths.map((d) => <path key={d} d={d} />)}
   </svg>
 )
 
 /** Starts and stops the carousel turning by itself. Its icon changes as every glass button's does (GlassSwap). */
-export function GlassCarouselPlay({ className = '', material, tint, labels = { play: 'Start slide rotation', pause: 'Pause slide rotation' }, ...rest }: GlassCarouselPlayProps) {
+export function GlassCarouselPlay({ className = '', material, tint, labels, ...rest }: GlassCarouselPlayProps) {
+  const Intl = useIntl()
   const tokens = useGlassTokens('GlassCarousel', 'GlassCarouselPlay')
   const { vertical } = useContext(Shared)
   // (While the controls arrive, the pill of dots draws this button as its own droplet: it waits
@@ -1594,10 +1623,12 @@ export function GlassCarouselPlay({ className = '', material, tint, labels = { p
           size="lg"
           material={material}
           tint={tint}
-          aria-label={state.playing ? labels.pause : labels.play}
+          aria-label={props['aria-label'] ?? (state.playing
+            ? labels?.pause ?? Intl.get('pause_slide_rotation')
+            : labels?.play ?? Intl.get('start_slide_rotation'))}
           className={`${vertical ? `${DISC_UPRIGHT} ${OVER}` : DISC} ${className}`}
         >
-          {state.playing ? glyph(PAUSE, 18) : glyph(PLAY, 18)}
+          {state.playing ? glyph(PAUSE, tokens.cssLength(tokens.dimensions.iconSize)) : glyph(PLAY, tokens.cssLength(tokens.dimensions.iconSize))}
         </GlassButton>
       )}
     />
@@ -1606,15 +1637,16 @@ export function GlassCarouselPlay({ className = '', material, tint, labels = { p
 
 /** Shows the slide before (the one above, in a vertical carousel, where its arrow points up). At the first one it stays focusable and does nothing, unless the carousel loops. `children` replaces the icon. */
 export function GlassCarouselPrevious({ children, className = '', material, tint, ...rest }: GlassCarouselStepProps) {
+  const Intl = useIntl()
   const tokens = useGlassTokens('GlassCarousel', 'GlassCarouselPrevious')
   const { vertical } = useContext(Shared)
   return (
     <CarouselPrevious
-      aria-label="Previous slide"
+      aria-label={Intl.get('previous_slide')}
       {...rest}
       render={(props) => (
         <GlassButton {...props} style={{ color: tokens.controlColor, ...props.style }} data-glass-carousel-step="" size="lg" material={material} tint={tint} className={`${vertical ? `${DISC_UPRIGHT} ${OVER}` : DISC} ${className}`}>
-          {children ?? chevron(vertical, false)}
+          {children ?? chevron(vertical, false, tokens.cssLength(tokens.dimensions.iconSize))}
         </GlassButton>
       )}
     />
@@ -1623,15 +1655,16 @@ export function GlassCarouselPrevious({ children, className = '', material, tint
 
 /** Shows the slide after (the one below, in a vertical carousel, where its arrow points down). At the last one it stays focusable and does nothing, unless the carousel loops. `children` replaces the icon. */
 export function GlassCarouselNext({ children, className = '', material, tint, ...rest }: GlassCarouselStepProps) {
+  const Intl = useIntl()
   const tokens = useGlassTokens('GlassCarousel', 'GlassCarouselNext')
   const { vertical } = useContext(Shared)
   return (
     <CarouselNext
-      aria-label="Next slide"
+      aria-label={Intl.get('next_slide')}
       {...rest}
       render={(props) => (
         <GlassButton {...props} style={{ color: tokens.controlColor, ...props.style }} data-glass-carousel-step="" size="lg" material={material} tint={tint} className={`${vertical ? DISC_UPRIGHT : DISC} ${className}`}>
-          {children ?? chevron(vertical, true)}
+          {children ?? chevron(vertical, true, tokens.cssLength(tokens.dimensions.iconSize))}
         </GlassButton>
       )}
     />

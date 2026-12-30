@@ -9,6 +9,8 @@ import { useId, useRef, type ReactNode } from 'react'
 import { roundRect, scaleOptics } from './glass/draw'
 import { controlOptics, pressedLens, saturate, stepSpring, type Spring } from './glass/physics'
 import { useGlassTokens } from '../../theme/context'
+import { useIntl } from '../../intl'
+import { sizeSuffix } from '../../theme/formSizes'
 import { finite, tune } from '../../theme/engine'
 import type { Box } from './glass/runtime'
 import { glassTokens, type ResolvedPalette } from './glass/tokens'
@@ -32,7 +34,6 @@ export type CheckboxProps = {
   swell?: number
 }
 
-const boxSizes = { sm: 18, md: 22, lg: 28 }
 // A 100-unit glass cap over a recessed box.
 const BOX = 100
 const MARGIN = { x: 40, top: 40, bottom: 120 }
@@ -174,7 +175,7 @@ const drawCheck: DrawMark = (ctx, progress, cx, cy, b, tokens) => {
 export function Checkbox({
   checked = true,
   onChange,
-  label = 'Remember this device',
+  label: ownLabel,
   description,
   theme,
   color,
@@ -184,16 +185,18 @@ export function Checkbox({
   name,
   swell,
 }: CheckboxProps) {
+  const Intl = useIntl()
+  const label = ownLabel === undefined ? Intl.get('remember_this_device') : ownLabel
   const tk = useGlassTokens('Checkbox', undefined, theme)
   const id = useId()
   const [on, setOn] = useSyncedState(checked, onChange)
   // Measure relative lengths on the actual checkbox, including root font-size changes.
-  const length = size ? boxSizes[size] : tk.boxSize
+  const length = size ? tk.dimensions[`box${sizeSuffix[size]}`] : tk.boxSize ?? tk.dimensions.boxMD
   const relative = typeof length === 'string' && length.endsWith('rem')
   const [boxRef, { width }] = useElementSize<HTMLButtonElement>(relative)
-  const px = typeof length === 'string' ? parseFloat(length) : length
-  const box = finite(relative ? width || boxSizes.md : px, boxSizes.md, 1, 256)
-  const cssBox = relative && Number.isFinite(px) ? `clamp(1px, ${px}rem, 256px)` : box
+  const px = finite(typeof length === 'string' ? parseFloat(length) : length, tk.dimensions.boxMD, 1, 256)
+  const box = relative ? width || tk.dimensions.boxMD : tk.pixels(px)
+  const cssBox = relative ? `clamp(1px, ${length}, 256px)` : tk.cssLength(px)
   const pressedRef = useRef(false)
   const canvas = useGlassCap({
     box,
@@ -225,7 +228,7 @@ export function Checkbox({
         onPointerLeave={() => (pressedRef.current = false)}
         onPointerCancel={() => (pressedRef.current = false)}
         className={`relative shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
-        style={{ width: cssBox, height: cssBox, borderRadius: shape === 'circle' ? box / 2 : box * 0.3, outlineColor: tk.controlOutline ?? tk.colorPrimary, outlineWidth: tk.controlOutlineWidth }}
+        style={{ width: cssBox, height: cssBox, borderRadius: shape === 'circle' ? box / 2 : box * 0.3, outlineColor: tk.controlOutline ?? tk.colorPrimary, outlineWidth: tk.cssLength(tk.controlOutlineWidth) }}
       >
         {canvas}
       </CheckboxControl>

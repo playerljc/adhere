@@ -20,6 +20,8 @@
 // and @ui-sdk/react. COPY VERBATIM. MIT.
 
 import { useGlassTokens } from '../theme/context'
+import { useIntl } from '../intl'
+import { sizeSuffix } from '../theme/formSizes'
 import { Button } from '@ui-sdk/react/button'
 import { Children, cloneElement, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 
@@ -81,6 +83,7 @@ export function GlassButton({
   style,
   ...rest
 }: GlassButtonProps) {
+  const Intl = useIntl()
   const tokens = useGlassTokens('GlassButton')
   const material = ownMaterial ?? tokens.glassMaterial ?? 'clear'
   const pull = ownPull ?? tokens.pull ?? true
@@ -91,10 +94,16 @@ export function GlassButton({
   const classes = `inline-flex shrink-0 cursor-pointer items-center justify-center ${corners} font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0 ${sizes[size]} ${fallback[material]}`
   // (A tint of yours, how much or its colour, is that of `liquid`.)
   const glass = useGlassSurface(surface, tokens.glassSurface ?? (tint === undefined && tokens.glassTint === undefined && !own.includes('--glass-tint') ? DEFAULT_SURFACE : 'liquid'))
+  const suffix = sizeSuffix[size]
+  // Keep the utility classes in control until a dimension is actually customized.
+  const dims = tokens.dimensionOverrides
   const themed = {
-    height: (size === 'sm' ? tokens.controlHeightSM : size === 'lg' ? tokens.controlHeightLG : undefined) ?? tokens.controlHeight,
-    borderRadius: corners ? tokens.borderRadius : undefined,
-    gap: tokens.iconGap,
+    height: tokens.cssLength(dims?.[`height${suffix}`]
+      ?? (size === 'sm' ? tokens.controlHeightSM : size === 'lg' ? tokens.controlHeightLG : undefined)
+      ?? tokens.controlHeight),
+    borderRadius: corners ? tokens.cssLength(tokens.borderRadius) : undefined,
+    gap: tokens.cssLength(tokens.iconGap ?? dims?.[`gap${suffix}`]),
+    paddingInline: tokens.cssLength(dims?.[`padding${suffix}`]),
     ...(material === 'tinted' && !/(^|\s)!?bg-/.test(own) ? { backgroundColor: tokens.tintedBg ?? tokens.colorPrimary, color: tokens.colorTextLightSolid } : {}),
   }
   // The glass layer must be the host's first child.
@@ -116,7 +125,7 @@ export function GlassButton({
     )
   }
   return (
-    <Button data-glass-host="" data-glass-tempo={tempo ?? tokens.glassTempo} style={{ ...themed, ...style }} type={type} className={`${classes} ${className}`} {...rest}>
+    <Button pendingAnnouncement={Intl.get('loading')} data-glass-host="" data-glass-tempo={tempo ?? tokens.glassTempo} style={{ ...themed, ...style }} type={type} className={`${classes} ${className}`} {...rest}>
       {content(children)}
     </Button>
   )

@@ -110,6 +110,14 @@ interface IntlKey {
 
 // Internal state variables
 let isInitialized = false;
+let revision = 0;
+const listeners = new Set<() => void>();
+
+function notifyChange(): void {
+  revision += 1;
+  listeners.forEach((listener) => listener());
+}
+
 const intlMap: IntlMap = {};
 const intlKey: IntlKey = {};
 const localKeys = new Map<string, string>();
@@ -286,6 +294,20 @@ const IntlService = {
       initIntlMap(mainLanguageData);
     }
     isInitialized = true;
+    notifyChange();
+  },
+
+  /** Subscribe to changes of the active locale or its messages. */
+  subscribe(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
+
+  /** Snapshot for external store subscriptions, including same-locale reloads. */
+  getRevision(): number {
+    return revision;
   },
 
   /**
@@ -456,6 +478,7 @@ const IntlService = {
    */
   load(locales: Record<string, any>): void {
     intl.load(toBCP47Locales(locales));
+    notifyChange();
   },
 
   /**
@@ -482,6 +505,7 @@ const IntlService = {
     Object.keys(intlKey).forEach((key) => delete intlKey[key]);
     localKeys.clear();
     mainLocales = {};
+    notifyChange();
   },
 };
 

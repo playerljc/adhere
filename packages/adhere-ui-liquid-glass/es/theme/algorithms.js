@@ -25,6 +25,9 @@ export const defaultSeed = {
     motionEaseInOut: 'cubic-bezier(0.645,0.045,0.355,1)',
 };
 function scale(value, factor) {
+    if (typeof value === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)px$/i.test(value.trim())) {
+        return Math.round(parseFloat(value) * factor * 100) / 100 + 'px';
+    }
     return typeof value === 'number'
         ? Math.round(value * factor * 100) / 100
         : `calc(${value} * ${factor})`;

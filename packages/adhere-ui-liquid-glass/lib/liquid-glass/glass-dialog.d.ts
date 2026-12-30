@@ -46,7 +46,7 @@ export declare function GlassDialog(props: GlassDialogProps): import("react").JS
 export declare function GlassDialogTrigger({ children, asChild, className, material, size, icon, iconPosition, tint, pull, ...rest }: GlassDialogTriggerProps): import("react").JSX.Element;
 /**
  * The pane, in the middle of the page (of its frame with `inline`), and the dim behind it.
- * 28rem wide at most (20rem for an alert); it is never a scroll box itself (the glass is drawn a little past its
+ * 448 design px wide at most (320 design px for an alert); it is never a scroll box itself (the glass is drawn a little past its
  * edge), so long content scrolls in an element of its own inside (`min-h-0 overflow-y-auto`).
  */
 export declare function GlassDialogContent({ children, className, dim: ownDim, tint: ownTint, blur: ownBlur, optics: ownOptics, inline, onKeyDown, ...rest }: GlassDialogContentProps): import("react").JSX.Element;

@@ -43,7 +43,7 @@ export const iconShapes = {
 };
 export function Icon({ name = 'sparkle', size: ownSize, strokeWidth, color, className }) {
     const tk = useGlassTokens('Icon');
-    const size = finite(ownSize, finite(tk.size, 15, 0, 2048), 0, 2048);
+    const size = tk.cssLength(finite(ownSize, finite(tk.size, tk.dimensions.size, 0, 2048), 0, 2048));
     const shape = iconShapes[name];
     return (_jsxs("svg", { "data-adhere-liquid-glass": '', ...tk.attributes, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color ?? tk.color ?? 'currentColor', strokeWidth: finite(strokeWidth, finite(tk.strokeWidth, 2, 0, 24), 0, 24), strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", className: className, children: [shape.circles?.map(([cx, cy, r]) => _jsx("circle", { cx: cx, cy: cy, r: r }, `${cx}-${cy}-${r}`)), shape.paths.map((d) => (_jsx("path", { d: d }, d)))] }));
 }

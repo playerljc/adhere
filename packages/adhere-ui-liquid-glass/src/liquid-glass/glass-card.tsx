@@ -76,7 +76,7 @@ const CARD_OPTICS: GlassOptics = {
   cursorLight: false,
   shadow: 0,
 }
-const SHADOW = '0 16.5px 36px rgba(0, 0, 0, 0.08), 0 26.4px 55.9px rgba(0, 0, 0, 0.08)'
+const shadow = (offset: number, blur: number) => `0 calc(var(--lg-unit, 1px) * ${offset}) calc(var(--lg-unit, 1px) * ${blur}) rgba(0, 0, 0, 0.08)`
 const TINT = 0.85
 /** Dark glass: its own tint colour and cover, a white line just inside the rim and a faint black outline on the very edge. */
 const DARK = { tintColor: '#282828', tint: 0.62, borderColor: '#ffffff', borderAlpha: 0.45, outlineColor: '#000000', outlineAlpha: 0.17 }
@@ -113,7 +113,7 @@ export function GlassCard({ children, material: ownMaterial, surface: instanceSu
   const look = {
     '--glass-card-tint': `${Math.min(1, Math.max(0, tint ?? TINT)) * 100}%`,
     '--glass-card-tint-dark': `${Math.min(1, Math.max(0, tint ?? DARK.tint)) * 100}%`,
-    '--glass-card-blur': `${Math.max(0, blur)}px`,
+    '--glass-card-blur': tokens.cssLength(`${Math.max(0, blur)}px`),
   } as CSSProperties
   // Yours over the card's own. Dark glass has its own tint, line and outline; a `tint`, a line or
   // outline colour, or a line or outline opacity of yours applies to it too.
@@ -134,7 +134,7 @@ export function GlassCard({ children, material: ownMaterial, surface: instanceSu
     [optics, tint],
   )
   return (
-    <div data-glass-host="" className={`${corners} ${fallback[material]} ${className}`} style={{ ...look, borderRadius: corners ? tokens.borderRadius : undefined, ...style }} {...rest}>
+    <div data-glass-host="" className={`${corners} ${fallback[material]} ${className}`} style={{ ...look, borderRadius: corners ? tokens.cssLength(tokens.borderRadius) : undefined, ...style }} {...rest}>
       {/* The glass layer must be the host's first child. */}
       <GlassLayer material={material} surface={surface} darkSurface={surface === 'hybrid' ? 'liquid' : undefined} look={made} tint={tint ?? TINT} blur={blur} live={live} swell={false} optics={glass} />
       {/* The drop shadow, under the glass: an outer box-shadow never paints inside its own box. (The `frosted` and `clear` faces cast their own; a `hybrid` card has that face on a light page only, and is the kit's own card on a dark one.) */}
@@ -142,7 +142,7 @@ export function GlassCard({ children, material: ownMaterial, surface: instanceSu
         <span
           aria-hidden
           className={`pointer-events-none absolute inset-0 rounded-[inherit] ${surface === 'hybrid' && material === 'clear' ? 'hidden dark:block [[data-glass-tone=dark]>&]:block [[data-glass-tone=light]>&]:hidden' : ''}`}
-          style={{ zIndex: -2, boxShadow: tokens.boxShadow ?? SHADOW }}
+          style={{ zIndex: -2, boxShadow: tokens.boxShadow ? 'var(--lg-box-shadow)' : `${shadow(tokens.dimensions.shadowOffset, tokens.dimensions.shadowBlur)}, ${shadow(tokens.dimensions.outerShadowOffset, tokens.dimensions.outerShadowBlur)}` }}
         />
       )}
       {children}

@@ -6,7 +6,9 @@ import type { GlassMaterial, GlassOptics } from '../liquid-glass/glass-layer';
 import type { GlassSurface } from '../liquid-glass/glass-surface';
 import type { ComponentTokens } from './components';
 import type { ControlTokens } from './controls';
+import type { GlassDimensions } from './dimensions';
 import type { GlassFaceTokens, GlassPhysics } from './engine';
+import type { AdhereMedia, GlassRemConfig } from './rem';
 
 export type ThemeSource = 'adhere' | 'antd';
 export type ThemeMode = 'light' | 'dark';
@@ -172,6 +174,7 @@ export type ComponentsConfig = {
   [K in GlassComponentName]?: Partial<LiquidGlassToken> &
     (K extends RenderingName ? {} : Partial<Families[FamilyName<K>]>) & {
       algorithm?: boolean | ThemeAlgorithm;
+      dimensions?: Partial<GlassDimensions<K>>;
     };
 };
 
@@ -187,9 +190,13 @@ export type ThemeConfig = LiquidGlassThemeConfig;
 export interface LiquidGlassProviderProps {
   children?: ReactNode;
   theme?: LiquidGlassThemeConfig;
+  /** 传入设计稿宽度或具名断点开启换算，false 显式使用 px。 */
+  rem?: false | GlassRemConfig;
   /** 从优先级高到低。未列出的来源不参与合并。 */
   priority?: readonly ThemeSource[];
   /** 自定义 CSP 的 style nonce。 */
   nonce?: string;
 }
-export type HostSources = Partial<Record<ThemeSource, Partial<LiquidGlassToken>>>;
+export type HostSources = Partial<Record<ThemeSource, Partial<LiquidGlassToken>>> & {
+  media?: AdhereMedia;
+};

@@ -56,7 +56,7 @@ export type IconProps = {
 
 export function Icon({ name = 'sparkle', size: ownSize, strokeWidth, color, className }: IconProps) {
   const tk = useGlassTokens('Icon')
-  const size = finite(ownSize, finite(tk.size, 15, 0, 2048), 0, 2048)
+  const size = tk.cssLength(finite(ownSize, finite(tk.size, tk.dimensions.size, 0, 2048), 0, 2048))
   const shape = iconShapes[name]
   return (
     <svg

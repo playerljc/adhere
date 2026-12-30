@@ -103,6 +103,7 @@
   "dependencies": {
     "@ant-design/colors": "^8.0.1",
     "@ant-design/fast-color": "^3.0.1",
+    "@baifendian/adhere-util-intl": "^2.11.0",
     "@ui-sdk/core": "0.1.0-beta.13",
     "@ui-sdk/react": "0.1.0-beta.13"
   },
@@ -119,6 +120,7 @@
     "cross-env": "^7.0.3",
     "postcss": "^8.4.20",
     "postcss-selector-parser": "^6.1.0",
+    "postcss-value-parser": "^4.2.0",
     "raw-loader": "^4.0.2",
     "tailwindcss": "4.3.3",
     "typescript": "^5.8.3"

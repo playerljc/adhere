@@ -11,11 +11,12 @@ const react_1 = require("react");
 const draw_1 = require("./glass/draw");
 const physics_1 = require("./glass/physics");
 const context_1 = require("../../theme/context");
+const intl_1 = require("../../intl");
+const formSizes_1 = require("../../theme/formSizes");
 const engine_1 = require("../../theme/engine");
 const tokens_1 = require("./glass/tokens");
 const useGlassCanvas_1 = require("./glass/useGlassCanvas");
 const shared_1 = require("./shared");
-const boxSizes = { sm: 18, md: 22, lg: 28 };
 // A 100-unit glass cap over a recessed box.
 const BOX = 100;
 const MARGIN = { x: 40, top: 40, bottom: 120 };
@@ -104,17 +105,19 @@ const drawCheck = (ctx, progress, cx, cy, b, tokens) => {
     ctx.stroke();
     ctx.restore();
 };
-function Checkbox({ checked = true, onChange, label = 'Remember this device', description, theme, color, shape = 'rounded', size, disabled = false, name, swell, }) {
+function Checkbox({ checked = true, onChange, label: ownLabel, description, theme, color, shape = 'rounded', size, disabled = false, name, swell, }) {
+    const Intl = (0, intl_1.useIntl)();
+    const label = ownLabel === undefined ? Intl.get('remember_this_device') : ownLabel;
     const tk = (0, context_1.useGlassTokens)('Checkbox', undefined, theme);
     const id = (0, react_1.useId)();
     const [on, setOn] = (0, shared_1.useSyncedState)(checked, onChange);
     // Measure relative lengths on the actual checkbox, including root font-size changes.
-    const length = size ? boxSizes[size] : tk.boxSize;
+    const length = size ? tk.dimensions[`box${formSizes_1.sizeSuffix[size]}`] : tk.boxSize ?? tk.dimensions.boxMD;
     const relative = typeof length === 'string' && length.endsWith('rem');
     const [boxRef, { width }] = (0, shared_1.useElementSize)(relative);
-    const px = typeof length === 'string' ? parseFloat(length) : length;
-    const box = (0, engine_1.finite)(relative ? width || boxSizes.md : px, boxSizes.md, 1, 256);
-    const cssBox = relative && Number.isFinite(px) ? `clamp(1px, ${px}rem, 256px)` : box;
+    const px = (0, engine_1.finite)(typeof length === 'string' ? parseFloat(length) : length, tk.dimensions.boxMD, 1, 256);
+    const box = relative ? width || tk.dimensions.boxMD : tk.pixels(px);
+    const cssBox = relative ? `clamp(1px, ${length}, 256px)` : tk.cssLength(px);
     const pressedRef = (0, react_1.useRef)(false);
     const canvas = useGlassCap({
         box,
@@ -127,6 +130,6 @@ function Checkbox({ checked = true, onChange, label = 'Remember this device', de
         drawMark: drawCheck,
         mark: ((0, jsx_runtime_1.jsx)("svg", { "data-adhere-liquid-glass": '', ...tk.attributes, viewBox: "0 0 100 100", fill: "none", stroke: tk.checkColor ?? tk.glassPalette?.check ?? tk.colorTextLightSolid ?? '#fff', strokeWidth: "13", strokeLinecap: "round", strokeLinejoin: "round", className: "absolute -inset-px", children: (0, jsx_runtime_1.jsx)("path", { d: "M23 52 42 70 79 30" }) })),
     });
-    return ((0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tk.attributes, "data-theme": theme ?? tk.mode, className: "inline-flex items-start gap-3", children: [(0, jsx_runtime_1.jsx)(checkbox_1.Checkbox, { "data-adhere-liquid-glass": '', ...tk.attributes, ref: boxRef, id: id, checked: on, onCheckedChange: (next) => setOn(next === true), disabled: disabled, name: name, onPointerDown: () => (pressedRef.current = true), onPointerUp: () => (pressedRef.current = false), onPointerLeave: () => (pressedRef.current = false), onPointerCancel: () => (pressedRef.current = false), className: `relative shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${shared_1.focusRing}`, style: { width: cssBox, height: cssBox, borderRadius: shape === 'circle' ? box / 2 : box * 0.3, outlineColor: tk.controlOutline ?? tk.colorPrimary, outlineWidth: tk.controlOutlineWidth }, children: canvas }), label && ((0, jsx_runtime_1.jsxs)("label", { "data-adhere-liquid-glass": '', ...tk.attributes, htmlFor: id, className: "relative flex cursor-pointer flex-col justify-center select-none", style: { minHeight: cssBox }, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tk.attributes, className: "text-[13px] leading-5 font-medium text-neutral-900 dark:text-white", style: { color: tk.glassPalette?.text ?? tk.colorText }, children: label }), description && (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tk.attributes, className: "text-[12px] text-neutral-500", style: { color: tk.glassPalette?.textMuted ?? tk.colorTextSecondary }, children: description })] }))] }));
+    return ((0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tk.attributes, "data-theme": theme ?? tk.mode, className: "inline-flex items-start gap-3", children: [(0, jsx_runtime_1.jsx)(checkbox_1.Checkbox, { "data-adhere-liquid-glass": '', ...tk.attributes, ref: boxRef, id: id, checked: on, onCheckedChange: (next) => setOn(next === true), disabled: disabled, name: name, onPointerDown: () => (pressedRef.current = true), onPointerUp: () => (pressedRef.current = false), onPointerLeave: () => (pressedRef.current = false), onPointerCancel: () => (pressedRef.current = false), className: `relative shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${shared_1.focusRing}`, style: { width: cssBox, height: cssBox, borderRadius: shape === 'circle' ? box / 2 : box * 0.3, outlineColor: tk.controlOutline ?? tk.colorPrimary, outlineWidth: tk.cssLength(tk.controlOutlineWidth) }, children: canvas }), label && ((0, jsx_runtime_1.jsxs)("label", { "data-adhere-liquid-glass": '', ...tk.attributes, htmlFor: id, className: "relative flex cursor-pointer flex-col justify-center select-none", style: { minHeight: cssBox }, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tk.attributes, className: "text-[13px] leading-5 font-medium text-neutral-900 dark:text-white", style: { color: tk.glassPalette?.text ?? tk.colorText }, children: label }), description && (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tk.attributes, className: "text-[12px] text-neutral-500", style: { color: tk.glassPalette?.textMuted ?? tk.colorTextSecondary }, children: description })] }))] }));
 }
 exports.default = Checkbox;

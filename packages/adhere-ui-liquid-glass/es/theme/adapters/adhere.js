@@ -27,3 +27,6 @@ export function useAdhereTokens(context = Context) {
         return Object.fromEntries(Object.entries(values).filter(([, value]) => value != null));
     }, [theme]);
 }
+export function useAdhereMedia(context = Context) {
+    return useContext(context).media;
+}

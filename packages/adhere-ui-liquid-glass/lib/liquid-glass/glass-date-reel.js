@@ -35,6 +35,8 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 // code is the kit's own (DATE_REEL).
 const engine_1 = require("../theme/engine");
 const context_1 = require("../theme/context");
+const intl_1 = require("../intl");
+const formSizes_1 = require("../theme/formSizes");
 const date_input_1 = require("@ui-sdk/react/date-input");
 const time_input_1 = require("@ui-sdk/react/time-input");
 const react_2 = require("react");
@@ -57,17 +59,17 @@ const engine_2 = require("./engine");
  *   reveal  — the reels' fade on their way in: its length, its curve, and how long after its start the reel turns
  */
 exports.DATE_REEL = {
-    row: 36,
+    row: formSizes_1.formSizes.GlassDateReel.rowHeight,
     angle: (20 * Math.PI) / 180,
     radius: 3.36,
     depth: 4,
     fade: 1.5,
-    drag: 42,
+    drag: formSizes_1.formSizes.GlassDateReel.drag,
     friction: 3,
     spring: { omega: 17.5, zeta: 1.04 },
     set: { omega: 12.75, zeta: 1.04 },
     stretch: { limit: 3, resistance: 0.5 },
-    wheel: 60,
+    wheel: formSizes_1.formSizes.GlassDateReel.wheel,
     wheelSpring: { omega: 52.5, zeta: 1.18 },
     stagger: 0.07,
     intro: 6,
@@ -129,6 +131,7 @@ class Reels {
     last = 0;
     reduced = false;
     config = exports.DATE_REEL;
+    scale = 1;
     commit = () => { };
     /** When a key last went down in a reel: a value that changes just after it is the key's. */
     keyAt = -Infinity;
@@ -237,7 +240,7 @@ class Reels {
     /** Lays the reel's rows on the drum: up and down a circle, narrowed by perspective, faded as they turn away. */
     draw(reel) {
         const { row, angle, radius, depth, fade } = this.config;
-        const R = radius * row;
+        const R = radius * row * this.scale;
         const D = depth * R;
         const base = Math.round(reel.pos);
         for (let k = -SIDE; k <= SIDE; k++) {
@@ -270,19 +273,19 @@ class Reels {
     }
 }
 /** The names of a type's entries in this locale. */
-function specOf(segment, locale, step, years) {
+function specOf(segment, locale, step, years, am, pm) {
     const { type } = segment;
     if (type === 'month') {
-        const fmt = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+        const fmt = new globalThis.Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
         const names = Array.from({ length: 12 }, (_, m) => fmt.format(Date.UTC(2001, m, 1)));
         return { type, min: 1, count: 12, step: 1, cyclic: true, label: (v) => names[v - 1] ?? '' };
     }
     if (type === 'year')
         return { type, min: years[0], count: years[1] - years[0] + 1, step: 1, cyclic: false, label: String };
     if (type === 'dayPeriod') {
-        const fmt = new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true, timeZone: 'UTC' });
-        const name = (h) => fmt.formatToParts(Date.UTC(2001, 0, 1, h)).find((p) => p.type === 'dayPeriod')?.value ?? (h < 12 ? 'AM' : 'PM');
-        const names = [name(9), name(21)];
+        const fmt = new globalThis.Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true, timeZone: 'UTC' });
+        const name = (h) => fmt.formatToParts(Date.UTC(2001, 0, 1, h)).find((p) => p.type === 'dayPeriod')?.value;
+        const names = [name(9) ?? am, name(21) ?? pm];
         return { type, min: 0, count: 2, step: 1, cyclic: false, label: (v) => names[v] ?? '' };
     }
     const s = type === 'minute' ? step : 1;
@@ -301,8 +304,11 @@ function GlassDateReel({ mode = 'datetime', value, defaultValue, onValueChange, 
     const ctl = controller ?? own;
     const tokens = (0, context_1.useGlassTokens)('GlassDateReel');
     const reels = (0, react_2.useMemo)(() => new Reels(), []);
+    // Keep the model in design px. Convert measured pointer deltas and drum translations only at the DOM boundary.
+    reels.scale = tokens.pixels(1);
     reels.config = (0, react_2.useMemo)(() => (0, engine_1.tune)(exports.DATE_REEL, {
-        row: tokens.rowHeight, angle: tokens.angle, radius: tokens.radius, drag: tokens.drag, wheel: tokens.wheel,
+        row: tokens.rowHeight ?? tokens.dimensions.rowHeight, angle: tokens.angle, radius: tokens.radius,
+        drag: tokens.drag ?? tokens.dimensions.drag, wheel: tokens.wheel ?? tokens.dimensions.wheel,
         friction: tokens.friction, stagger: tokens.stagger, spring: tokens.spring, wheelSpring: tokens.wheelSpring,
     }, { row: [1, 512], angle: [0.01, Math.PI / 2], radius: [0.5, 16], drag: [1, 1024], wheel: [1, 2048], friction: [0.1, 100], stagger: [0, 5] }), [tokens]);
     // Month names and AM/PM in the page's language; English on the server and while hydrating, as UI SDK's segments are.
@@ -433,7 +439,7 @@ function ReelRow({ segments, disabled, readOnly, reels, locale, step, years, mod
             order++;
         }
     });
-    return ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-x-0 z-[1] rounded-xl bg-black/[0.05] dark:bg-white/[0.1]", style: { top: height / 2 - reels.config.row / 2, height: reels.config.row, backgroundColor: tokens.selectedBg } }), editable.map((s, i) => ((0, jsx_runtime_1.jsx)(ReelColumn, { segment: s, disabled: disabled, readOnly: readOnly, order: i, reels: reels, locale: locale, step: step, years: years, mode: mode, ctl: ctl, height: height, playing: playing }, s.type))), segments
+    return ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-x-0 z-[1] rounded-xl bg-black/[0.05] dark:bg-white/[0.1]", style: { top: tokens.cssLength((height - reels.config.row) / 2), height: tokens.cssLength(reels.config.row), backgroundColor: tokens.selectedBg } }), editable.map((s, i) => ((0, jsx_runtime_1.jsx)(ReelColumn, { segment: s, disabled: disabled, readOnly: readOnly, order: i, reels: reels, locale: locale, step: step, years: years, mode: mode, ctl: ctl, height: height, playing: playing }, s.type))), segments
                 .filter((s) => !s.editable)
                 .map((s) => ((0, react_1.createElement)(Segment, { "data-adhere-liquid-glass": '', ...tokens.attributes, key: s.key, mode: mode, segment: s, className: "hidden" })))] }));
 }
@@ -445,9 +451,12 @@ function ReelColumn({ segment, disabled, readOnly, order, reels, locale, step, y
     const el = (0, react_2.useRef)(null);
     const drum = (0, react_2.useRef)(null);
     const lens = (0, react_2.useRef)(null);
-    const spec = (0, react_2.useMemo)(() => specOf(segment, locale, step, years), 
+    const Intl = (0, intl_1.useIntl)();
+    const am = segment.type === 'dayPeriod' ? Intl.get('time_am') : '';
+    const pm = segment.type === 'dayPeriod' ? Intl.get('time_pm') : '';
+    // The range and locale determine the entries. Changing the selected value only moves the drum.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [segment.type, segment.min, segment.max, locale, step, years[0], years[1]]);
+    const spec = (0, react_2.useMemo)(() => specOf(segment, locale, step, years, am, pm), [segment.type, segment.min, segment.max, locale, step, years[0], years[1], am, pm]);
     // The reel's model: made once, its entries kept up to date (a month changes the days).
     (0, react_2.useLayoutEffect)(() => {
         let reel = reels.reels.get(segment.type);
@@ -518,7 +527,7 @@ function ReelColumn({ segment, disabled, readOnly, order, reels, locale, step, y
             reel.commit = true;
             reel.wait = 0;
             reel.wheelIdle = 0;
-            reel.wheelTarget += dy / reels.config.wheel;
+            reel.wheelTarget += dy / (reels.scale * reels.config.wheel);
             if (!spec.cyclic)
                 reel.wheelTarget = Math.max(0, Math.min(spec.count - 1, reel.wheelTarget));
             reels.wake();
@@ -526,7 +535,7 @@ function ReelColumn({ segment, disabled, readOnly, order, reels, locale, step, y
         node.addEventListener('wheel', onWheel, { passive: false });
         return () => node.removeEventListener('wheel', onWheel);
     }, [reels, segment.type, disabled, readOnly, spec]);
-    const rowPx = reels.config.drag;
+    const rowPx = tokens.pixels(reels.config.drag);
     const onPointerDown = (e) => {
         const reel = reels.reels.get(segment.type);
         if (!reel || disabled || e.button !== 0)
@@ -576,7 +585,7 @@ function ReelColumn({ segment, disabled, readOnly, order, reels, locale, step, y
         // A tap off the band turns the entry that was tapped in.
         if (drag.moved < 4 && e.type === 'pointerup') {
             const box = e.currentTarget.getBoundingClientRect();
-            const R = reels.config.radius * reels.config.row;
+            const R = tokens.pixels(reels.config.radius * reels.config.row);
             const y = Math.max(-1, Math.min(1, (e.clientY - (box.top + box.height / 2)) / R));
             const rows = Math.asin(y) / reels.config.angle;
             reels.settle(reel, reels.land(reel, reel.pos + rows), { commit: true });
@@ -654,8 +663,9 @@ function ReelColumn({ segment, disabled, readOnly, order, reels, locale, step, y
     // does not have are not laid out), and a year may differ from the one it finds.
     const labels = (0, react_2.useMemo)(() => Array.from({ length: spec.type === 'day' ? 31 : Math.min(spec.count, 400) }, (_, i) => spec.label(spec.min + i * spec.step)), [spec]);
     const item = 'absolute inset-x-0 top-1/2 text-center whitespace-nowrap will-change-transform';
-    const itemStyle = { height: reels.config.row, marginTop: -reels.config.row / 2, lineHeight: `${reels.config.row}px`, opacity: 0 };
-    return ((0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: el, "data-reel": segment.type, onPointerDown: onPointerDown, onPointerMove: onPointerMove, onPointerUp: onPointerUp, onPointerCancel: onPointerUp, onKeyDownCapture: onKeyDownCapture, className: "relative cursor-grab touch-none px-2 text-lg tabular-nums in-data-dragging:cursor-grabbing in-data-disabled:cursor-default in-data-disabled:opacity-50", style: { height, '--reel-i': order }, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "invisible grid font-medium", style: { height: reels.config.row, lineHeight: `${reels.config.row}px`, marginTop: height / 2 - reels.config.row / 2 }, children: labels.map((l, i) => ((0, react_1.createElement)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: i, hidden: i >= spec.count, suppressHydrationWarning: true, className: "col-start-1 row-start-1 whitespace-nowrap" }, l))) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: drum, "aria-hidden": true, "data-reel-drum": "", className: "pointer-events-none absolute inset-x-2 inset-y-0 z-0 text-neutral-500 in-data-reel-intro:opacity-0 dark:text-neutral-400", style: { transition: tokens.motion === false ? 'none' : fade(playing ? order : 0, reels.config) }, children: Array.from({ length: NODES }, (_, i) => ((0, react_1.createElement)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: i, "data-reel-item": "", className: item, style: itemStyle }))) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: lens, "aria-hidden": true, "data-reel-drum": "", "data-reel-window": "", className: "pointer-events-none absolute inset-x-2 z-[2] overflow-hidden font-medium text-neutral-900 in-data-reel-intro:opacity-0 in-data-invalid:text-[#FF3B30] dark:text-white dark:in-data-invalid:text-[#FF453A]", style: { top: height / 2 - reels.config.row / 2, height: reels.config.row, transition: tokens.motion === false ? 'none' : fade(playing ? order : 0, reels.config) }, children: Array.from({ length: NODES }, (_, i) => ((0, react_1.createElement)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: i, "data-reel-item": "", className: item, style: { ...itemStyle, top: reels.config.row / 2 } }))) }), (0, jsx_runtime_1.jsx)(Segment, { "data-adhere-liquid-glass": '', ...tokens.attributes, mode: mode, segment: segment, inputMode: "none", onBlur: onBlur, className: "absolute inset-0 z-[3] size-full cursor-[inherit] appearance-none rounded-xl bg-transparent text-transparent caret-transparent outline-none! selection:bg-transparent data-pressed:opacity-0 focus-visible:not-data-pressed:ring-2 focus-visible:not-data-pressed:ring-[#3291FF]" })] }));
+    const rowSize = { height: tokens.cssLength(reels.config.row), lineHeight: tokens.cssLength(`${reels.config.row}px`) };
+    const itemStyle = { ...rowSize, marginTop: tokens.cssLength(-reels.config.row / 2), opacity: 0 };
+    return ((0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: el, "data-reel": segment.type, onPointerDown: onPointerDown, onPointerMove: onPointerMove, onPointerUp: onPointerUp, onPointerCancel: onPointerUp, onKeyDownCapture: onKeyDownCapture, className: "relative cursor-grab touch-none px-2 text-lg tabular-nums in-data-dragging:cursor-grabbing in-data-disabled:cursor-default in-data-disabled:opacity-50", style: { height: tokens.cssLength(height), '--reel-i': order }, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "invisible grid font-medium", style: { ...rowSize, marginTop: tokens.cssLength((height - reels.config.row) / 2) }, children: labels.map((l, i) => ((0, react_1.createElement)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: i, hidden: i >= spec.count, suppressHydrationWarning: true, className: "col-start-1 row-start-1 whitespace-nowrap" }, l))) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: drum, "aria-hidden": true, "data-reel-drum": "", className: "pointer-events-none absolute inset-x-2 inset-y-0 z-0 text-neutral-500 in-data-reel-intro:opacity-0 dark:text-neutral-400", style: { transition: tokens.motion === false ? 'none' : fade(playing ? order : 0, reels.config) }, children: Array.from({ length: NODES }, (_, i) => ((0, react_1.createElement)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: i, "data-reel-item": "", className: item, style: itemStyle }))) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: lens, "aria-hidden": true, "data-reel-drum": "", "data-reel-window": "", className: "pointer-events-none absolute inset-x-2 z-[2] overflow-hidden font-medium text-neutral-900 in-data-reel-intro:opacity-0 in-data-invalid:text-[#FF3B30] dark:text-white dark:in-data-invalid:text-[#FF453A]", style: { top: tokens.cssLength((height - reels.config.row) / 2), height: tokens.cssLength(reels.config.row), transition: tokens.motion === false ? 'none' : fade(playing ? order : 0, reels.config) }, children: Array.from({ length: NODES }, (_, i) => ((0, react_1.createElement)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: i, "data-reel-item": "", className: item, style: { ...itemStyle, top: tokens.cssLength(reels.config.row / 2) } }))) }), (0, jsx_runtime_1.jsx)(Segment, { "data-adhere-liquid-glass": '', ...tokens.attributes, mode: mode, segment: segment, inputMode: "none", onBlur: onBlur, className: "absolute inset-0 z-[3] size-full cursor-[inherit] appearance-none rounded-xl bg-transparent text-transparent caret-transparent outline-none! selection:bg-transparent data-pressed:opacity-0 focus-visible:not-data-pressed:ring-2 focus-visible:not-data-pressed:ring-[#3291FF]" })] }));
 }
 /** The segments as the reels last saw them (for composing a value from a key the reel took over). */
 function reelSegments(reels) {

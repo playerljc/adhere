@@ -87,9 +87,9 @@ export declare const SEARCH_QUICK: {
 };
 export declare const SEARCH: {
     /** The gap between droplets, and between the field and the first one (px). */
-    gap: number;
+    gap: 8;
     /** The field keeps at least this much of itself (px) when its droplets are out: fewer come out of a narrow one. */
-    bodyMin: number;
+    bodyMin: 120;
     /**
      * The field growing into its results, and shutting over them: its height rides a spring with
      * some weight. More `mass` makes it slower to start and to stop (and, past what `damping`
@@ -120,13 +120,13 @@ export declare const SEARCH: {
     iconFrom: number;
     iconTo: number;
     iconScale: number;
-    iconBlur: number;
+    iconBlur: 7;
     /** A placeholder too long for the field flows through it at this speed (px a second), its two copies this far apart (px). */
     flowSpeed: number;
-    flowGap: number;
+    flowGap: 40;
     /** With `arrive`: the field comes in over this long (ms), from this much larger (×). */
     arriveMs: number;
     arriveScale: number;
 };
-export declare function GlassSearch({ layers, label, placeholder, onAction, onQueryChange, defaultLayer, onLayerChange, layersAfter, arrive, empty, limit, material: ownMaterial, surface, tint: ownTint, blur: ownBlur, optics, tempo, className, }: GlassSearchProps): import("react").JSX.Element;
+export declare function GlassSearch({ layers, label, placeholder, onAction, onQueryChange, defaultLayer, onLayerChange, layersAfter, arrive, empty: ownEmpty, limit, material: ownMaterial, surface, tint: ownTint, blur: ownBlur, optics, tempo, className, }: GlassSearchProps): import("react").JSX.Element;
 export default GlassSearch;

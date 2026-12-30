@@ -38,9 +38,11 @@
 // @ui-sdk/react. Without WebGL2 it is a plain frosted field with round buttons at its end.
 // COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
 
-import { finite, tune } from '../theme/engine'
+import { tune } from '../theme/engine'
 import { componentOptics } from '../theme/components'
 import { useGlassTokens } from '../theme/context'
+import { useIntl } from '../intl'
+import { formSizes } from '../theme/formSizes'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, createCommandController } from '@ui-sdk/react/command'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 
@@ -112,7 +114,6 @@ export type GlassSearchProps = {
 }
 
 // The field is 48 px tall and so are its droplets. The engine draws four droplets at most.
-const BASE_HEIGHT = 48
 const DROPLETS = 4
 
 /**
@@ -133,9 +134,9 @@ export const SEARCH_QUICK = {
 
 export const SEARCH = {
   /** The gap between droplets, and between the field and the first one (px). */
-  gap: 8,
+  gap: formSizes.GlassSearch.dropletGap,
   /** The field keeps at least this much of itself (px) when its droplets are out: fewer come out of a narrow one. */
-  bodyMin: 120,
+  bodyMin: formSizes.GlassSearch.bodyMin,
   /**
    * The field growing into its results, and shutting over them: its height rides a spring with
    * some weight. More `mass` makes it slower to start and to stop (and, past what `damping`
@@ -158,21 +159,17 @@ export const SEARCH = {
   iconFrom: 0.7,
   iconTo: 0.99,
   iconScale: 0.4,
-  iconBlur: 7,
+  iconBlur: formSizes.GlassSearch.iconBlur,
   /** A placeholder too long for the field flows through it at this speed (px a second), its two copies this far apart (px). */
   flowSpeed: 44,
-  flowGap: 40,
+  flowGap: formSizes.GlassSearch.flowGap,
   /** With `arrive`: the field comes in over this long (ms), from this much larger (×). */
   arriveMs: 149,
   arriveScale: 1.1,
 }
 
-// A flowing placeholder fades out at both ends of its room instead of being cut.
-const FLOW_FADE = 'linear-gradient(to right,transparent,#000 14px,#000 calc(100% - 14px),transparent)'
-const FLOW_MASK: CSSProperties = { maskImage: FLOW_FADE, WebkitMaskImage: FLOW_FADE }
-
 const ARRIVE_CSS = `
-@keyframes glass-search-in{from{opacity:0;scale:var(--glass-search-from,1.1);filter:blur(4px)}}
+@keyframes glass-search-in{from{opacity:0;scale:var(--glass-search-from,1.1);filter:blur(calc(4 * var(--lg-unit, 1px)))}}
 [data-glass-arrive]{animation:glass-search-in var(--glass-search-ms,149ms) cubic-bezier(.2,.9,.3,1.12)}
 @keyframes glass-search-fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){[data-glass-arrive]{animation:glass-search-fade .15s ease-out}}
@@ -249,7 +246,7 @@ export function GlassSearch({
   onLayerChange,
   layersAfter = 2000,
   arrive = false,
-  empty = 'No results',
+  empty: ownEmpty,
   limit = 50,
   material: ownMaterial,
   surface,
@@ -259,10 +256,23 @@ export function GlassSearch({
   tempo,
   className = '',
 }: GlassSearchProps) {
+  const Intl = useIntl()
+  const empty = ownEmpty === undefined ? Intl.get('no_results') : ownEmpty
   const tokens = useGlassTokens('GlassSearch')
   const material = ownMaterial ?? tokens.glassMaterial ?? 'clear'
-  const { gap: GAP, bodyMin: BODY_MIN, meltMs: MELT_MS } = SEARCH
-  const HEIGHT = finite(tokens.controlHeight, BASE_HEIGHT, 1, 512)
+  const { dimensions: dims, pixels, cssLength } = tokens
+  const MELT_MS = SEARCH.meltMs
+  const GAP = pixels(dims.dropletGap)
+  const BODY_MIN = pixels(dims.bodyMin)
+  const row = useRef<HTMLDivElement>(null)
+  const [measured, setMeasured] = useState(0)
+  const designHeight = tokens.dimensionOverrides?.height ?? tokens.controlHeight ?? dims.height
+  const fieldHeight = cssLength(designHeight)
+  // The host grows with its results. Only the stationary input row gives the true resting height.
+  const HEIGHT = measured || pixels(typeof designHeight === 'number' ? designHeight : dims.height)
+  const fade = cssLength(`${dims.flowFade}px`)
+  const maskImage = `linear-gradient(to right, transparent, #000 ${fade}, #000 calc(100% - ${fade}), transparent)`
+  const maxHeight = `min(${cssLength(`${dims.resultsMaxHeight}px`)}, 60vh)`
   const quick = useGlassTempo(tempo ?? tokens.glassTempo) === 'quick'
   const time = useMemo(() => {
     const defaults = quick ? SEARCH_QUICK : SEARCH
@@ -382,11 +392,14 @@ export function GlassSearch({
     const el = body.current
     const host = el?.closest<HTMLElement>('[data-glass-host]')
     if (!el || !host) return
+    const rest = row.current
     const ro = new ResizeObserver(() => {
+      if (rest) setMeasured(parseFloat(getComputedStyle(rest).height) || 0)
       setBodyHeight(el.offsetHeight)
       setWidth(host.offsetWidth)
     })
     ro.observe(el)
+    if (rest) ro.observe(rest)
     ro.observe(host)
     return () => ro.disconnect()
   }, [])
@@ -446,7 +459,7 @@ export function GlassSearch({
       el.dispatchEvent(new Event('glass-measure'))
       if (!open) setLeaving(false)
     }
-    if (tokens.motion === false || matchMedia('(prefers-reduced-motion: reduce)').matches) return land()
+    if ((!open && !leaving) || tokens.motion === false || matchMedia('(prefers-reduced-motion: reduce)').matches) return land()
     // Already open and at rest, or open and the results are gone: the new height at once.
     const growing = Math.abs(spring.v) > 0.5
     if (open && !growing && spring.x > HEIGHT + 0.5) return land()
@@ -483,7 +496,7 @@ export function GlassSearch({
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [goal, open, time, HEIGHT, tokens.motion])
+  }, [goal, open, leaving, time, HEIGHT, tokens.motion])
 
   // The placeholder is the field's own text (not the input's), so one too long for the field can
   // flow through it: measured against the room the text has, which narrows as the droplets come out.
@@ -539,12 +552,13 @@ export function GlassSearch({
   const rowClass =
     'flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-2.5 py-1.5 outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-current/10 data-[pending]:opacity-60'
 
+  // The layers are searched and ranked here: UI SDK keeps every result it is given.
   return (
     <Command
+      pendingAnnouncement={Intl.get('loading')}
       controller={controller}
       query={query}
       onQueryChange={type}
-      // The layers are searched and ranked here: UI SDK keeps every result it is given.
       filter={false}
       status={loading ? 'loading' : 'idle'}
       onAction={(value: string) => {
@@ -566,7 +580,7 @@ export function GlassSearch({
       onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       data-glass-arrive={arrive ? '' : undefined}
-      style={{ height: HEIGHT, ...(arrive ? { '--glass-search-from': SEARCH.arriveScale, '--glass-search-ms': `${SEARCH.arriveMs}ms` } : {}) }}
+      style={{ height: fieldHeight, width: /(^|\s)!?w-/.test(className) ? undefined : cssLength(tokens.dimensionOverrides?.width), ...(arrive ? { '--glass-search-from': SEARCH.arriveScale, '--glass-search-ms': `${SEARCH.arriveMs}ms` } : {}) }}
       className={`relative h-12 w-80 max-w-full ${open || leaving ? 'z-20' : ''} ${className}`}
     >
       {arrive && (
@@ -584,7 +598,7 @@ export function GlassSearch({
         {/* The glass layer must be the host's first child. It is shaded for the field's height, however far it has opened. */}
         <GlassLayer material={material} surface={made} tint={tint} blur={blur} swell={false} droplet={apart ? 'apart' : 'merged'} restHeight={HEIGHT} optics={glass} />
         <div ref={clip} className="absolute inset-x-0 top-0 h-12 overflow-hidden rounded-[inherit]">
-          <div className="flex h-12 items-center gap-2.5 pl-4 transition-[padding] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none" style={{ height: HEIGHT, paddingRight: apart ? room + 8 : 14, transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }}>
+          <div ref={row} className="flex h-12 items-center gap-2.5 pl-4 transition-[padding] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none" style={{ height: fieldHeight, paddingRight: apart ? room + GAP : cssLength(dims.endPadding), transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }}>
             <Lens />
             {chosen && (
               <button
@@ -599,9 +613,9 @@ export function GlassSearch({
               </button>
             )}
             <div ref={room2} className="relative h-full min-w-0 flex-1">
+              {/* The field owns the expanded state of the inline command list. */}
               <CommandInput
                 aria-label={label}
-                // Command is an inline list, open at all times to itself: the field says what the glass shows.
                 render={<input aria-expanded={open} />}
                 placeholder={placeholder}
                 onKeyDown={onKeyDown}
@@ -613,14 +627,14 @@ export function GlassSearch({
               />
               {/* The placeholder, drawn here: still while it fits, flowing without end (two copies, sliding by one) while it does not. */}
               {placeholder && (
-                <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-current/50" style={flow && !query ? FLOW_MASK : undefined}>
+                <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-current/50" style={flow && !query ? { maskImage, WebkitMaskImage: maskImage } : undefined}>
                   <span ref={sizer} className="invisible absolute">
                     {placeholder}
                   </span>
                   {query ? null : flow ? (
-                    <span data-glass-marquee="" className="flex w-max" style={{ '--glass-marquee-duration': `${((flow + SEARCH.flowGap) / Math.max(1, tokens.flowSpeed ?? SEARCH.flowSpeed)).toFixed(2)}s` } as CSSProperties}>
+                    <span data-glass-marquee="" className="flex w-max" style={{ '--glass-marquee-duration': `${((flow + pixels(dims.flowGap)) / Math.max(1, pixels(tokens.flowSpeed ?? SEARCH.flowSpeed))).toFixed(2)}s` } as CSSProperties}>
                       {[0, 1].map((half) => (
-                        <span key={half} style={{ paddingRight: SEARCH.flowGap }}>
+                        <span key={half} style={{ paddingRight: cssLength(dims.flowGap) }}>
                           {placeholder}
                         </span>
                       ))}
@@ -666,7 +680,7 @@ export function GlassSearch({
                 ))}
               </div>
             )}
-            <CommandList className={`max-h-[min(20rem,60vh)] overflow-y-auto overscroll-contain outline-none ${open && rows.length ? 'p-1.5' : ''}`}>
+            <CommandList style={{ maxHeight }} className={`overflow-y-auto overscroll-contain outline-none ${open && rows.length ? 'p-1.5' : ''}`}>
               {open &&
                 rows.map((row) => (
                   <CommandItem key={row.key} value={row.key} label={row.item.label} disabled={row.item.disabled} data-glass-item="" className={rowClass}>
@@ -676,7 +690,7 @@ export function GlassSearch({
             </CommandList>
             {/* Shut over: the same rows as a picture, out of the keyboard's and the reader's way. */}
             {leaving && shown.rows.length > 0 && (
-              <div aria-hidden className="max-h-[min(20rem,60vh)] overflow-hidden p-1.5">
+              <div aria-hidden style={{ maxHeight }} className="overflow-hidden p-1.5">
                 {shown.rows.map((row, i) => (
                   <div key={row.key} data-highlighted={i === 0 ? '' : undefined} className={rowClass}>
                     {line(row, shown.root)}
@@ -704,11 +718,10 @@ export function GlassSearch({
             tabIndex={apart ? 0 : -1}
             onClick={() => pick(l.value)}
             style={{ width: HEIGHT, height: HEIGHT, right: (droplets.length - 1 - i) * (HEIGHT + GAP), translate: 'var(--glass-drop-x, 0px) 0', scale: 'var(--glass-drop-size, 1)' }}
-            // Without the glass nothing tells the button where it is: it is simply shown or not.
             className={`absolute top-0 grid size-12 cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-5 ${apart ? '' : 'pointer-events-none [[data-glass-host]:not([data-glass-ready])_&]:opacity-0'}`}
           >
             <span aria-hidden data-glass-fallback="" className="absolute inset-0 -z-10 rounded-full border border-black/10 bg-white/70 backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70" />
-            <span aria-hidden className="grid place-items-center" style={{ opacity: `clamp(0, ${focus}, 1)`, scale: `calc(${SEARCH.iconScale} + ${1 - SEARCH.iconScale} * clamp(0, ${focus}, 1))`, filter: `blur(calc((1 - clamp(0, ${focus}, 1)) * ${SEARCH.iconBlur}px))` }}>
+            <span aria-hidden className="grid place-items-center" style={{ opacity: `clamp(0, ${focus}, 1)`, scale: `calc(${SEARCH.iconScale} + ${1 - SEARCH.iconScale} * clamp(0, ${focus}, 1))`, filter: `blur(calc((1 - clamp(0, ${focus}, 1)) * ${cssLength(`${dims.iconBlur}px`)}))` }}>
               {l.icon}
             </span>
           </button>

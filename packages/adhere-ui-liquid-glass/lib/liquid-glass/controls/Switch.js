@@ -10,6 +10,8 @@ const react_1 = require("react");
 const draw_1 = require("./glass/draw");
 const physics_1 = require("./glass/physics");
 const context_1 = require("../../theme/context");
+const intl_1 = require("../../intl");
+const formSizes_1 = require("../../theme/formSizes");
 const engine_1 = require("../../theme/engine");
 const useGlassCanvas_1 = require("./glass/useGlassCanvas");
 const shared_1 = require("./shared");
@@ -18,10 +20,11 @@ const TRACK = { w: 137, h: 60 };
 const KNOB = { w: 81, h: 51 };
 const PAD = (TRACK.h - KNOB.h) / 2;
 const MARGIN = { x: 60, top: 50, bottom: 130 };
-const heights = { sm: 22, md: 28, lg: 36 };
 /** A flick: let go while the knob still moves at least `speed` px per ms (over the last `window` ms), and it goes the way it was flicked. */
 const FLICK = { speed: 0.11, window: 80 };
-function Switch({ checked = false, onChange, label = 'Notifications', description, theme, color, size = 'md', labelSide = 'right', disabled = false, name, lensScale: ownScale, refraction, knobBounce, }) {
+function Switch({ checked = false, onChange, label: ownLabel, description, theme, color, size = 'md', labelSide = 'right', disabled = false, name, lensScale: ownScale, refraction, knobBounce, }) {
+    const Intl = (0, intl_1.useIntl)();
+    const label = ownLabel === undefined ? Intl.get('notifications') : ownLabel;
     const tk = (0, context_1.useGlassTokens)('Switch', undefined, theme);
     const view = (0, shared_1.controlTheme)(tk, theme, {
         track: tk.trackColor,
@@ -42,7 +45,8 @@ function Switch({ checked = false, onChange, label = 'Notifications', descriptio
     const transitionDuration = tk.motion === false ? '0ms' : tk.motionDurationMid;
     const id = (0, react_1.useId)();
     const [on, setOn] = (0, shared_1.useSyncedState)(checked, onChange);
-    const unit = heights[size] / TRACK.h;
+    const designHeight = Math.max(1, tk.dimensions[`height${formSizes_1.sizeSuffix[size]}`]);
+    const unit = tk.pixels(designHeight) / TRACK.h;
     const w = TRACK.w * unit;
     const h = TRACK.h * unit;
     const travel = TRACK.w - KNOB.w - PAD * 2;
@@ -149,7 +153,7 @@ function Switch({ checked = false, onChange, label = 'Notifications', descriptio
                 return setOn(next);
             pointerToggled.current = false;
             details.cancel();
-        }, disabled: disabled, name: name, onPointerDown: onPointerDown, onPointerMove: onPointerMove, onPointerUp: onPointerUp, onPointerCancel: onPointerUp, className: `relative shrink-0 cursor-pointer touch-none rounded-full disabled:cursor-not-allowed disabled:opacity-40 ${shared_1.focusRing}`, style: { width: w, height: h, outlineColor: tk.controlOutline ?? tk.colorPrimary, outlineWidth: tk.controlOutlineWidth }, children: [(0, jsx_runtime_1.jsx)("canvas", { "data-adhere-liquid-glass": '', ...tk.attributes, ref: canvasRef, "aria-hidden": "true", className: "pointer-events-none absolute", style: {
+        }, disabled: disabled, name: name, onPointerDown: onPointerDown, onPointerMove: onPointerMove, onPointerUp: onPointerUp, onPointerCancel: onPointerUp, className: `relative shrink-0 cursor-pointer touch-none rounded-full disabled:cursor-not-allowed disabled:opacity-40 ${shared_1.focusRing}`, style: { width: tk.cssLength(designHeight * TRACK.w / TRACK.h), height: tk.cssLength(designHeight), outlineColor: tk.controlOutline ?? tk.colorPrimary, outlineWidth: tk.cssLength(tk.controlOutlineWidth) }, children: [(0, jsx_runtime_1.jsx)("canvas", { "data-adhere-liquid-glass": '', ...tk.attributes, ref: canvasRef, "aria-hidden": "true", className: "pointer-events-none absolute", style: {
                     left: -MARGIN.x * unit,
                     top: -MARGIN.top * unit,
                     width: (TRACK.w + MARGIN.x * 2) * unit,

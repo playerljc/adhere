@@ -93,7 +93,7 @@ export type GlassCarouselProps = {
      * `cqh` is a share of the carousel's height).
      */
     slideSize?: string;
-    /** How tall a vertical carousel is, as a CSS length (default `32rem`; `100%` fills what it is in). A horizontal one is as tall as its slides. */
+    /** How tall a vertical carousel is, as a CSS length (default `512px`; `100%` fills what it is in). A horizontal one is as tall as its slides. */
     height?: string;
 } & Omit<ComponentProps<typeof Carousel>, 'children' | 'className' | 'render' | 'align' | 'slidesPerPage'>;
 export type GlassCarouselSlidesProps = {
@@ -139,14 +139,14 @@ type Disc = {
 export type GlassCarouselIndicatorsProps = Disc & {
     /** How many slides there are, for the first paint on the server: the carousel knows only once it has measured them. */
     count?: number;
-    /** Names a slide's dot for screen readers (default `Slide 1`, `Slide 2`…). */
+    /** Names a slide's dot for screen readers in the current locale. */
     label?: (slide: number) => string;
 } & Omit<ComponentProps<typeof CarouselIndicatorGroup>, 'children' | 'className' | 'render'>;
 export type GlassCarouselStepProps = Disc & {
     children?: ReactNode;
 } & Omit<ComponentProps<typeof CarouselPrevious>, 'children' | 'className' | 'render'>;
 export type GlassCarouselPlayProps = Disc & {
-    /** What the button is called while the carousel stands still and while it turns (default `Start slide rotation`, `Pause slide rotation`). */
+    /** What the button is called while the carousel stands still and while it turns. */
     labels?: {
         play: string;
         pause: string;

@@ -9,7 +9,8 @@ const antd_1 = require("../theme/adapters/antd");
 const provider_1 = require("../theme/provider");
 function LiquidGlassProvider({ adhereContext, ...props }) {
     const adhere = (0, adhere_1.useAdhereTokens)(adhereContext);
+    const media = (0, adhere_1.useAdhereMedia)(adhereContext);
     const antd = (0, antd_1.useAntdTokens)();
-    const sources = (0, react_1.useMemo)(() => ({ adhere, antd }), [adhere, antd]);
+    const sources = (0, react_1.useMemo)(() => ({ adhere, antd, media }), [adhere, antd, media]);
     return (0, jsx_runtime_1.jsx)(provider_1.LiquidGlassProvider, { ...props, sources: sources });
 }

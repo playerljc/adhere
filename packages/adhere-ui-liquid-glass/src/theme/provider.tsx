@@ -10,6 +10,7 @@ import { GlassToaster } from '../liquid-glass/glass-toast';
 import { GlassContext } from './context';
 import { resolveTheme } from './resolve';
 import type { HostSources, LiquidGlassProviderProps } from './types';
+import { useRemConfig } from './useRemConfig';
 
 export type { LiquidGlassProviderProps } from './types';
 
@@ -30,6 +31,7 @@ export function LiquidGlassProvider({
   theme,
   priority,
   sources,
+  rem: config,
   nonce,
 }: LiquidGlassProviderProps & { sources?: HostSources }) {
   const outer = useContext(GlassContext);
@@ -41,8 +43,12 @@ export function LiquidGlassProvider({
     () => resolveTheme(theme, outer.theme, sources, priority),
     [theme, outer.theme, sources, priority],
   );
-  const css = useMemo(() => styleSheet(resolved, id), [resolved, id]);
-  const value = useMemo(() => ({ theme: resolved, id, toast: queue }), [resolved, id, queue]);
+  const rem = useRemConfig(config, outer.rem, resolved.sources.media);
+  const css = useMemo(() => styleSheet(resolved, id, rem), [resolved, id, rem]);
+  const value = useMemo(
+    () => ({ theme: resolved, id, toast: queue, rem }),
+    [resolved, id, queue, rem],
+  );
 
   return (
     <GlassContext.Provider value={value}>

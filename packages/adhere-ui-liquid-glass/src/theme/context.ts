@@ -4,6 +4,8 @@ import { createContext, useContext, useMemo } from 'react';
 
 import { toast } from '@ui-sdk/react/toast';
 
+import { type GlassDimensions, componentDimensions } from './dimensions';
+import { type GlassRem, pxOnly } from './rem';
 import { type ResolvedTheme, forComponent, merge, resolveTheme } from './resolve';
 import type { ComponentsConfig, GlassComponentName, LiquidGlassToken, ThemeMode } from './types';
 
@@ -14,11 +16,20 @@ export type GlassTokenValues = Partial<LiquidGlassToken> & {
 
 export interface GlassContextValue {
   theme: ResolvedTheme;
+  rem: GlassRem;
   id?: string;
   toast: typeof toast;
 }
 
-export const GlassContext = createContext<GlassContextValue>({ theme: resolveTheme(), toast });
+export const GlassContext = createContext<GlassContextValue>({
+  theme: resolveTheme(),
+  toast,
+  rem: pxOnly,
+});
+
+export function useRem(): GlassRem {
+  return useContext(GlassContext).rem;
+}
 
 export function useToken() {
   const { theme, id } = useContext(GlassContext);
@@ -28,12 +39,19 @@ export function useToken() {
   );
 }
 
+type ResolvedComponent<K extends GlassComponentName> = GlassTokenValues &
+  NonNullable<ComponentsConfig[K]> &
+  Pick<GlassRem, 'pixels' | 'cssLength'> & {
+    dimensions: GlassDimensions<K>;
+    dimensionOverrides?: Partial<GlassDimensions<K>>;
+  };
+
 export function useGlassTokens<K extends GlassComponentName>(
   name: K,
   part?: GlassComponentName,
   inherited?: GlassTokenValues | ThemeMode,
-) {
-  const { theme, id } = useContext(GlassContext);
+): ResolvedComponent<K> {
+  const { theme, id, rem } = useContext(GlassContext);
   return useMemo(() => {
     const values =
       typeof inherited === 'object'
@@ -48,7 +66,17 @@ export function useGlassTokens<K extends GlassComponentName>(
       if (values.motion === false) attributes['data-lg-motion'] = 'off';
     }
     if (mode) attributes['data-lg-mode'] = mode;
-    return { ...values, mode, scopeId: id, attributes } as GlassTokenValues &
-      NonNullable<ComponentsConfig[K]>;
-  }, [theme, id, name, part, inherited]);
+    const fields = values as GlassTokenValues & NonNullable<ComponentsConfig[K]>;
+    const dimensions = componentDimensions(name, fields.dimensions);
+    return {
+      ...fields,
+      mode,
+      scopeId: id,
+      attributes,
+      dimensions,
+      dimensionOverrides: fields.dimensions,
+      cssLength: rem.cssLength,
+      pixels: rem.pixels,
+    };
+  }, [theme, id, rem, name, part, inherited]);
 }

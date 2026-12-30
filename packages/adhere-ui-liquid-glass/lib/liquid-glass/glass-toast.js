@@ -48,6 +48,7 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 const components_1 = require("../theme/components");
 const engine_1 = require("../theme/engine");
 const context_1 = require("../theme/context");
+const intl_1 = require("../intl");
 const toast_1 = require("@ui-sdk/react/toast");
 const react_2 = require("react");
 const react_dom_1 = require("react-dom");
@@ -97,11 +98,6 @@ const DARK = { borderColor: '#ffffff', borderAlpha: 0 };
  * nothing of it may reach past that edge (iOS would count it into the width of the page).
  */
 const SLACK = { x: 96, y: 240, fixedWidth: true };
-/** The gap between the toasts of an open stack (px). (Closed, each toast behind the newest shows 10 px past the one before it and is 5% smaller: PLACE, below.) */
-const GAP = 10;
-/** The header of an open list: how tall its row is, and the room it takes with the gap under it (px). */
-const ROW = 44;
-const HEAD = ROW + 10;
 /**
  * The header's row has no glass to show: no tint, no line, no bend, no light and no shadow, and
  * no edge. It only frosts the page behind it, so the list's name reads over whatever the list
@@ -284,9 +280,12 @@ function useOneStand(toaster, place) {
  */
 function GlassToaster({ children, gather: ownGather = true, offset: ownOffset, title, labels, tint: ownTint, blur: ownBlur, optics: ownOptics, className = '', side = 'top', align = 'end', expanded = false, toaster, ...rest }) {
     const tokens = (0, context_1.useGlassTokens)('GlassToaster');
-    const gap = tokens.stackGap ?? GAP;
+    const Intl = (0, intl_1.useIntl)();
+    const { dimensions: size } = tokens;
+    const gap = tokens.stackGap ?? size.stackGap;
+    const length = (n) => tokens.cssLength(`${n}px`);
     const gather = ownGather && tokens.motion !== false;
-    const offset = ownOffset ?? tokens.offset ?? 16;
+    const offset = ownOffset ?? tokens.offset ?? size.offset;
     const blur = ownBlur ?? tokens.glassBlur ?? BLUR;
     const optics = (0, react_2.useMemo)(() => (0, components_1.componentOptics)(OPTICS, tokens, ownOptics), [tokens, ownOptics]);
     const moved = useFollow();
@@ -379,37 +378,35 @@ function GlassToaster({ children, gather: ownGather = true, offset: ownOffset, t
     // list as toasts come and go, and keeps the last place it had once there is no list to head.
     const lift = side === 'bottom'
         ? headed
-            ? `calc(-1 * (var(--toast-stack-height, 0px) + (var(--toast-count, 1) - 1) * ${gap}px + ${HEAD - ROW}px))`
-            : `${-(held.current.stack + (held.current.count - 1) * gap + HEAD - ROW)}px`
+            ? `calc(-1 * (var(--toast-stack-height, 0px) + (var(--toast-count, 1) - 1) * ${length(gap)} + ${length(size.headerGap)}))`
+            : `${-(held.current.stack + tokens.pixels((held.current.count - 1) * gap + size.headerGap))}px`
         : undefined;
     // Where the region stands. Written here, not left to the stylesheet: it is a popover, and the
     // browser's own rule for one (`inset: 0; margin: auto`) would otherwise centre it.
-    const edge = `${Math.max(0, offset)}px`;
+    const edge = length(Math.max(0, offset));
     const place = {
         inset: 'auto',
         [side]: side === 'top' ? `calc(env(safe-area-inset-top, 0px) + ${edge})` : `calc(var(--keyboard-inset, 0px) + env(safe-area-inset-bottom, 0px) + ${edge})`,
         ...(align === 'center' ? { left: '50%', translate: '-50% 0' } : align === 'start' ? { insetInlineStart: `calc(env(safe-area-inset-left, 0px) + ${edge})` } : { insetInlineEnd: `calc(env(safe-area-inset-right, 0px) + ${edge})` }),
-        '--glass-toast-gap': `${gap}px`,
+        '--glass-toast-gap': length(gap),
+        '--glass-toast-width': `min(${length(size.width)}, 100vw - ${length(2 * size.viewportInset)})`,
         // A pile (0) or a list (1), the room the list's header takes, and whether the toasts behind the newest have their corner buttons.
         '--glass-toast-open': open ? 1 : 0,
-        '--glass-toast-head': head ? `${HEAD}px` : '0px',
+        '--glass-toast-head': head ? length(size.headerHeight + size.headerGap) : '0px',
         '--glass-toast-behind': open ? 'visible' : 'hidden',
         // The look before the glass draws reads these (FALLBACK).
         '--glass-toast-tint': `${Math.min(1, Math.max(0, tint)) * 100}%`,
         '--glass-toast-dark': `color-mix(in srgb, ${panel.color} ${Math.min(1, Math.max(0, darkTint)) * 100}%, transparent)`,
-        '--glass-toast-blur': `${Math.max(0, blur)}px`,
+        '--glass-toast-blur': length(Math.max(0, blur)),
     };
-    return ((0, jsx_runtime_1.jsxs)(GlassContext.Provider, { value: glass, children: [(0, jsx_runtime_1.jsx)(toast_1.ToastRegion
-            // No glass pictures the toasts: they stand over the page, and they move.
-            , { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-skip": "", "data-listed": open ? '' : undefined, toaster: toaster, side: side, align: align, expanded: open, style: place, onPointerDown: (event) => (down.current = { x: event.clientX, y: event.clientY }), onClick: press, onFocus: focus, 
-                // (`contain: layout`: what reaches past the region, a toast as it lands a little larger than its size or one swiped off to the side, is paint and no part of the page's width. iOS would otherwise let the page be dragged sideways for as long as it does.)
-                // (`interpolate-size: numeric-only`: UI SDK measures a toast by setting its height to `auto` for a moment and reading it. On a page that sets `interpolate-size: allow-keywords`, the toast's height transition would run towards `auto` from the height it has, and what is read is where it starts: a toast behind the newest, which is as tall as the newest in a pile, was measured as tall as the newest, and stood cut to that height in the open list.)
-                className: `group/toaster m-0 h-(--toast-front-height) [contain:layout] [-webkit-tap-highlight-color:transparent] [interpolate-size:numeric-only] w-[min(22.5rem,calc(100vw-2rem))] overflow-visible border-0 bg-transparent p-0 text-inherit data-[listed]:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*var(--glass-toast-gap)+var(--glass-toast-head))] ${className}`, ...rest, children: children ??
+    // Layout containment keeps swiping toasts from widening the page on iOS.
+    // Numeric-only interpolation lets the SDK measure auto heights without a transition.
+    return ((0, jsx_runtime_1.jsxs)(GlassContext.Provider, { value: glass, children: [(0, jsx_runtime_1.jsx)(toast_1.ToastRegion, { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-label": Intl.get('notifications'), pendingAnnouncement: Intl.get('loading'), "data-glass-skip": "", "data-listed": open ? '' : undefined, toaster: toaster, side: side, align: align, expanded: open, style: place, onPointerDown: (event) => (down.current = { x: event.clientX, y: event.clientY }), onClick: press, onFocus: focus, className: `group/toaster m-0 h-(--toast-front-height) [contain:layout] [-webkit-tap-highlight-color:transparent] [interpolate-size:numeric-only] w-(--glass-toast-width) overflow-visible border-0 bg-transparent p-0 text-inherit data-[listed]:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*var(--glass-toast-gap)+var(--glass-toast-head))] ${className}`, ...rest, children: children ??
                     ((item) => ((0, jsx_runtime_1.jsxs)(GlassToast, { children: [(0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex min-w-0 flex-1 flex-col gap-0.5 py-0.5", children: [(0, jsx_runtime_1.jsx)(GlassToastTitle, {}), (0, jsx_runtime_1.jsx)(GlassToastDescription, {})] }), item.cancel && (0, jsx_runtime_1.jsx)(GlassToastClose, { action: item.cancel.onCancel, children: item.cancel.label }), (0, jsx_runtime_1.jsx)(GlassToastAction, {})] }))) }), region &&
                 (count > 1 || kept) &&
-                (0, react_dom_1.createPortal)((0, jsx_runtime_1.jsx)(ToastHead, { shown: headed, side: side, lift: lift, title: title, less: expanded ? undefined : (labels?.less ?? 'Show less'), clear: labels?.clear ?? 'Clear', moved: moved, onLess: () => setListed(false), 
-                    // (The list stays a list while its toasts go: it closes once they have.)
-                    onClear: () => (toaster ?? toast_1.toast).dismiss() }), region)] }));
+                (0, react_dom_1.createPortal)(
+                // Keep the list open until the last dismiss animation finishes.
+                (0, jsx_runtime_1.jsx)(ToastHead, { shown: headed, side: side, lift: lift, title: title, less: expanded ? undefined : (labels?.less ?? Intl.get('collapse')), clear: labels?.clear ?? Intl.get('clear'), moved: moved, onLess: () => setListed(false), onClear: () => (toaster ?? toast_1.toast).dismiss() }), region)] }));
 }
 /**
  * What a header button shows: its word or its icon, changing as GlassReveal has it. `at` says
@@ -436,10 +433,13 @@ function Face({ word, at, children }) {
  */
 function ToastHead({ shown, side, lift, title, less, clear, moved, onLess, onClear }) {
     const tokens = (0, context_1.useGlassTokens)('GlassToaster');
-    const haze = (0, engine_1.tune)(exports.HAZE, tokens.haze, { layers: [1, 12], peak: [0, 10] });
+    const haze = { ...(0, engine_1.tune)(exports.HAZE, tokens.haze, { layers: [1, 12], peak: [0, 10] }) };
+    for (const key of ['x', 'top', 'bottom', 'rampX', 'rampTop', 'rampBottom']) {
+        haze[key] = tokens.pixels(haze[key]);
+    }
     const row = (0, react_2.useRef)(null);
     const glass = (0, react_2.useContext)(GlassContext);
-    const blur = glass?.blur ?? BLUR;
+    const blur = tokens.pixels(glass?.blur ?? BLUR);
     // How far the frost reaches past the row's sides, and how much of that would be past the edges of the screen (`cut`): it is cut there.
     const reach = Math.max(0, haze.x);
     const [cut, setCut] = (0, react_2.useState)({ left: 0, right: 0 });
@@ -478,7 +478,7 @@ function ToastHead({ shown, side, lift, title, less, clear, moved, onLess, onCle
     const fade = `transition-opacity duration-300 ease-out ${shown ? 'opacity-100' : 'opacity-0'}`;
     return ((0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: row, inert: !shown, className: `absolute inset-x-0 h-11 transition-[translate] duration-300 ease-out motion-reduce:transition-none ${side === 'top' ? 'top-0' : 'bottom-0'} ${shown ? '' : `pointer-events-none ${lift ? '' : 'translate-y-2'}`}`, 
         // (Hidden, it waits 8 px nearer the list, as it does at the top.)
-        style: lift ? { translate: `0 calc(${lift} + ${shown ? 0 : 8}px)` } : undefined, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute", style: { top: -haze.top, bottom: -haze.bottom, left: cut.left - reach, right: cut.right - reach }, children: layers.map((layer, i) => ((0, react_1.createElement)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: i, className: `absolute inset-0 ${fade}`, style: { backdropFilter: layer.blur, WebkitBackdropFilter: layer.blur, maskImage: layer.mask, WebkitMaskImage: layer.mask, maskComposite: 'intersect', WebkitMaskComposite: 'source-in' } }))) }), (0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: `relative flex h-full items-center gap-2 pr-1.5 pl-4 group-has-[[data-glass-toast][data-glass-tone=dark]]/toaster:text-white group-has-[[data-glass-toast][data-glass-tone=light]]/toaster:text-neutral-900 ${fade}`, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "min-w-0 flex-1 truncate text-[15px] font-semibold", children: title }), (0, jsx_runtime_1.jsxs)(Reaching.Provider, { value: clearing, children: [less !== undefined && ((0, jsx_runtime_1.jsx)(glass_button_1.GlassButton, { "data-adhere-liquid-glass": '', ...tokens.attributes, size: "sm", tint: 1, pull: false, "aria-label": less, onClick: onLess, className: `${pill} ${clearing ? 'px-2.5!' : 'px-3.5!'}`, children: (0, jsx_runtime_1.jsx)(Face, { word: less, at: "rest", children: (0, jsx_runtime_1.jsx)("svg", { ...icon, children: (0, jsx_runtime_1.jsx)("path", { d: side === 'top' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6' }) }) }) })), (0, jsx_runtime_1.jsx)(glass_button_1.GlassButton, { "data-adhere-liquid-glass": '', ...tokens.attributes, size: "sm", tint: 1, pull: false, "aria-label": clear, onClick: onClear, onPointerEnter: () => setClearing(true), onPointerLeave: () => setClearing(false), onFocus: (event) => event.target.matches(':focus-visible') && setClearing(true), onBlur: () => setClearing(false), className: `${pill} ${clearing ? 'px-3.5!' : 'px-2.5!'}`, children: (0, jsx_runtime_1.jsx)(Face, { word: clear, at: "reach", children: (0, jsx_runtime_1.jsx)("svg", { ...icon, children: (0, jsx_runtime_1.jsx)("path", { d: "M6 6l12 12M18 6L6 18" }) }) }) })] })] })] }));
+        style: { height: tokens.cssLength(tokens.dimensions.headerHeight), translate: lift ? `0 calc(${lift} + ${tokens.cssLength(shown ? '0px' : '8px')})` : undefined }, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute", style: { top: -haze.top, bottom: -haze.bottom, left: cut.left - reach, right: cut.right - reach }, children: layers.map((layer, i) => ((0, react_1.createElement)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: i, className: `absolute inset-0 ${fade}`, style: { backdropFilter: layer.blur, WebkitBackdropFilter: layer.blur, maskImage: layer.mask, WebkitMaskImage: layer.mask, maskComposite: 'intersect', WebkitMaskComposite: 'source-in' } }))) }), (0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: `relative flex h-full items-center gap-2 pr-1.5 pl-4 group-has-[[data-glass-toast][data-glass-tone=dark]]/toaster:text-white group-has-[[data-glass-toast][data-glass-tone=light]]/toaster:text-neutral-900 ${fade}`, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "min-w-0 flex-1 truncate text-[15px] font-semibold", children: title }), (0, jsx_runtime_1.jsxs)(Reaching.Provider, { value: clearing, children: [less !== undefined && ((0, jsx_runtime_1.jsx)(glass_button_1.GlassButton, { "data-adhere-liquid-glass": '', ...tokens.attributes, size: "sm", tint: 1, pull: false, "aria-label": less, onClick: onLess, className: `${pill} ${clearing ? 'px-2.5!' : 'px-3.5!'}`, children: (0, jsx_runtime_1.jsx)(Face, { word: less, at: "rest", children: (0, jsx_runtime_1.jsx)("svg", { ...icon, children: (0, jsx_runtime_1.jsx)("path", { d: side === 'top' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6' }) }) }) })), (0, jsx_runtime_1.jsx)(glass_button_1.GlassButton, { "data-adhere-liquid-glass": '', ...tokens.attributes, size: "sm", tint: 1, pull: false, "aria-label": clear, onClick: onClear, onPointerEnter: () => setClearing(true), onPointerLeave: () => setClearing(false), onFocus: (event) => event.target.matches(':focus-visible') && setClearing(true), onBlur: () => setClearing(false), className: `${pill} ${clearing ? 'px-3.5!' : 'px-2.5!'}`, children: (0, jsx_runtime_1.jsx)(Face, { word: clear, at: "reach", children: (0, jsx_runtime_1.jsx)("svg", { ...icon, children: (0, jsx_runtime_1.jsx)("path", { d: "M6 6l12 12M18 6L6 18" }) }) }) })] })] })] }));
 }
 /** One toast: a pane of glass in the stack. Inside a `GlassToaster` only. */
 function GlassToast({ children, icon, className = '', ...rest }) {
@@ -551,7 +551,7 @@ function GlassToast({ children, icon, className = '', ...rest }) {
             const height = host.offsetHeight;
             // At the bottom the newest stands on the toasts behind it: under the header of a list, 10 px over each in a pile.
             const behind = Math.max(0, (Number(region.style.getPropertyValue('--toast-count')) || 1) - 1);
-            const y = side === 'top' ? box.top + height / 2 : region.hasAttribute('data-listed') ? box.top + HEAD + height / 2 : box.bottom - behind * (container.stackGap ?? GAP) - height / 2;
+            const y = side === 'top' ? box.top + height / 2 : region.hasAttribute('data-listed') ? box.top + container.pixels(container.dimensions.headerHeight + container.dimensions.headerGap) + height / 2 : box.bottom - behind * container.pixels(container.stackGap ?? container.dimensions.stackGap) - height / 2;
             (0, glass_gather_1.gatherPage)({ x: box.left + box.width / 2, y }, { glassTokens: container, skip: (el) => el === region, haze: arrive.haze });
         }, LEAD);
         // With the page leaning in, the toast waits for it; otherwise it comes at once.
@@ -563,7 +563,7 @@ function GlassToast({ children, icon, className = '', ...rest }) {
         host.style.setProperty('--glass-toast-spring', spring.easing);
         // How it will go, when it does.
         host.style.setProperty('--glass-toast-leave', `${leave.time}s`);
-        host.style.setProperty('--glass-toast-leave-blur', `${leave.blur}px`);
+        host.style.setProperty('--glass-toast-leave-blur', `calc(var(--lg-unit, 1px) * ${leave.blur})`);
         host.style.setProperty('--glass-toast-leave-scale', String(leave.scale));
         // It counts as arriving for its wait and its spring.
         const timer = window.setTimeout(() => setArriving(false), wait + spring.time * 1000 + 50);
@@ -580,7 +580,7 @@ function GlassToast({ children, icon, className = '', ...rest }) {
     }, []);
     // Rounded unless you bring your own corners (the stylesheet's order, not the class order, would otherwise decide which one wins).
     const corners = /(^|\s)!?rounded-/.test(className) ? '' : 'rounded-[22px]';
-    return ((0, jsx_runtime_1.jsxs)(toast_1.Toast, { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-host": "", style: { borderRadius: corners ? tokens.borderRadius : undefined }, "data-glass-toast": "", "data-arriving": arriving ? '' : undefined, className: `group/toast ${glass.side === 'top' ? FROM_TOP : FROM_BOTTOM} ${PLACE} ${MOTION} ${corners} ${FALLBACK} text-sm outline-none select-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${className}`, ...rest, children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassLayer, { glassTokens: tokens, material: "clear", tint: glass.tint, blur: glass.blur, swell: false, slack: SLACK, optics: glass.optics }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_10px_30px_rgb(0_0_0/0.1)]", style: { zIndex: -2 } }), (0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: inner, className: "flex h-full items-center gap-3 overflow-hidden rounded-[inherit] py-3 pr-3 pl-4 transition-opacity duration-200 group-[:not([data-front])]/toast:opacity-(--glass-toast-open) group-[:not([data-front])]/toast:[transition-delay:calc((1-var(--glass-toast-open))*300ms)] motion-safe:group-data-[ending-style]/toast:[filter:blur(var(--glass-toast-leave-blur,10px))] motion-safe:group-data-[ending-style]/toast:[transition:filter_var(--glass-toast-leave,.15s)_linear(0.2,0.55,0.8,0.93,1)]", children: (0, jsx_runtime_1.jsx)(ToastContent, { icon: icon, children: children }) }), (0, jsx_runtime_1.jsx)(ToastCorner, {})] }));
+    return ((0, jsx_runtime_1.jsxs)(toast_1.Toast, { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-host": "", style: { borderRadius: corners ? tokens.cssLength(tokens.borderRadius) : undefined }, "data-glass-toast": "", "data-arriving": arriving ? '' : undefined, className: `group/toast ${glass.side === 'top' ? FROM_TOP : FROM_BOTTOM} ${PLACE} ${MOTION} ${corners} ${FALLBACK} text-sm outline-none select-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${className}`, ...rest, children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassLayer, { glassTokens: tokens, material: "clear", tint: glass.tint, blur: glass.blur, swell: false, slack: SLACK, optics: glass.optics }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_10px_30px_rgb(0_0_0/0.1)]", style: { zIndex: -2 } }), (0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: inner, className: "flex h-full items-center gap-3 overflow-hidden rounded-[inherit] py-3 pr-3 pl-4 transition-opacity duration-200 group-[:not([data-front])]/toast:opacity-(--glass-toast-open) group-[:not([data-front])]/toast:[transition-delay:calc((1-var(--glass-toast-open))*300ms)] motion-safe:group-data-[ending-style]/toast:[filter:blur(var(--glass-toast-leave-blur,10px))] motion-safe:group-data-[ending-style]/toast:[transition:filter_var(--glass-toast-leave,.15s)_linear(0.2,0.55,0.8,0.93,1)]", children: (0, jsx_runtime_1.jsx)(ToastContent, { icon: icon, children: children }) }), (0, jsx_runtime_1.jsx)(ToastCorner, {})] }));
 }
 /** The icon, the text and the buttons, side by side. */
 function ToastContent({ icon, children }) {
@@ -604,12 +604,12 @@ function GlassToastDescription({ className = '', ...rest }) {
  */
 function GlassToastAction({ className = '', ...rest }) {
     const tokens = (0, context_1.useGlassTokens)('GlassToast', 'GlassToastAction');
-    return (0, jsx_runtime_1.jsx)(toast_1.ToastAction, { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { color: tokens.actionColor }, "data-glass-pick": "", className: `${BUTTON} bg-current/10 hover:bg-current/15 ${className}`, ...rest });
+    return (0, jsx_runtime_1.jsx)(toast_1.ToastAction, { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { color: tokens.actionColor, height: tokens.cssLength(tokens.dimensionOverrides?.actionHeight) }, "data-glass-pick": "", className: `${BUTTON} bg-current/10 hover:bg-current/15 ${className}`, ...rest });
 }
 /** A button that closes the toast, as plain text beside the action (Dismiss, Got it). Its `action` runs first; a Promise from it keeps the toast open until it settles. */
 function GlassToastClose({ className = '', ...rest }) {
     const tokens = (0, context_1.useGlassTokens)('GlassToast', 'GlassToastClose');
-    return (0, jsx_runtime_1.jsx)(toast_1.ToastClose, { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { height: tokens.closeSize }, "data-glass-pick": "", className: `${BUTTON} -mx-1.5 px-2.5 opacity-70 hover:opacity-100 ${className}`, ...rest });
+    return (0, jsx_runtime_1.jsx)(toast_1.ToastClose, { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { height: tokens.cssLength(tokens.closeSize ?? tokens.dimensionOverrides?.actionHeight) }, "data-glass-pick": "", className: `${BUTTON} -mx-1.5 px-2.5 opacity-70 hover:opacity-100 ${className}`, ...rest });
 }
 /**
  * The close button in the toast's corner, as a notification has it: it shows while the pointer
@@ -617,8 +617,9 @@ function GlassToastClose({ className = '', ...rest }) {
  * It is gone the moment the toast begins to leave.
  */
 function ToastCorner() {
+    const Intl = (0, intl_1.useIntl)();
     const tokens = (0, context_1.useGlassTokens)('GlassToast', 'GlassToastClose');
-    return ((0, jsx_runtime_1.jsx)(toast_1.ToastClose, { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-label": "Close", style: { height: tokens.closeSize, width: tokens.closeSize }, className: "absolute -top-1.5 -left-1.5 z-[1] grid size-5.5 cursor-pointer place-items-center rounded-full bg-white text-neutral-600 opacity-0 shadow-[0_0_0_0.5px_rgb(0_0_0/0.12),0_2px_6px_rgb(0_0_0/0.12)] outline-none transition-[opacity,scale] duration-150 group-hover/toast:opacity-100 group-focus-visible/toast:opacity-100 group-has-[:focus-visible]/toast:opacity-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] active:scale-[0.92] motion-reduce:active:scale-100 group-[:not([data-front])]/toast:[visibility:var(--glass-toast-behind)] group-data-[ending-style]/toast:invisible! group-data-[glass-tone=dark]/toast:bg-neutral-800 group-data-[glass-tone=dark]/toast:text-neutral-300 group-data-[glass-tone=dark]/toast:shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_2px_6px_rgb(0_0_0/0.3)] group-data-[glass-tone=dark]/toast:hover:text-white [@media(hover:none)]:opacity-100", children: (0, jsx_runtime_1.jsx)("svg", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.75, strokeLinecap: "round", className: "pointer-events-none size-2.5", children: (0, jsx_runtime_1.jsx)("path", { d: "M6 6l12 12M18 6L6 18" }) }) }));
+    return ((0, jsx_runtime_1.jsx)(toast_1.ToastClose, { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-label": Intl.get('close'), style: { height: tokens.cssLength(tokens.closeSize ?? tokens.dimensionOverrides?.closeSize), width: tokens.cssLength(tokens.closeSize ?? tokens.dimensionOverrides?.closeSize) }, className: "absolute -top-1.5 -left-1.5 z-[1] grid size-5.5 cursor-pointer place-items-center rounded-full bg-white text-neutral-600 opacity-0 shadow-[0_0_0_0.5px_rgb(0_0_0/0.12),0_2px_6px_rgb(0_0_0/0.12)] outline-none transition-[opacity,scale] duration-150 group-hover/toast:opacity-100 group-focus-visible/toast:opacity-100 group-has-[:focus-visible]/toast:opacity-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] active:scale-[0.92] motion-reduce:active:scale-100 group-[:not([data-front])]/toast:[visibility:var(--glass-toast-behind)] group-data-[ending-style]/toast:invisible! group-data-[glass-tone=dark]/toast:bg-neutral-800 group-data-[glass-tone=dark]/toast:text-neutral-300 group-data-[glass-tone=dark]/toast:shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_2px_6px_rgb(0_0_0/0.3)] group-data-[glass-tone=dark]/toast:hover:text-white [@media(hover:none)]:opacity-100", children: (0, jsx_runtime_1.jsx)("svg", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.75, strokeLinecap: "round", className: "pointer-events-none size-2.5", children: (0, jsx_runtime_1.jsx)("path", { d: "M6 6l12 12M18 6L6 18" }) }) }));
 }
 /** The icon of the toast's type: only the one that matches `data-type` shows. A plain toast has none. */
 function TypeIcon() {

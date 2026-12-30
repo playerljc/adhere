@@ -50,9 +50,9 @@ const COVERED = '[[data-glass-over-text]&]:bg-neutral-100/90 [[data-glass-over-t
 const LABEL_OVER_TEXT = '[[data-glass-over-text]_&]:not-hover:text-neutral-600 dark:[[data-glass-over-text]_&]:not-hover:text-neutral-300'
 
 const sizes = {
-  sm: 'h-7 px-3 text-xs gap-1.5 [&_svg]:size-3.5',
-  md: 'h-8 px-3.5 text-[13px] gap-1.5 [&_svg]:size-4',
-  lg: 'h-10 px-4 text-sm gap-2 [&_svg]:size-4',
+  sm: 'px-3 text-xs gap-1.5 [&_svg]:size-3.5',
+  md: 'px-3.5 text-[13px] gap-1.5 [&_svg]:size-4',
+  lg: 'px-4 text-sm gap-2 [&_svg]:size-4',
 }
 
 // Outer corners concentric with the pill items (`item half-height + p-1`).
@@ -80,6 +80,7 @@ export function GlassTabs<T extends string>({
   const frosted = glass !== 'liquid'
   const highlight = highlightClassName ?? (frosted ? 'bg-black/[0.075] dark:bg-black/[0.34]' : 'bg-white dark:bg-neutral-700')
   const vertical = orientation === 'vertical'
+  const height = size === 'sm' ? tokens.dimensions.heightSM : size === 'lg' ? tokens.dimensions.heightLG : tokens.dimensions.heightMD
   const corners = /(^|\s)!?rounded-/.test(className) ? '' : vertical ? stacked[size] : 'rounded-full'
   return (
     <SegmentedControl<T>
@@ -91,7 +92,7 @@ export function GlassTabs<T extends string>({
       orientation={orientation}
       name={name}
       data-glass-host=""
-      style={{ gap: tokens.itemGap }}
+      style={{ gap: tokens.cssLength(tokens.itemGap) }}
       className={`relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} ${frosted ? 'bg-white/70 backdrop-blur-md dark:bg-neutral-800/70' : `bg-black/[0.05] dark:bg-white/[0.08] ${/(^|\s)!?bg-/.test(className) ? '' : COVERED}`} p-1 ${className}`}
     >
       {/* The glass layer must be the host's first child. */}
@@ -103,7 +104,7 @@ export function GlassTabs<T extends string>({
           <SegmentedControlItem
             key={o.value}
             value={o.value}
-            style={{ paddingInline: tokens.itemPadding, color: selected ? tokens.activeColor ?? tokens.colorPrimary : undefined }}
+            style={{ height: tokens.cssLength(height), paddingInline: tokens.cssLength(tokens.itemPadding), color: selected ? tokens.activeColor ?? tokens.colorPrimary : undefined }}
             aria-label={o['aria-label']}
             className={`relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${sizes[size]} ${
               frosted

@@ -37,6 +37,7 @@
 
 import { componentOptics } from '../theme/components'
 import { useGlassTokens } from '../theme/context'
+import { useIntl } from '../intl'
 import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger, type AlertDialogProps } from '@ui-sdk/react/alert-dialog'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger, type DialogProps } from '@ui-sdk/react/dialog'
 import { Children, createContext, useContext, useEffect, useMemo, type ButtonHTMLAttributes, type ComponentProps, type CSSProperties, type HTMLAttributes, type ReactElement, type ReactNode } from 'react'
@@ -112,10 +113,9 @@ const MOTION =
 /**
  * The pane's layout, measured on Apple's alert: the title and message 22 px in from the edge,
  * the buttons 14 px, 48 px tall capsules 10 px apart, and corners of 14 + 24 = 38 px. An alert
- * is narrower than a dialog (20rem, a phone's alert), a dialog leaves room for a form (28rem).
+ * is narrower than a dialog (320 design px, a phone's alert), a dialog leaves room for a form (448 design px).
  */
 const PANE_LAYOUT = 'flex-col gap-4 rounded-[38px] px-[22px] pt-[23px] pb-3.5'
-const WIDTH = { dialog: 'w-[min(28rem,calc(100%-2rem))]', alert: 'w-[min(20rem,calc(100%-2rem))]' }
 /** The buttons inside the pane: capsules as tall as a finger needs. */
 const ACTION =
   'inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap outline-none transition-[background-color,scale] duration-150 select-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] active:scale-[0.97] motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-40 data-[pending]:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0'
@@ -141,20 +141,21 @@ const Parts = createContext(DIALOG)
 const Modal = createContext<DialogProps['modal']>(true)
 
 export function GlassDialog(props: GlassDialogProps) {
+  const Intl = useIntl()
   const _tokens = useGlassTokens('GlassDialog')
   // The program of its glass is ready before it opens.
   useEffect(() => announceGlass('frame', 'bend', 'pass'), [])
   if (props.alert) {
     const { alert: _, children, ...options } = props
     return (
-      <AlertDialog {...options}>
+      <AlertDialog pendingAnnouncement={Intl.get('loading')} {...options}>
         <Parts.Provider value={ALERT}>{children}</Parts.Provider>
       </AlertDialog>
     )
   }
   const { alert: _, children, modal = true, ...options } = props
   return (
-    <Dialog modal={modal} {...options}>
+    <Dialog modal={modal} pendingAnnouncement={Intl.get('loading')} {...options}>
       <Modal.Provider value={modal}>{children}</Modal.Provider>
     </Dialog>
   )
@@ -174,7 +175,7 @@ export function GlassDialogTrigger({ children, asChild = false, className, mater
 
 /**
  * The pane, in the middle of the page (of its frame with `inline`), and the dim behind it.
- * 28rem wide at most (20rem for an alert); it is never a scroll box itself (the glass is drawn a little past its
+ * 448 design px wide at most (320 design px for an alert); it is never a scroll box itself (the glass is drawn a little past its
  * edge), so long content scrolls in an element of its own inside (`min-h-0 overflow-y-auto`).
  */
 export function GlassDialogContent({ children, className = '', dim: ownDim, tint: ownTint, blur: ownBlur, optics: ownOptics, inline = false, onKeyDown, ...rest }: GlassDialogContentProps) {
@@ -185,7 +186,10 @@ export function GlassDialogContent({ children, className = '', dim: ownDim, tint
   const optics = useMemo(() => componentOptics(PANE, tokens, ownOptics), [tokens, ownOptics])
   const modal = useContext(Modal)
   const parts = useContext(Parts)
-  const width = parts === ALERT ? tokens.alertWidth : tokens.panelWidth
+  const size = tokens.dimensions
+  const width = tokens.cssLength(parts === ALERT ? tokens.alertWidth : tokens.panelWidth)
+  const defaultWidth = tokens.cssLength(`${parts === ALERT ? size.alertWidth : size.panelWidth}px`)
+  const inset = tokens.cssLength(`${2 * size.viewportInset}px`)
   const { Backdrop: DialogBackdrop, Content: DialogContent } = parts
   const panel = usePanelDark()
   // Yours over the pane's own; a line colour or opacity of yours draws that line inside the frame, on dark glass too.
@@ -201,7 +205,6 @@ export function GlassDialogContent({ children, className = '', dim: ownDim, tint
     [optics, tint, panel],
   )
   const place = inline ? 'absolute z-50' : 'fixed'
-  const within = inline ? 'max-h-[calc(100%-2rem)]' : 'max-h-[calc(100dvh-2rem)]'
   return (
     <>
       {modal !== false && dim > 0 && (
@@ -226,11 +229,17 @@ export function GlassDialogContent({ children, className = '', dim: ownDim, tint
         render={
           <GlassCard
             surface={tokens.glassSurface ?? 'liquid'}
-            style={{ width, maxWidth: width !== undefined ? 'calc(100% - 2rem)' : undefined, borderRadius: tokens.panelRadius ?? tokens.borderRadius }}
+            style={{
+              width,
+              ['--glass-dialog-width' as string]: defaultWidth,
+              maxWidth: `calc(100% - ${inset})`,
+              maxHeight: `calc(${inline ? '100%' : '100dvh'} - ${inset})`,
+              borderRadius: tokens.cssLength(tokens.panelRadius ?? tokens.borderRadius),
+            }}
             tint={tint ?? TINT}
             blur={blur}
             optics={glass}
-            className={`group/glass ${place} inset-0 m-auto flex h-fit ${within} ${WIDTH[parts === ALERT ? 'alert' : 'dialog']} ${PANE_LAYOUT} overflow-visible! text-[15px] outline-none ${MOTION} ${className}`}
+            className={`group/glass ${place} inset-0 m-auto flex h-fit w-(--glass-dialog-width) ${PANE_LAYOUT} overflow-visible! text-[15px] outline-none ${MOTION} ${className}`}
           />
         }
         {...rest}
@@ -250,7 +259,7 @@ export function GlassDialogContent({ children, className = '', dim: ownDim, tint
  */
 export function GlassDialogIcon({ className = '', ...rest }: { className?: string } & Omit<HTMLAttributes<HTMLDivElement>, 'className'>) {
   const tokens = useGlassTokens('GlassDialog', 'GlassDialogIcon')
-  return <div aria-hidden style={{ width: tokens.iconSize, height: tokens.iconSize }} className={`-mb-1 flex size-12 shrink-0 items-center justify-center rounded-full bg-current/8 [&_svg]:size-6 [&_svg]:shrink-0 ${className}`} {...rest} />
+  return <div aria-hidden style={{ width: tokens.cssLength(tokens.iconSize ?? tokens.dimensionOverrides?.iconSize), height: tokens.cssLength(tokens.iconSize ?? tokens.dimensionOverrides?.iconSize) }} className={`-mb-1 flex size-12 shrink-0 items-center justify-center rounded-full bg-current/8 [&_svg]:size-6 [&_svg]:shrink-0 ${className}`} {...rest} />
 }
 
 /**
@@ -282,9 +291,10 @@ export function GlassDialogFooter({ className = '', stack, children, ...rest }: 
   // A row that wraps backwards. Each button starts at half the row (less half the gap) and never
   // narrower than its words, so the two share it in one width until either needs more than half;
   // then they wrap, and the first (Cancel) goes to the bottom line. One alone fills the row.
-  const layout = stacked ? 'flex-col-reverse' : 'flex-wrap-reverse *:grow *:basis-[calc(50%-5px)]'
+  const layout = stacked ? 'flex-col-reverse' : 'flex-wrap-reverse *:grow *:basis-[calc(50%-var(--glass-footer-half-gap))]'
+  const gap = tokens.footerGap ?? tokens.dimensions.footerGap
   return (
-    <div style={{ gap: tokens.footerGap }} className={`-mx-2 mt-2.5 flex gap-2.5 ${layout} ${className}`} {...rest}>
+    <div style={{ gap: tokens.cssLength(gap), ['--glass-footer-half-gap' as string]: tokens.cssLength(`${gap / 2}px`) }} className={`-mx-2 mt-2.5 flex gap-2.5 ${layout} ${className}`} {...rest}>
       {children}
     </div>
   )
@@ -301,7 +311,7 @@ export function GlassDialogClose({ variant = 'quiet', className = '', type, acti
   const { Close: DialogClose } = useContext(Parts)
   const look = `${ACTION} ${LOOK[variant]} ${className}`
   const style = {
-    height: tokens.closeSize,
+    height: tokens.cssLength(tokens.closeSize ?? tokens.dimensionOverrides?.closeSize),
     backgroundColor: variant === 'solid' ? tokens.colorPrimary : undefined,
     color: variant === 'solid' ? tokens.colorTextLightSolid : variant === 'destructive' ? tokens.colorError : undefined,
   }

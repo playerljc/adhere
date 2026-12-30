@@ -1,0 +1,36 @@
+{
+  "mobile": {
+    "maxWidth": 575.98,
+    "rootValue": 37.5,
+    "designWidth": 375
+  },
+  "mobileSM": {
+    "minWidth": 576,
+    "maxWidth": 767.98,
+    "rootValue": 57.6,
+    "designWidth": 576
+  },
+  "tablet": {
+    "minWidth": 768,
+    "maxWidth": 991.98,
+    "rootValue": 76.8,
+    "designWidth": 768
+  },
+  "tabletLG": {
+    "minWidth": 992,
+    "maxWidth": 1199.98,
+    "rootValue": 102.4,
+    "designWidth": 1024
+  },
+  "laptop": {
+    "minWidth": 1200,
+    "maxWidth": 1399.98,
+    "rootValue": 144,
+    "designWidth": 1440
+  },
+  "desktop": {
+    "minWidth": 1400,
+    "rootValue": 192,
+    "designWidth": 1920
+  }
+}

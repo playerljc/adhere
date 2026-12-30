@@ -30,6 +30,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // that (the roving focus, disabled items that stay reachable, ARIA); the kit's engine owns the
 // glass. Needs @ui-sdk/core and @ui-sdk/react. COPY VERBATIM. MIT.
 import { useGlassTokens } from "../theme/context.js";
+import { sizeSuffix } from "../theme/formSizes.js";
 import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from '@ui-sdk/react/toolbar';
 import { Children, cloneElement, createContext, isValidElement, useContext, useEffect, useRef, useState, } from 'react';
 import { GLASS_REVEAL, GlassLayer, GlassReveal, GlassSwap, followGlass } from "./glass-layer.js";
@@ -61,10 +62,6 @@ const items = {
     md: 'h-8 min-w-8 gap-2 px-3.5 text-sm [&_svg]:size-4',
     lg: 'h-10 min-w-10 gap-2 px-4.5 text-[15px] [&_svg]:size-[18px]',
 };
-// An item's padding at each end (px), as `items` has it: an item with `reveal` goes between none and this.
-const pads = { sm: 12, md: 14, lg: 18 };
-/** The space between an item's icon and its word (px), as `items` has it. */
-const gaps = { sm: 6, md: 8, lg: 8 };
 /** How long a word a finger brought stays after the finger has lifted (ms). */
 const TOUCH_HOLD = 1200;
 // The glass sizes its shadow by its height. A stack is several items tall: bring the shadow
@@ -101,6 +98,10 @@ export function GlassButtonGroup({ children, orientation = 'horizontal', size = 
 export function GlassButtonGroupItem({ children, asChild = false, reveal, className = '', type = 'button', ...rest }) {
     const tokens = useGlassTokens('GlassButtonGroup', 'GlassButtonGroupItem');
     const { size } = useContext(GroupContext);
+    const suffix = sizeSuffix[size];
+    const height = tokens.cssLength(tokens.dimensionOverrides?.[`itemHeight${suffix}`]);
+    const pad = tokens.itemPadding ?? tokens.dimensionOverrides?.[`itemPadding${suffix}`];
+    const gap = tokens.cssLength(tokens.dimensionOverrides?.[`gap${suffix}`]);
     const bar = useContext(Bar);
     // No fill of its own, under the pointer either: the glass answers for the whole group.
     const classes = `inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full ${items[size]} outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 [&_svg]:shrink-0`;
@@ -127,14 +128,19 @@ export function GlassButtonGroupItem({ children, asChild = false, reveal, classN
         ? {
             'aria-label': reveal,
             ...plain,
-            style: { '--glass-gap': `${gaps[size]}px`, ...style, paddingInline: `calc(${tokens.itemPadding ?? pads[size]}px * max(var(--glass-open, 0), ${open ? 1 : 0}))` },
+            style: {
+                height, minWidth: height,
+                '--glass-gap': tokens.cssLength(`${tokens.dimensions[`gap${suffix}`]}px`),
+                paddingInline: `calc(${tokens.cssLength(`${pad ?? tokens.dimensions[`itemPadding${suffix}`]}px`)} * max(var(--glass-open, 0), ${open ? 1 : 0}))`,
+                ...style,
+            },
             onPointerEnter: (event) => (onPointerEnter?.(event), turn(event.currentTarget, true)),
             // (A finger leaves as it lifts: the word stays a moment, long enough to be read.)
             onPointerLeave: (event) => (onPointerLeave?.(event), turn(event.currentTarget, false, event.pointerType === 'touch' ? TOUCH_HOLD : 0)),
             onFocus: (event) => (onFocus?.(event), event.currentTarget.matches(':focus-visible') && turn(event.currentTarget, true)),
             onBlur: (event) => (onBlur?.(event), turn(event.currentTarget, false)),
         }
-        : { ...rest, style: { paddingInline: tokens.itemPadding, ...style } };
+        : { ...rest, style: { height, minWidth: height, gap, paddingInline: tokens.cssLength(pad), ...style } };
     const shape = opening ? `transition-[padding] ${GLASS_REVEAL}` : '';
     const face = opening ? (_jsx(GlassReveal, { word: reveal, shown: open, keep: true, children: children })) : (_jsx(GlassSwap, { children: children }));
     // In a group it is an item of the toolbar: the arrow keys reach it, and it holds the tab stop
@@ -154,13 +160,17 @@ export function GlassButtonGroupSeparator({ className = '' }) {
     const tokens = useGlassTokens('GlassButtonGroup', 'GlassButtonGroupSeparator');
     const { size, vertical } = useContext(GroupContext);
     const bar = useContext(Bar);
-    const line = (_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "separator", style: { backgroundColor: tokens.separatorColor ?? tokens.colorSplit, [vertical ? 'height' : 'width']: tokens.separatorWidth }, "aria-orientation": vertical ? 'horizontal' : 'vertical', className: `shrink-0 bg-current opacity-20 ${vertical ? 'mx-2.5 my-0.5 h-px' : `mx-0.5 ${rules[size]} w-px`} ${className}` }));
+    const line = (_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "separator", style: { backgroundColor: tokens.separatorColor ?? tokens.colorSplit, height: vertical ? undefined : tokens.cssLength(tokens.dimensions[`itemHeight${sizeSuffix[size]}`] / 2), [vertical ? 'height' : 'width']: tokens.cssLength(tokens.separatorWidth ?? tokens.dimensions.separatorWidth) }, "aria-orientation": vertical ? 'horizontal' : 'vertical', className: `shrink-0 bg-current opacity-20 ${vertical ? 'mx-2.5 my-0.5 h-px' : `mx-0.5 ${rules[size]} w-px`} ${className}` }));
     return bar ? _jsx(ToolbarSeparator, { render: line }) : line;
 }
 /** Text that is not a button: a unit, a count, a label for the items next to it. */
 export function GlassButtonGroupText({ children, className = '', ...rest }) {
     const tokens = useGlassTokens('GlassButtonGroup', 'GlassButtonGroupText');
     const { size } = useContext(GroupContext);
-    return (_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: `inline-flex shrink-0 items-center justify-center ${items[size]} font-medium opacity-70 ${className}`, ...rest, style: { color: tokens.textColor, paddingInline: tokens.itemPadding, ...rest.style }, children: children }));
+    const suffix = sizeSuffix[size];
+    const height = tokens.cssLength(tokens.dimensionOverrides?.[`itemHeight${suffix}`]);
+    const pad = tokens.itemPadding ?? tokens.dimensionOverrides?.[`itemPadding${suffix}`];
+    const gap = tokens.cssLength(tokens.dimensionOverrides?.[`gap${suffix}`]);
+    return (_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: `inline-flex shrink-0 items-center justify-center ${items[size]} font-medium opacity-70 ${className}`, ...rest, style: { color: tokens.textColor, height, minWidth: height, gap, paddingInline: tokens.cssLength(pad), ...rest.style }, children: children }));
 }
 export default GlassButtonGroup;

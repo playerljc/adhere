@@ -49,7 +49,7 @@ export const REEL = {
   landPeak: 1.03,
 }
 /** The neighbours' blur in px at a font size: max(0.067em, 0.171em - 2.1px). */
-const sideBlur = (em: number) => Math.max(0.067 * em, 0.171 * em - 2.1)
+const sideBlur = (em: number, offset: number) => Math.max(0.067 * em, 0.171 * em - offset)
 
 const STEP = (50 * Math.PI) / 180 // drum angle between two digits
 const ENTER_MS = 120 // rest to rolling
@@ -125,7 +125,7 @@ const formats = new Map<string, Intl.NumberFormat>()
 function formatOf(locales: Intl.LocalesArgument, options?: Intl.NumberFormatOptions) {
   const key = `${locales}|${JSON.stringify(options)}`
   let format = formats.get(key)
-  if (!format) formats.set(key, (format = new Intl.NumberFormat(locales, options)))
+  if (!format) formats.set(key, (format = new globalThis.Intl.NumberFormat(locales, options)))
   return format
 }
 let reduced: MediaQueryList | undefined
@@ -332,7 +332,7 @@ export function GlassCounter({ value, follow = false, locales, format, className
       landDur: tokens.landDur ?? REEL.landDur,
       offset: (tokens.sideOffset ?? REEL.sideOffset) * em,
       centerBlur: (tokens.centerBlur ?? REEL.centerBlur) * em,
-      sideBlur: sideBlur(em),
+      sideBlur: sideBlur(em, tokens.pixels(tokens.dimensions.sideBlurOffset)),
       anticLift: REEL.anticLift * em,
     }
     const now = performance.now()

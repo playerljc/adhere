@@ -36,6 +36,9 @@ export const defaultSeed: SeedToken = {
 };
 
 function scale(value: GlassLength, factor: number) {
+  if (typeof value === 'string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)px$/i.test(value.trim())) {
+    return Math.round(parseFloat(value) * factor * 100) / 100 + 'px';
+  }
   return typeof value === 'number'
     ? Math.round(value * factor * 100) / 100
     : `calc(${value} * ${factor})`;

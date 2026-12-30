@@ -15,6 +15,7 @@ npm run e2e
 
 - `npm test` 覆盖 24 个组件家族、组合子项、默认值与显式属性、嵌套主题、光学与弹簧、SSR、预编译 CSS、Babel 按需转换和宿主继承。包含文档中 12 段可独立导入的 TypeScript 示例。
 - `tests/examples.test.cjs` 比较包的公开导出与 `e2e/catalog.json`，检查每个组件有独立目录、对应的 JSX 用法，并用 TypeScript 检查示例与构建产物的类型声明。
+- `tests/rem.test.cjs` 复用尺寸预览中的六档 JSON，验证边界、配置替换、根字号、嵌套作用域、Adhere 换算除数、SSR 初始值及预编译 CSS。打开 `#LiquidGlassProvider` 的“尺寸与断点”，可在保留输入内容的同时切换模式、设计宽度和控件高度，对比 CSS 长度与实测像素。
 - `npm pack --ignore-scripts` 生成的压缩包在临时消费目录中通过验证。按入口屏蔽未启用的宿主，分别验证独立、仅 Adhere、仅 Ant Design、双宿主。四组都通过 ESM 与 CommonJS 渲染，以及 TypeScript Bundler、NodeNext 严格检查。Node 24 会提示 Adhere 的 `es/Context.js` 缺少模块类型标记。
 - 浏览器验证包括默认示例、双主题示例、打包后的组件交互和自定义 Portal。覆盖切换优先级、撤销覆盖、菜单与选项的作用域、开关和滑块、通知共存、弹窗内切换、关闭动效时的页面切换回退、卸载后清理。
 - 核心 UMD 使用 ctbuild 的 Webpack 配置在临时输出目录单独构建。加载 React、ReactDOM、CSS、主脚本和异步分块后，主题按钮和开关测试通过。Webpack 提示完整入口约 1.09 MiB。按需引入业务组件时使用 ESM 入口。

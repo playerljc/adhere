@@ -2,18 +2,28 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GlassContext = void 0;
+exports.useRem = useRem;
 exports.useToken = useToken;
 exports.useGlassTokens = useGlassTokens;
 const react_1 = require("react");
 const toast_1 = require("@ui-sdk/react/toast");
+const dimensions_1 = require("./dimensions");
+const rem_1 = require("./rem");
 const resolve_1 = require("./resolve");
-exports.GlassContext = (0, react_1.createContext)({ theme: (0, resolve_1.resolveTheme)(), toast: toast_1.toast });
+exports.GlassContext = (0, react_1.createContext)({
+    theme: (0, resolve_1.resolveTheme)(),
+    toast: toast_1.toast,
+    rem: rem_1.pxOnly,
+});
+function useRem() {
+    return (0, react_1.useContext)(exports.GlassContext).rem;
+}
 function useToken() {
     const { theme, id } = (0, react_1.useContext)(exports.GlassContext);
     return (0, react_1.useMemo)(() => ({ token: theme.token, theme: theme.config, hashId: id ?? '' }), [theme, id]);
 }
 function useGlassTokens(name, part, inherited) {
-    const { theme, id } = (0, react_1.useContext)(exports.GlassContext);
+    const { theme, id, rem } = (0, react_1.useContext)(exports.GlassContext);
     return (0, react_1.useMemo)(() => {
         const values = typeof inherited === 'object'
             ? (0, resolve_1.merge)((0, resolve_1.merge)(inherited, theme.components[name]), part ? theme.components[part] : undefined)
@@ -29,6 +39,17 @@ function useGlassTokens(name, part, inherited) {
         }
         if (mode)
             attributes['data-lg-mode'] = mode;
-        return { ...values, mode, scopeId: id, attributes };
-    }, [theme, id, name, part, inherited]);
+        const fields = values;
+        const dimensions = (0, dimensions_1.componentDimensions)(name, fields.dimensions);
+        return {
+            ...fields,
+            mode,
+            scopeId: id,
+            attributes,
+            dimensions,
+            dimensionOverrides: fields.dimensions,
+            cssLength: rem.cssLength,
+            pixels: rem.pixels,
+        };
+    }, [theme, id, rem, name, part, inherited]);
 }

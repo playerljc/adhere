@@ -52,6 +52,11 @@ export function merge(base, override, path = 'token') {
         if (value == null || unsafe.has(key) || key in Object.prototype)
             continue;
         const field = path + '.' + key;
+        if (path.endsWith('.dimensions') &&
+            (typeof value !== 'number' || !Number.isFinite(value) || value < 0)) {
+            invalid(field);
+            continue;
+        }
         const range = key === 'zoom' && field.endsWith('.morph.zoom')
             ? [0, 1]
             : ranges[key] ??

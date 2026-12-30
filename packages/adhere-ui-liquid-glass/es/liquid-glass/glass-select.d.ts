@@ -17,7 +17,7 @@ export type GlassSelectProps = {
     placeholder?: string;
     /** A field over the options that narrows them as you type; the text is its placeholder and its name (`Search cities`). For a long list. An option whose label is not plain text is found by its text on the page. */
     search?: string;
-    /** Shown when nothing matches the search. Default `No results`. */
+    /** Shown when nothing matches the search. Defaults to the localized empty message. */
     empty?: ReactNode;
     disabled?: boolean;
     name?: string;
@@ -27,5 +27,5 @@ export type GlassSelectProps = {
     surface?: GlassSurface;
     className?: string;
 };
-export declare function GlassSelect({ label, options, value, defaultValue, onValueChange, placeholder, search, empty, disabled, name, tempo, surface, className }: GlassSelectProps): import("react").JSX.Element;
+export declare function GlassSelect({ label, options, value, defaultValue, onValueChange, placeholder, search, empty: ownEmpty, disabled, name, tempo, surface, className }: GlassSelectProps): import("react").JSX.Element;
 export default GlassSelect;

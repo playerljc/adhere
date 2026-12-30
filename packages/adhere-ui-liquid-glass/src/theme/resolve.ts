@@ -68,6 +68,13 @@ export function merge<T extends object>(base: T, override?: object, path = 'toke
   for (const [key, value] of Object.entries(override as Fields)) {
     if (value == null || unsafe.has(key) || key in Object.prototype) continue;
     const field = path + '.' + key;
+    if (
+      path.endsWith('.dimensions') &&
+      (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
+    ) {
+      invalid(field);
+      continue;
+    }
     const range =
       key === 'zoom' && field.endsWith('.morph.zoom')
         ? [0, 1]

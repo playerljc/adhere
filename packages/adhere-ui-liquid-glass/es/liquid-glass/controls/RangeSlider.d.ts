@@ -30,5 +30,5 @@ export type RangeSliderProps = {
     pressSpeed?: number;
     pressBounce?: number;
 };
-export declare function RangeSlider({ value, onChange, min, max, step, disabled, label, name, theme, color, size, startIcon, endIcon, showValue, restFrost: ownFrost, lensScale, refraction, dispersion, rimIntensity, magnification, motionStretch: ownStretch, motionSmoothing: ownSmoothing, pressSpeed: ownSpeed, pressBounce: ownBounce, }: RangeSliderProps): import("react").JSX.Element;
+export declare function RangeSlider({ value, onChange, min, max, step, disabled, label: ownLabel, name, theme, color, size, startIcon, endIcon, showValue, restFrost: ownFrost, lensScale, refraction, dispersion, rimIntensity, magnification, motionStretch: ownStretch, motionSmoothing: ownSmoothing, pressSpeed: ownSpeed, pressBounce: ownBounce, }: RangeSliderProps): import("react").JSX.Element;
 export default RangeSlider;

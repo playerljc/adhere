@@ -180,12 +180,12 @@ const CSS = `
 ${TEMPO_CSS}
 ${[...RIDE, '--glass-list-lit'].map((name) => `@property ${name}{syntax:'*';inherits:false}`).join('\n')}
 [data-glass-popup]{isolation:isolate;overflow:visible!important;background:transparent}
-[data-glass-popup][data-glass-off]{background:rgb(255 255 255 / .86);border:var(--lg-line-width,1px) var(--lg-line-type,solid) var(--lg-color-border,rgb(0 0 0 / .1));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+[data-glass-popup][data-glass-off]{background:rgb(255 255 255 / .86);border:var(--lg-line-width,var(--lg-unit,1px)) var(--lg-line-type,solid) var(--lg-color-border,rgb(0 0 0 / .1));-webkit-backdrop-filter:blur(calc(16 * var(--lg-unit,1px)));backdrop-filter:blur(calc(16 * var(--lg-unit,1px)))}
 :is(.dark,[data-theme=dark]) [data-glass-popup][data-glass-off]:not(:where([data-lg-mode])),[data-glass-popup][data-glass-off][data-lg-mode=dark]{background:rgb(23 23 23 / .86);border-color:var(--lg-color-border,rgb(255 255 255 / .14))}
 [data-lg-popup-filter]:not([data-glass-ready]):not([data-glass-popup]),[data-glass-popup][data-glass-off][data-lg-popup-filter]{-webkit-backdrop-filter:var(--lg-popup-filter);backdrop-filter:var(--lg-popup-filter)}
 [data-lg-popup-fill]:not([data-glass-ready]):not([data-glass-popup]),[data-glass-popup][data-glass-off][data-lg-popup-fill]{background:var(--lg-popup-fill)}
 [data-glass-popup]:not([data-glass-off]) :is([role=listbox],[role=menu],[data-glass-list]){opacity:var(--glass-out,0)}
-[data-glass-popup]:not([data-glass-off]) :is([role=option],[role=menuitem],[data-glass-item]){--glass-in:clamp(0,calc((var(--glass-items,0) - min(var(--glass-i,0),${LAST_STAGGERED_PLACE}) * var(--glass-gap)) / var(--glass-fade)),1);opacity:calc(var(--glass-base,1) * var(--glass-in));translate:0 calc((1 - var(--glass-in)) * 6px)}
+[data-glass-popup]:not([data-glass-off]) :is([role=option],[role=menuitem],[data-glass-item]){--glass-in:clamp(0,calc((var(--glass-items,0) - min(var(--glass-i,0),${LAST_STAGGERED_PLACE}) * var(--glass-gap)) / var(--glass-fade)),1);opacity:calc(var(--glass-base,1) * var(--glass-in));translate:0 calc((1 - var(--glass-in)) * 6 * var(--lg-unit,1px))}
 [data-glass-popup] :is([role=option],[role=menuitem],[data-glass-item])[data-disabled]{--glass-base:.4}
 [data-glass-popup][data-glass-arriving] :is([role=listbox],[role=menu],[data-glass-list]){overflow:hidden}
 [data-glass-popup][data-glass-off] :is([role=listbox],[role=menu],[data-glass-list]){transition:opacity .16s ease}
@@ -194,12 +194,12 @@ ${[...RIDE, '--glass-list-lit'].map((name) => `@property ${name}{syntax:'*';inhe
 [data-glass-popup]:not([data-glass-off]) :is([role=listbox],[role=menu],[data-glass-list]){translate:var(--glass-ride-x,0px) var(--glass-ride-y,0px);scale:var(--glass-zoom,1);clip-path:var(--glass-clip,none);filter:var(--glass-list-lit,) var(--glass-soft,)}
 [data-glass-anchor][data-glass-morphing]>:not(canvas){filter:var(--glass-lit,) blur(var(--glass-label-blur,0px)) opacity(var(--glass-label,1))}
 [data-glass-hold]{position:absolute;width:0;height:0;opacity:1;pointer-events:none}
-[data-glass-card-shadow]{position:absolute;inset:0;z-index:-2;border-radius:inherit;pointer-events:none;opacity:0;box-shadow:0 20px 48px oklch(0 0 0 / .105),0 3px 10px oklch(0 0 0 / .045)}
-[data-glass-popup][data-glass-tone=dark]>[data-glass-card-shadow]{box-shadow:0 22px 55px oklch(0 0 0 / .34)}
+[data-glass-card-shadow]{position:absolute;inset:0;z-index:-2;border-radius:inherit;pointer-events:none;opacity:0;box-shadow:0 calc(20 * var(--lg-unit,1px)) calc(48 * var(--lg-unit,1px)) oklch(0 0 0 / .105),0 calc(3 * var(--lg-unit,1px)) calc(10 * var(--lg-unit,1px)) oklch(0 0 0 / .045)}
+[data-glass-popup][data-glass-tone=dark]>[data-glass-card-shadow]{box-shadow:0 calc(22 * var(--lg-unit,1px)) calc(55 * var(--lg-unit,1px)) oklch(0 0 0 / .34)}
 [data-glass-popup][data-glass-off]>[data-glass-card-shadow]{opacity:1!important}
 [data-glass-anchor][data-glass-label=in] :is([data-glass-char],svg){animation:glass-char var(--lg-char-duration,var(--glass-letter-time,${LETTER.duration}s)) var(--glass-letter-ease,ease-out) both;animation-delay:calc(var(--glass-at,0s) + var(--glass-c,0) * var(--lg-char-gap, ${LETTER.gap}s))}
 [data-glass-anchor][data-glass-morphing] :is([data-glass-char],svg){opacity:0}
-@keyframes glass-char{from{opacity:0;filter:blur(var(--lg-char-blur, ${LETTER.blur}px)) brightness(0)}to{opacity:1;filter:blur(0) brightness(1)}}
+@keyframes glass-char{from{opacity:0;filter:blur(var(--lg-char-blur, calc(${LETTER.blur} * var(--lg-unit,1px)))) brightness(0)}to{opacity:1;filter:blur(0) brightness(1)}}
 @keyframes glass-char-fade{from{opacity:0}}
 @keyframes glass-hold{to{opacity:0}}
 [data-glass-popup]:not([data-glass-off])[data-ending-style]>[data-glass-hold]{animation:glass-hold 60s linear forwards}
@@ -240,7 +240,7 @@ function popupSettings(tokens) {
         }),
         QUICK: tune(QUICK, p?.quick, { open: [0.05, 20], close: [0.05, 20] }),
         CARD: tune(CARD, {
-            tint: tokens.glassTint, blur: tokens.glassBlur, saturation: optics?.saturation,
+            tint: tokens.glassTint, blur: tokens.pixels(tokens.glassBlur ?? CARD.blur), saturation: optics?.saturation,
             bendCurve: optics?.bendCurve, bendDepth: optics?.bendDepth, frostEdge: optics?.frostEdge, frostMix: optics?.frostMix,
         }),
     };
@@ -259,10 +259,10 @@ function stylePopup(element, settings, anchor) {
     if (anchor && (tokens.glassPhysics?.popup?.letter || tokens.popupMotion?.letter || tokens.motion === false)) {
         style.setProperty('--lg-char-duration', `${tokens.motion === false ? 0 : popup.letter.duration}s`);
         style.setProperty('--lg-char-gap', `${tokens.motion === false ? 0 : popup.letter.gap}s`);
-        style.setProperty('--lg-char-blur', `${popup.letter.blur}px`);
+        style.setProperty('--lg-char-blur', tokens.cssLength(`${popup.letter.blur}px`));
     }
     if (tokens.glassBlur != null || optics?.saturation != null) {
-        style.setProperty('--lg-popup-filter', `blur(${finite(tokens.glassBlur, 16, 0, 128)}px) saturate(${finite(optics?.saturation, 1, 0, 10)})`);
+        style.setProperty('--lg-popup-filter', `blur(${tokens.cssLength(`${finite(tokens.glassBlur, 16, 0, 128)}px`)}) saturate(${finite(optics?.saturation, 1, 0, 10)})`);
         dataset.lgPopupFilter = '';
     }
     const dark = tokens.mode === 'dark';
@@ -568,7 +568,7 @@ function createMorph(matchWidth, opening, from, initial, initialSurface) {
         // A press held still changes nothing: the loop rests until the hold runs out or the press ends.
         return glowHold > 0 || a || (b && glow.x > 0.004);
     };
-    const maxScale = () => 1 + (2 * config.popup.maxGrowPx) / Math.max(host?.offsetWidth ?? 1, 1);
+    const maxScale = () => 1 + (2 * config.tokens.pixels(config.popup.maxGrowPx)) / Math.max(host?.offsetWidth ?? 1, 1);
     /** Hover swells the control and press grows it, as GlassLayer does; an open popup holds it still. */
     const stepSwell = (dt, still) => {
         if (!host)
@@ -970,7 +970,7 @@ function createMorph(matchWidth, opening, from, initial, initialSurface) {
         if (face) {
             face.share = Math.min(1 - card, 0.9999);
             face.frost = faces.FROSTED.frost;
-            tuneFace(face, optics, tokens.glassBlur);
+            tuneFace(face, optics, tokens.glassBlur == null ? undefined : tokens.pixels(tokens.glassBlur));
             // It fades out over what comes out of the control, far enough that no line shows between the
             // two; by the time the surface lets go the face ends at the control again.
             face.spread = lerp(FACE_SPREAD, 3, smooth(0.55, 0.95, s.t));
@@ -1964,10 +1964,10 @@ export function GlassPopupText({ children, delay = 0, className }) {
     const tokens = useGlassTokens('GlassPopupText');
     const letter = tokens.glassPhysics?.popup?.letter;
     return (_jsxs("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: className, style: {
-            color: tokens.colorText, fontSize: tokens.fontSize,
+            color: tokens.colorText, fontSize: tokens.cssLength(tokens.fontSize),
             '--lg-char-duration': tokens.motion === false ? '0s' : letter?.duration == null ? undefined : `${finite(letter.duration, LETTER.duration, 0, 10)}s`,
             '--lg-char-gap': tokens.motion === false ? '0s' : letter?.gap == null ? undefined : `${finite(letter.gap, LETTER.gap, 0, 10)}s`,
-            '--lg-char-blur': letter?.blur == null ? undefined : `${finite(letter.blur, LETTER.blur, 0, 128)}px`,
+            '--lg-char-blur': letter?.blur == null ? undefined : tokens.cssLength(`${finite(letter.blur, LETTER.blur, 0, 128)}px`),
         }, children: [_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "sr-only", children: children }), _jsx("span", { "aria-hidden": true, style: { '--glass-at': `${delay}s` }, children: Array.from(children, (char, i) => (_jsx("span", { "data-glass-char": "", style: { '--glass-c': i }, children: char }, i))) })] }));
 }
 /** A control's children, each plain text among them in GlassPopupText: its label comes back letter by letter. */

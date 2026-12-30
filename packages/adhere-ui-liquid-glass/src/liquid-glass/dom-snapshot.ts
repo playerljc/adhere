@@ -891,7 +891,7 @@ function localeOf(lang: string) {
   if (locale?.of === lang) return locale.is
   let is: string | undefined
   try {
-    is = Intl.getCanonicalLocales(lang)[0]
+    is = globalThis.Intl.getCanonicalLocales(lang)[0]
   } catch {
     // Not a language tag: the default locale's rules apply.
   }

@@ -44,6 +44,7 @@
 import { finite, tune } from '../theme/engine'
 import { componentOptics } from '../theme/components'
 import { useGlassTokens } from '../theme/context'
+import { useIntl } from '../intl'
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger, createAccordionController } from '@ui-sdk/react/accordion'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 
@@ -119,9 +120,6 @@ const DAMPING = { bounce: 20, flat: 35 }
  * within 2% of it by 250 ms; without the bounce, critically damped (2√545 ≈ 47), also 250 ms.
  */
 const TILES_QUICK = { stiffness: 545, bounce: 35, flat: 47 }
-/** How far the open tile steps away from its neighbours, and how round a tile's free corners are (px). Both are in TILE too. */
-const GAP = 10
-const CORNER = 18
 
 /**
  * The accordion's own glass: that of every surface that opens over the page (Dialog's pane and
@@ -177,7 +175,7 @@ const PILLS = '[data-glass-accordion-item],[data-glass-accordion-control]'
  */
 // (One literal: Tailwind reads class names from the source as they are written.)
 const TILE =
-  'px-6 rounded-none first:rounded-t-[18px] last:rounded-b-[18px] data-[open]:my-[10px] data-[open]:rounded-[18px] [[data-open]+&]:rounded-t-[18px] has-[+[data-open]]:rounded-b-[18px] [[data-closed]+&]:data-[closed]:-mt-px'
+  'px-6 rounded-none first:rounded-t-(--glass-tile-radius) last:rounded-b-(--glass-tile-radius) data-[open]:my-(--glass-tile-gap) data-[open]:rounded-(--glass-tile-radius) [[data-open]+&]:rounded-t-(--glass-tile-radius) has-[+[data-open]]:rounded-b-(--glass-tile-radius) [[data-closed]+&]:data-[closed]:-mt-px'
 // The look before the glass draws (first paint, and the permanent look without WebGL2).
 // Text follows the glass's own tone once it draws, so it reads on any backdrop.
 const FALLBACK =
@@ -192,20 +190,20 @@ const ANSWER =
  * less 80 px), and the label lies over its corner, unseen. (The line is a ring, not a border: it
  * takes no room, so the pill is exactly as large as its label.)
  */
-const PILL = 'group/item w-fit rounded-[28px]'
+const PILL = 'group/item w-fit'
 const FROST =
   'bg-white/(--glass-accordion-tint) text-neutral-900 ring-1 ring-black/8 backdrop-blur-(--glass-accordion-blur) backdrop-saturate-150 dark:bg-(--glass-accordion-dark) dark:text-white dark:ring-white/8 data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
 const HEADING = 'flex rounded-[inherit] group-data-[open]/item:absolute group-data-[open]/item:start-0 group-data-[open]/item:top-0'
 /** The label gets out of the way at once (and out of the tab order as it has gone), and returns only after the card has mostly shrunk back, so it never spills over the card. */
 const LABEL =
-  'flex h-14 w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-left text-base font-medium whitespace-nowrap outline-none transition-[opacity,scale,visibility] delay-[200ms,200ms,0s] duration-[300ms,300ms,0s] ease-out focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] group-data-[open]/item:invisible group-data-[open]/item:scale-90 group-data-[open]/item:opacity-0 group-data-[open]/item:delay-[0s,0s,150ms] group-data-[open]/item:duration-[150ms,150ms,0s] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 motion-reduce:group-data-[open]/item:scale-100 rtl:origin-right'
+  'flex w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-left text-base font-medium whitespace-nowrap outline-none transition-[opacity,scale,visibility] delay-[200ms,200ms,0s] duration-[300ms,300ms,0s] ease-out focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] group-data-[open]/item:invisible group-data-[open]/item:scale-90 group-data-[open]/item:opacity-0 group-data-[open]/item:delay-[0s,0s,150ms] group-data-[open]/item:duration-[150ms,150ms,0s] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 motion-reduce:group-data-[open]/item:scale-100 rtl:origin-right'
 const LABEL_QUICK =
-  'flex h-14 w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-left text-base font-medium whitespace-nowrap outline-none transition-[opacity,scale,visibility] delay-[150ms,150ms,0s] duration-[150ms,150ms,0s] ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] group-data-[open]/item:invisible group-data-[open]/item:scale-90 group-data-[open]/item:opacity-0 group-data-[open]/item:delay-[0s,0s,150ms] group-data-[open]/item:duration-[150ms,150ms,0s] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 motion-reduce:group-data-[open]/item:scale-100 rtl:origin-right'
+  'flex w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-left text-base font-medium whitespace-nowrap outline-none transition-[opacity,scale,visibility] delay-[150ms,150ms,0s] duration-[150ms,150ms,0s] ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] group-data-[open]/item:invisible group-data-[open]/item:scale-90 group-data-[open]/item:opacity-0 group-data-[open]/item:delay-[0s,0s,150ms] group-data-[open]/item:duration-[150ms,150ms,0s] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 motion-reduce:group-data-[open]/item:scale-100 rtl:origin-right'
 /** The card's content is sized by its own text, not by the pill it grows out of. (It stays to be seen until the card has shrunk back: 450 ms, 250 when quick.) */
 const CARD =
-  'group/panel absolute start-0 top-0 w-max max-w-[min(25rem,100cqw-5rem)] rounded-[inherit] outline-none transition-[visibility] duration-[450ms] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] data-[open]:relative data-[closed]:not-[[hidden=until-found]]:invisible motion-reduce:transition-none'
+  'group/panel absolute start-0 top-0 w-max rounded-[inherit] outline-none transition-[visibility] duration-[450ms] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] data-[open]:relative data-[closed]:not-[[hidden=until-found]]:invisible motion-reduce:transition-none'
 const CARD_QUICK =
-  'group/panel absolute start-0 top-0 w-max max-w-[min(25rem,100cqw-5rem)] rounded-[inherit] outline-none transition-[visibility] duration-[250ms] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] data-[open]:relative data-[closed]:not-[[hidden=until-found]]:invisible motion-reduce:transition-none'
+  'group/panel absolute start-0 top-0 w-max rounded-[inherit] outline-none transition-[visibility] duration-[250ms] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] data-[open]:relative data-[closed]:not-[[hidden=until-found]]:invisible motion-reduce:transition-none'
 /** The content leaves fast, and arrives once the card has room for it. */
 const CONTENT =
   'flex flex-col gap-3 p-7 text-base text-pretty transition-[opacity,translate] delay-150 duration-[400ms] ease-out group-data-[closed]/panel:translate-y-4 group-data-[closed]/panel:opacity-0 group-data-[closed]/panel:delay-0 group-data-[closed]/panel:duration-150 group-data-[starting-style]/panel:translate-y-4 group-data-[starting-style]/panel:opacity-0 motion-reduce:group-data-[closed]/panel:translate-y-0 motion-reduce:group-data-[starting-style]/panel:translate-y-0'
@@ -491,7 +489,7 @@ function step(s: Spring, stiffness: number, damping: number, dt: number) {
  * aims each tile's springs at its new rest, and writes height, space and corners every frame
  * until they rest. Returns the cleanup.
  */
-function bindTiles(root: HTMLElement, feel: () => { k: number; c: number }, gap: number, radius: number, motion: boolean) {
+function bindTiles(root: HTMLElement, feel: () => { k: number; c: number }, gap: number, radius: number, seam: number, motion: boolean) {
   const tiles = new WeakMap<HTMLElement, Tile>()
   const placed = new WeakMap<HTMLElement, string>()
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -556,7 +554,7 @@ function bindTiles(root: HTMLElement, feel: () => { k: number; c: number }, gap:
       const above = i > 0 && open[i - 1]
       const below = i < hosts.length - 1 && open[i + 1]
       const rest = {
-        marginTop: open[i] ? gap : i === 0 || above ? 0 : -1,
+        marginTop: open[i] ? gap : i === 0 || above ? 0 : -seam,
         marginBottom: open[i] ? gap : 0,
         top: open[i] || i === 0 || above ? radius : 0,
         bottom: open[i] || i === hosts.length - 1 || below ? radius : 0,
@@ -626,8 +624,9 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
   const root = useRef<HTMLDivElement>(null)
   const quick = useGlassTempo(tempo ?? tokens.glassTempo) === 'quick'
   const motion = tokens.motion !== false
-  const gap = tokens.itemGap ?? GAP
-  const radius = tokens.itemRadius ?? CORNER
+  const gap = tokens.pixels(tokens.itemGap ?? tokens.dimensions.tileGap)
+  const seam = tokens.pixels(1)
+  const radius = tokens.pixels(tokens.itemRadius ?? tokens.dimensions.tileRadius)
   const blur = ownBlur ?? tokens.glassBlur ?? BLUR
   const optics = useMemo(() => componentOptics(OPTICS, tokens, ownOptics), [tokens, ownOptics])
   // (Read on every frame: a change of tempo or bounce takes effect at once.)
@@ -642,8 +641,8 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
   const [entries, setEntries] = useState<Entry[]>([])
   useEffect(() => {
     if (!root.current) return
-    return variant === 'tiles' ? bindTiles(root.current, () => feel.current, gap, radius, motion) : bindPills(root.current, setEntries, () => time.current, motion)
-  }, [variant, gap, radius, motion])
+    return variant === 'tiles' ? bindTiles(root.current, () => feel.current, gap, radius, seam, motion) : bindPills(root.current, setEntries, () => time.current, motion)
+  }, [variant, gap, radius, seam, motion])
   // The up, down and close buttons open and close through a controller: yours, or the accordion's own.
   const own = useMemo(() => createAccordionController(), [])
   const controller = given ?? own
@@ -662,9 +661,9 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
         ...optics,
         dark: { ...DARK, tintColor: panel.color, tint: darkTint, ...(optics?.borderColor ? { borderColor: optics.borderColor } : null), ...(optics?.borderAlpha !== undefined ? { borderAlpha: optics.borderAlpha } : null), ...optics?.dark },
       },
-      look: { '--glass-accordion-tint': `${Math.min(1, Math.max(0, tint)) * 100}%`, '--glass-accordion-dark': `color-mix(in srgb, ${panel.color} ${Math.min(1, Math.max(0, darkTint)) * 100}%, transparent)`, '--glass-accordion-blur': `${Math.max(0, blur)}px` } as CSSProperties,
+      look: { '--glass-accordion-tint': `${Math.min(1, Math.max(0, tint)) * 100}%`, '--glass-accordion-dark': `color-mix(in srgb, ${panel.color} ${Math.min(1, Math.max(0, darkTint)) * 100}%, transparent)`, '--glass-accordion-blur': tokens.cssLength(`${Math.max(0, blur)}px`) } as CSSProperties,
     }),
-    [variant, quick, tint, blur, optics, panel, darkTint],
+    [variant, quick, tint, blur, optics, panel, darkTint, tokens],
   )
   if (variant === 'tiles')
     return (
@@ -717,7 +716,7 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
 export function GlassAccordionList({ children, className = '', ...rest }: GlassAccordionListProps) {
   const tokens = useGlassTokens('GlassAccordion', 'GlassAccordionList')
   return (
-    <div role="list" style={{ gap: tokens.itemGap }} className={`flex flex-col items-start gap-3 ${className}`} {...rest}>
+    <div role="list" style={{ gap: tokens.cssLength(tokens.itemGap) }} className={`flex flex-col items-start gap-3 ${className}`} {...rest}>
       {children}
     </div>
   )
@@ -729,7 +728,12 @@ export function GlassAccordionItem({ children, className = '', style, value, ...
   const glass = useContext(GlassContext)
   if (glass?.variant === 'tiles')
     return (
-      <AccordionItem data-glass-host="" data-glass-accordion-item="" className={`${TILE} ${FALLBACK} ${className}`} style={{ ...glass?.look, ...(style as CSSProperties) }} value={value} {...rest}>
+      <AccordionItem data-glass-host="" data-glass-accordion-item="" className={`${TILE} ${FALLBACK} ${className}`} style={{
+        ...glass?.look,
+        ['--glass-tile-gap' as string]: tokens.cssLength(`${tokens.itemGap ?? tokens.dimensions.tileGap}px`),
+        ['--glass-tile-radius' as string]: tokens.cssLength(`${tokens.itemRadius ?? tokens.dimensions.tileRadius}px`),
+        ...(style as CSSProperties),
+      }} value={value} {...rest}>
         {/* The glass layer must be the host's first child. */}
         <GlassLayer material="clear" tint={glass?.tint ?? TINT} blur={glass?.blur ?? BLUR} swell={false} slack={SLACK} except={TILES} optics={glass?.optics ?? OPTICS} />
         {/* A slight shadow, under the glass: an outer box-shadow never paints inside its own box. */}
@@ -738,7 +742,7 @@ export function GlassAccordionItem({ children, className = '', style, value, ...
       </AccordionItem>
     )
   return (
-    <AccordionItem role="listitem" data-glass-host="" data-glass-accordion-item={value ?? ''} className={`${PILL} ${FROST} ${className}`} style={{ ...glass?.look, borderRadius: tokens.itemRadius, ...(style as CSSProperties) }} value={value} {...rest}>
+    <AccordionItem role="listitem" data-glass-host="" data-glass-accordion-item={value ?? ''} className={`${PILL} ${FROST} ${className}`} style={{ ...glass?.look, borderRadius: tokens.cssLength(tokens.itemRadius ?? tokens.dimensions.pillRadius), ...(style as CSSProperties) }} value={value} {...rest}>
       {/* The glass layer must be the host's first child. */}
       <GlassLayer material="clear" tint={glass?.tint ?? TINT} blur={glass?.blur ?? BLUR} swell={false} slack={ROOM} except={PILLS} optics={glass?.optics ?? OPTICS} />
       {/* A slight shadow, under the glass: an outer box-shadow never paints inside its own box. */}
@@ -762,7 +766,7 @@ export function GlassAccordionTrigger({ children, className = '', ...rest }: Gla
     return (
       <AccordionHeader className="flex">
         <AccordionTrigger
-          style={{ padding: tokens.triggerPadding }}
+          style={{ padding: tokens.cssLength(tokens.triggerPadding) }}
           className={`group/trigger flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-lg py-2.5 text-left text-base font-semibold outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] data-[disabled]:cursor-not-allowed data-[disabled]:no-underline data-[disabled]:opacity-40 ${className}`}
           {...rest}
         >
@@ -784,7 +788,7 @@ export function GlassAccordionTrigger({ children, className = '', ...rest }: Gla
     )
   return (
     <AccordionHeader data-glass-accordion-heading="" className={HEADING}>
-      <AccordionTrigger style={{ padding: tokens.triggerPadding }} className={`${glass?.quick ? LABEL_QUICK : LABEL} ${className}`} {...rest}>
+      <AccordionTrigger style={{ padding: tokens.cssLength(tokens.triggerPadding), height: tokens.cssLength(tokens.dimensions.triggerHeight) }} className={`${glass?.quick ? LABEL_QUICK : LABEL} ${className}`} {...rest}>
         <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none size-7 shrink-0">
           <circle cx="12" cy="12" r="10" />
           <path d="M8 12h8M12 8v8" />
@@ -807,12 +811,12 @@ export function GlassAccordionContent({ children, className = '', ...rest }: Gla
     return (
       // (It stays to be seen until the spring has closed it: 0.7 s covers the bounce, 0.4 s when quick.)
       <AccordionPanel data-glass-accordion-panel="" className={`group/panel overflow-hidden transition-[visibility] ${glass.quick ? 'duration-400' : 'duration-700'} data-[closed]:not-[[hidden=until-found]]:invisible motion-reduce:transition-none`} {...rest}>
-        <div style={{ padding: tokens.contentPadding }} className={`pb-2.5 text-base leading-relaxed text-current/70 ${ANSWER} ${className}`}>{children}</div>
+        <div style={{ padding: tokens.cssLength(tokens.contentPadding) }} className={`pb-2.5 text-base leading-relaxed text-current/70 ${ANSWER} ${className}`}>{children}</div>
       </AccordionPanel>
     )
   return (
-    <AccordionPanel data-glass-accordion-panel="" tabIndex={-1} className={glass?.quick ? CARD_QUICK : CARD} {...rest}>
-      <div style={{ padding: tokens.contentPadding }} className={`${glass?.quick ? CONTENT_QUICK : CONTENT} ${className}`}>{children}</div>
+    <AccordionPanel data-glass-accordion-panel="" tabIndex={-1} style={{ maxWidth: `min(${tokens.cssLength(`${tokens.dimensions.panelWidth}px`)}, 100cqw - ${tokens.cssLength(`${tokens.dimensions.controlsWidth}px`)})` }} className={glass?.quick ? CARD_QUICK : CARD} {...rest}>
+      <div style={{ padding: tokens.cssLength(tokens.contentPadding) }} className={`${glass?.quick ? CONTENT_QUICK : CONTENT} ${className}`}>{children}</div>
     </AccordionPanel>
   )
 }
@@ -848,11 +852,12 @@ const icon = (path: string) => (
 
 /** Opens the item above the open one, without closing the card. Dimmed when there is none. */
 export function GlassAccordionPrevious({ children, onClick, ...rest }: GlassAccordionControlProps) {
+  const Intl = useIntl()
   const tokens = useGlassTokens('GlassAccordion', 'GlassAccordionPrevious')
   const steps = useContext(StepsContext)
   const to = steps?.next(-1)
   return (
-    <Control style={{ color: tokens.colorText }} aria-label="Previous" shown={!!steps?.open} disabled={!to} onClick={(event, details) => (steps?.step(-1), onClick?.(event, details))} {...rest}>
+    <Control style={{ color: tokens.colorText }} aria-label={Intl.get('previous_item')} shown={!!steps?.open} disabled={!to} onClick={(event, details) => (steps?.step(-1), onClick?.(event, details))} {...rest}>
       {children ?? icon('m18 15-6-6-6 6')}
     </Control>
   )
@@ -860,11 +865,12 @@ export function GlassAccordionPrevious({ children, onClick, ...rest }: GlassAcco
 
 /** Opens the item below the open one, without closing the card. Dimmed when there is none. */
 export function GlassAccordionNext({ children, onClick, ...rest }: GlassAccordionControlProps) {
+  const Intl = useIntl()
   const tokens = useGlassTokens('GlassAccordion', 'GlassAccordionNext')
   const steps = useContext(StepsContext)
   const to = steps?.next(1)
   return (
-    <Control style={{ color: tokens.colorText }} aria-label="Next" shown={!!steps?.open} disabled={!to} onClick={(event, details) => (steps?.step(1), onClick?.(event, details))} {...rest}>
+    <Control style={{ color: tokens.colorText }} aria-label={Intl.get('next_item')} shown={!!steps?.open} disabled={!to} onClick={(event, details) => (steps?.step(1), onClick?.(event, details))} {...rest}>
       {children ?? icon('m6 9 6 6 6-6')}
     </Control>
   )
@@ -872,11 +878,12 @@ export function GlassAccordionNext({ children, onClick, ...rest }: GlassAccordio
 
 /** Closes the open card, and focus returns to its pill. */
 export function GlassAccordionClose({ children, onClick, ...rest }: GlassAccordionControlProps) {
+  const Intl = useIntl()
   const tokens = useGlassTokens('GlassAccordion', 'GlassAccordionClose')
   const steps = useContext(StepsContext)
   return (
     <Control style={{ color: tokens.colorText }}
-      aria-label="Close"
+      aria-label={Intl.get('close')}
       shown={!!steps?.open}
       onClick={(event, details) => {
         // (Safari does not focus a button it is pressed with: focus goes back to the pill from here.)

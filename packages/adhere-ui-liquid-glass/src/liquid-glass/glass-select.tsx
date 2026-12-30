@@ -16,6 +16,7 @@
 // Without WebGL2 it is a plain frosted list.
 
 import { useGlassTokens } from '../theme/context'
+import { useIntl } from '../intl'
 import {
   Select,
   SelectContent,
@@ -54,7 +55,7 @@ export type GlassSelectProps = {
   placeholder?: string
   /** A field over the options that narrows them as you type; the text is its placeholder and its name (`Search cities`). For a long list. An option whose label is not plain text is found by its text on the page. */
   search?: string
-  /** Shown when nothing matches the search. Default `No results`. */
+  /** Shown when nothing matches the search. Defaults to the localized empty message. */
   empty?: ReactNode
   disabled?: boolean
   name?: string
@@ -74,8 +75,11 @@ const matched = (text: string, query: string) => {
   return ranges.length ? matchSegments(text, ranges).map((s, i) => (s.match ? s.text : <span key={i} className="opacity-60">{s.text}</span>)) : text
 }
 
-export function GlassSelect({ label, options, value, defaultValue, onValueChange, placeholder, search, empty = 'No results', disabled, name, tempo, surface, className = '' }: GlassSelectProps) {
+export function GlassSelect({ label, options, value, defaultValue, onValueChange, placeholder, search, empty: ownEmpty, disabled, name, tempo, surface, className = '' }: GlassSelectProps) {
+  const Intl = useIntl()
+  const empty = ownEmpty === undefined ? Intl.get('no_results') : ownEmpty
   const tokens = useGlassTokens('GlassSelect')
+  const dims = tokens.dimensions
   const popup = useGlassPopup({ glassTokens: tokens, matchWidth: true, tempo, surface })
   const controlled = value !== undefined ? { value } : {}
   const initial = defaultValue !== undefined ? { defaultValue } : {}
@@ -96,7 +100,7 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
       value={o.value}
       label={typeof o.label === 'string' ? o.label : undefined}
       disabled={o.disabled}
-      style={{ '--glass-i': i, height: tokens.optionHeight } as CSSProperties}
+      style={{ '--glass-i': i, height: tokens.cssLength(tokens.optionHeight ?? dims.optionHeight) } as CSSProperties}
       className={`relative flex h-10 cursor-pointer items-center rounded-2xl px-3.5 font-medium outline-none select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-black/8 data-[selected]:font-semibold dark:data-[highlighted]:bg-white/12${search ? ' justify-between gap-3' : ''}`}
     >
       {search && typeof o.label === 'string' ? <span className="min-w-0 truncate">{matched(o.label, query)}</span> : o.label}
@@ -143,10 +147,11 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
       disabled={disabled}
       name={name}
     >
-      <div className={`flex w-64 flex-col gap-2 ${className}`}>
+      <div className={`flex w-64 flex-col gap-2 ${className}`} style={{ width: /(^|\s)!?w-/.test(className) ? undefined : tokens.cssLength(tokens.dimensionOverrides?.width) }}>
         <SelectLabel className="text-sm font-medium text-neutral-900 dark:text-white">{label}</SelectLabel>
         <SelectTrigger
           data-glass-host=""
+          style={{ height: tokens.cssLength(tokens.dimensionOverrides?.height ?? tokens.controlHeight ?? dims.height), borderRadius: tokens.cssLength(tokens.borderRadius) }}
           className="flex h-12 w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 pr-4 pl-5 text-[15px] font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
         >
           <GlassPopupAnchor popup={popup} />
@@ -159,8 +164,8 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
       <SelectContent
         data-glass-popup=""
         data-glass-skip=""
-        sideOffset={12}
-        style={{ borderRadius: tokens.popupRadius }}
+        sideOffset={tokens.pixels(dims.popupOffset)}
+        style={{ borderRadius: tokens.cssLength(tokens.popupRadius ?? dims.popupRadius) }}
         className="rounded-3xl p-1.5 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
       >
         <GlassPopupSurface popup={popup} />
@@ -168,7 +173,7 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
           // One content for the glass to carry: the field and the list arrive and leave together.
           <div data-glass-list="">
             <div data-glass-item="" style={{ '--glass-i': 0 } as CSSProperties}>
-              <div className="flex h-10 items-center gap-2.5 px-3.5">
+              <div className="flex h-10 items-center gap-2.5 px-3.5" style={{ height: tokens.cssLength(dims.searchHeight) }}>
                 <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-4 shrink-0 opacity-60">
                   <circle cx="11" cy="11" r="7" />
                   <path d="m20 20-4-4" />

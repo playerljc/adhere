@@ -34,10 +34,10 @@ function controlTheme(tk, theme, override = {}) {
     const { springs, layer } = tk.glassPhysics ?? {};
     const blur = tk.lensOptics?.frostBlur ?? tk.glassBlur;
     const fallback = {
-        borderWidth: tk.lineWidth,
+        borderWidth: tk.cssLength(tk.lineWidth),
         borderStyle: tk.lineType,
         borderColor: tk.colorBorder,
-        backdropFilter: blur === undefined ? undefined : `blur(${(0, engine_1.finite)(blur, 0, 0, 128)}px)`,
+        backdropFilter: blur === undefined ? undefined : `blur(${tk.cssLength(`${(0, engine_1.finite)(blur, 0, 0, 128)}px`)})`,
     };
     // An explicitly supplied solid fill wins over the inherited palette gradient.
     if (override.accent)

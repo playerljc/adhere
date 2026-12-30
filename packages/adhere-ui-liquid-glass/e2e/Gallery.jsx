@@ -132,7 +132,7 @@ function Navigation({ current, onChoose }) {
 // 组合组件的独立页会复用父目录内的演示外壳或样式。
 const extraSources = {
   Basic: ['index.less'],
-  LiquidGlassProvider: ['index.less'],
+  LiquidGlassProvider: ['RemPreview.jsx', 'IntlPreview.jsx', 'index.less'],
   GlassAccordion: ['Guide.jsx'],
   GlassCarousel: ['Gallery.jsx', 'posters.less'],
   GlassMenu: ['ActionMenu.jsx'],

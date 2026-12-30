@@ -1,4 +1,4 @@
-import { type GlassTokenValues } from "../theme/context.js";
+import { useGlassTokens, type GlassTokenValues } from "../theme/context.js";
 import { type GlassPhysics } from "../theme/engine.js";
 import { type ReactNode } from 'react';
 import { type GlassTempo } from "./engine.js";
@@ -18,12 +18,13 @@ export declare const surfaceCard: (dark: GlassPanelDark) => {
 type PopupTokens = GlassTokenValues & {
     popupMotion?: GlassPhysics['popup'] & Pick<GlassPhysics, 'gooey' | 'morph' | 'menu'>;
 };
-declare function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: GlassPopupFrom, initial: PopupTokens, initialSurface: PopupTokens): {
+type PopupSizing = PopupTokens & Pick<ReturnType<typeof useGlassTokens>, 'pixels' | 'cssLength'>;
+declare function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: GlassPopupFrom, initial: PopupSizing, initialSurface: PopupSizing): {
     setTrigger: (canvas: HTMLCanvasElement | null) => () => void;
     setPanel: (canvas: HTMLCanvasElement | null, hold: HTMLElement | null, cardShadow: HTMLElement | null) => () => void;
     setTempo: (next: GlassTempo | undefined) => void;
     setSurface: (next: GlassSurface) => void;
-    setTokens: (tokens: PopupTokens, panel: PopupTokens) => void;
+    setTokens: (tokens: PopupSizing, panel: PopupSizing) => void;
 };
 export type GlassPopup = ReturnType<typeof createMorph>;
 /**
@@ -59,7 +60,7 @@ export declare const GlassPopupContext: import("react").Context<{
     setPanel: (canvas: HTMLCanvasElement | null, hold: HTMLElement | null, cardShadow: HTMLElement | null) => () => void;
     setTempo: (next: GlassTempo | undefined) => void;
     setSurface: (next: GlassSurface) => void;
-    setTokens: (tokens: PopupTokens, panel: PopupTokens) => void;
+    setTokens: (tokens: PopupSizing, panel: PopupSizing) => void;
 } | null>;
 /** The surface's share of the glass: the first child of the popup's content. */
 export declare function GlassPopupSurface({ popup: morph }: {
