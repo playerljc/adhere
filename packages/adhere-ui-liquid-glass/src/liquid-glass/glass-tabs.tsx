@@ -16,6 +16,7 @@
 // change `highlightClassName` to recolour the lens. COPY VERBATIM. MIT.
 
 import { useGlassTokens } from '../theme/context'
+import { DirectionScope, useDirection } from '../theme/direction'
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
 import type { ReactNode } from 'react'
 
@@ -26,6 +27,7 @@ import { DEFAULT_SURFACE, useGlassSurface, type GlassSurface } from './glass-sur
 export type GlassTabOption<T extends string> = { value: T; label: ReactNode; icon?: ReactNode; 'aria-label'?: string }
 
 export type GlassTabsProps<T extends string> = {
+  dir?: 'ltr' | 'rtl'
   options: readonly GlassTabOption<T>[]
   value: T | null
   onValueChange: (value: T) => void
@@ -64,6 +66,7 @@ const stacked = {
 
 export function GlassTabs<T extends string>({
   options,
+  dir,
   value,
   onValueChange,
   orientation = 'horizontal',
@@ -75,6 +78,7 @@ export function GlassTabs<T extends string>({
   ...aria
 }: GlassTabsProps<T>) {
   const tokens = useGlassTokens('GlassTabs')
+  const { dir: effectiveDir } = useDirection(dir)
   // Frosted or hybrid, the track is glass too, and the lens over it bends it.
   const glass = useGlassSurface(surface, highlightClassName || /(^|\s)!?bg-/.test(className) ? 'liquid' : tokens.glassSurface ?? DEFAULT_SURFACE) // (A track or a highlight in a colour of yours is that of `liquid`.)
   const frosted = glass !== 'liquid'
@@ -84,6 +88,7 @@ export function GlassTabs<T extends string>({
   const corners = /(^|\s)!?rounded-/.test(className) ? '' : vertical ? stacked[size] : 'rounded-full'
   return (
     <SegmentedControl<T>
+      dir={effectiveDir}
       aria-label={aria['aria-label']}
       value={value}
       onValueChange={(next) => {
@@ -95,38 +100,40 @@ export function GlassTabs<T extends string>({
       style={{ gap: tokens.cssLength(tokens.itemGap) }}
       className={`relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} ${frosted ? 'bg-white/70 backdrop-blur-md dark:bg-neutral-800/70' : `bg-black/[0.05] dark:bg-white/[0.08] ${/(^|\s)!?bg-/.test(className) ? '' : COVERED}`} p-1 ${className}`}
     >
-      {/* The glass layer must be the host's first child. */}
-      {frosted && <GlassLayer surface={glass} swell={false} optics={TRACK} />}
-      <GlassLens glassTokens={tokens} value={value} orientation={orientation} surface={glass} />
-      {options.map((o) => {
-        const selected = o.value === value
-        return (
-          <SegmentedControlItem
-            key={o.value}
-            value={o.value}
-            style={{ height: tokens.cssLength(height), paddingInline: tokens.cssLength(tokens.itemPadding), color: selected ? tokens.activeColor ?? tokens.colorPrimary : undefined }}
-            aria-label={o['aria-label']}
-            className={`relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${sizes[size]} ${
-              frosted
-                ? 'text-neutral-900 dark:text-white'
-                : selected
-                ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400'
-                : `text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white ${LABEL_OVER_TEXT}`
-            }`}
-          >
-            {selected && (
-              <span
-                aria-hidden
-                data-glass-highlight=""
-                style={{ backgroundColor: highlightClassName ? undefined : tokens.activeBg ?? tokens.colorPrimaryBg }}
-                className={`absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0 ${highlight}`}
-              />
-            )}
-            {o.icon && <span className="relative z-20 flex">{o.icon}</span>}
-            {o.label !== undefined && o.label !== null && o.label !== '' && <span className="relative z-20">{o.label}</span>}
-          </SegmentedControlItem>
-        )
-      })}
+      <DirectionScope dir={dir}>
+        {/* The glass layer must be the host's first child. */}
+        {frosted && <GlassLayer surface={glass} swell={false} optics={TRACK} />}
+        <GlassLens glassTokens={tokens} value={value} orientation={orientation} surface={glass} />
+        {options.map((o) => {
+          const selected = o.value === value
+          return (
+            <SegmentedControlItem
+              key={o.value}
+              value={o.value}
+              style={{ height: tokens.cssLength(height), paddingInline: tokens.cssLength(tokens.itemPadding), color: selected ? tokens.activeColor ?? tokens.colorPrimary : undefined }}
+              aria-label={o['aria-label']}
+              className={`relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${sizes[size]} ${
+                frosted
+                  ? 'text-neutral-900 dark:text-white'
+                  : selected
+                  ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400'
+                  : `text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white ${LABEL_OVER_TEXT}`
+              }`}
+            >
+              {selected && (
+                <span
+                  aria-hidden
+                  data-glass-highlight=""
+                  style={{ backgroundColor: highlightClassName ? undefined : tokens.activeBg ?? tokens.colorPrimaryBg }}
+                  className={`absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0 ${highlight}`}
+                />
+              )}
+              {o.icon && <span className="relative z-20 flex">{o.icon}</span>}
+              {o.label !== undefined && o.label !== null && o.label !== '' && <span className="relative z-20">{o.label}</span>}
+            </SegmentedControlItem>
+          )
+        })}
+      </DirectionScope>
     </SegmentedControl>
   )
 }

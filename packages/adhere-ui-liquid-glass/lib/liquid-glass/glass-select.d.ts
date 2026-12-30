@@ -9,6 +9,7 @@ export type GlassSelectOption = {
     group?: string;
 };
 export type GlassSelectProps = {
+    dir?: 'ltr' | 'rtl';
     label: ReactNode;
     options: GlassSelectOption[];
     value?: string | null;
@@ -27,5 +28,5 @@ export type GlassSelectProps = {
     surface?: GlassSurface;
     className?: string;
 };
-export declare function GlassSelect({ label, options, value, defaultValue, onValueChange, placeholder, search, empty: ownEmpty, disabled, name, tempo, surface, className }: GlassSelectProps): import("react").JSX.Element;
+export declare function GlassSelect(props: GlassSelectProps): import("react").JSX.Element;
 export default GlassSelect;

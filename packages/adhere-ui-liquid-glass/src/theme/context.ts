@@ -7,9 +7,10 @@ import { toast } from '@ui-sdk/react/toast';
 import { type GlassDimensions, componentDimensions } from './dimensions';
 import { type GlassRem, pxOnly } from './rem';
 import { type ResolvedTheme, forComponent, merge, resolveTheme } from './resolve';
-import type { ComponentsConfig, GlassComponentName, LiquidGlassToken, ThemeMode } from './types';
+import type { ComponentsConfig, GlassComponentName, GlassDirection, LiquidGlassToken, ThemeMode } from './types';
 
 export type GlassTokenValues = Partial<LiquidGlassToken> & {
+  direction?: GlassDirection;
   scopeId?: string;
   attributes?: Record<string, string>;
 };

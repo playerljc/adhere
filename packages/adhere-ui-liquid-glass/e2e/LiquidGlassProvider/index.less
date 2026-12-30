@@ -59,6 +59,11 @@
   &-column {
     display: grid;
     gap: 14px;
+
+    // 给两侧的开关画布预留阴影空间。
+    > :first-child {
+      margin-inline: 16px;
+    }
   }
 
   &-panel {
@@ -112,6 +117,7 @@
   }
 }
 
+.lg-direction,
 .lg-rem,
 .lg-intl {
   margin-top: 40px;
@@ -218,6 +224,81 @@
     &[data-scene='2'] {
       background: linear-gradient(140deg, #8b4857, #40366e);
     }
+  }
+}
+
+.lg-direction {
+  &-settings,
+  &-settings label {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  &-settings {
+    gap: 14px 20px;
+    margin: 20px 0;
+    font-size: 14px;
+    accent-color: #176b57;
+
+    select {
+      padding: 6px;
+      color: inherit;
+      font: inherit;
+      background: #f5f8f7;
+      border: 1px solid #d5dad7;
+      border-radius: 8px;
+    }
+  }
+
+  &-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 12px;
+  }
+
+  &-sample {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    min-width: 0;
+    padding: 16px;
+    color: #173c36;
+    background: radial-gradient(ellipse at 86% 20%, #faf6ca, transparent 56%),
+      linear-gradient(130deg, #9ad8d0, #ddedf7);
+    border-radius: 16px;
+
+    &[data-mode='dark'] {
+      color: #f1fff8;
+      background: linear-gradient(135deg, #28625c, #1a2841);
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    output {
+      padding: 4px 8px;
+      font-size: 12px;
+      background: rgb(255 255 255 / 30%);
+      border-radius: 8px;
+    }
+  }
+
+  &-flow {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
   }
 }
 

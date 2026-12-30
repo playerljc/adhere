@@ -30,6 +30,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // that (the roving focus, disabled items that stay reachable, ARIA); the kit's engine owns the
 // glass. Needs @ui-sdk/core and @ui-sdk/react. COPY VERBATIM. MIT.
 import { useGlassTokens } from "../theme/context.js";
+import { DirectionScope, useDirection } from "../theme/direction.js";
 import { sizeSuffix } from "../theme/formSizes.js";
 import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from '@ui-sdk/react/toolbar';
 import { Children, cloneElement, createContext, isValidElement, useContext, useEffect, useRef, useState, } from 'react';
@@ -40,12 +41,13 @@ const GroupContext = createContext({ size: 'md', vertical: false });
 /** Whether a toolbar is around: the outermost group is the toolbar, the groups in it are its groups. */
 const Bar = createContext(false);
 /** The group's element: the toolbar itself, or a group of the toolbar it is nested in. */
-function Frame({ children, orientation, disabled, loop, ...rest }) {
+function Frame({ children, orientation, disabled, loop, dir, ...rest }) {
     const nested = useContext(Bar);
+    const { dir: effectiveDir } = useDirection(dir);
     if (nested) {
-        return (_jsx(ToolbarGroup, { disabled: disabled, ...rest, children: children }));
+        return (_jsx(ToolbarGroup, { dir: effectiveDir, disabled: disabled, ...rest, children: _jsx(DirectionScope, { dir: dir, children: children }) }));
     }
-    return (_jsx(Toolbar, { orientation: orientation, disabled: disabled, loop: loop, ...rest, children: _jsx(Bar.Provider, { value: true, children: children }) }));
+    return (_jsx(Toolbar, { dir: effectiveDir, orientation: orientation, disabled: disabled, loop: loop, ...rest, children: _jsx(Bar.Provider, { value: true, children: _jsx(DirectionScope, { dir: dir, children: children }) }) }));
 }
 // The body: its padding, and its corners when stacked (an item's half height plus the padding,
 // so the items sit concentric in the corners). Side by side it is a pill.
@@ -95,8 +97,9 @@ export function GlassButtonGroup({ children, orientation = 'horizontal', size = 
     return (_jsxs(Frame, { "data-adhere-liquid-glass": '', ...tokens.attributes, orientation: orientation, disabled: disabled, loop: loop, "data-glass-host": "", style: white ? { backgroundColor: tokens.colorPrimary, color: tokens.colorTextLightSolid, ...rest.style } : rest.style, "data-glass-tempo": tempo ?? tokens.glassTempo, "data-glass-fill": popup && material === 'tinted' ? '' : undefined, className: `inline-flex shrink-0 ${vertical ? 'flex-col items-stretch' : 'items-center'} ${corners} ${bodies[size].pad} font-semibold whitespace-nowrap select-none ${fallback[material]} ${white} ${className}`, ...rest, children: [popup ? _jsx(GlassPopupAnchor, { popup: popup }) : _jsx(GlassLayer, { glassTokens: tokens, material: material, surface: glass, tint: tint, optics: vertical ? STACKED : undefined }), _jsx(GroupContext.Provider, { value: { size, vertical }, children: children })] }));
 }
 /** One action of the group: a plain button that lies in the group's glass. */
-export function GlassButtonGroupItem({ children, asChild = false, reveal, className = '', type = 'button', ...rest }) {
+export function GlassButtonGroupItem({ children, asChild = false, reveal, className = '', type = 'button', dir, ...rest }) {
     const tokens = useGlassTokens('GlassButtonGroup', 'GlassButtonGroupItem');
+    const { dir: effectiveDir } = useDirection(dir);
     const { size } = useContext(GroupContext);
     const suffix = sizeSuffix[size];
     const height = tokens.cssLength(tokens.dimensionOverrides?.[`itemHeight${suffix}`]);
@@ -142,35 +145,37 @@ export function GlassButtonGroupItem({ children, asChild = false, reveal, classN
         }
         : { ...rest, style: { height, minWidth: height, gap, paddingInline: tokens.cssLength(pad), ...style } };
     const shape = opening ? `transition-[padding] ${GLASS_REVEAL}` : '';
-    const face = opening ? (_jsx(GlassReveal, { word: reveal, shown: open, keep: true, children: children })) : (_jsx(GlassSwap, { children: children }));
+    const face = (_jsx(DirectionScope, { dir: dir, children: opening ? (_jsx(GlassReveal, { word: reveal, shown: open, keep: true, children: children })) : (_jsx(GlassSwap, { children: children })) }));
     // In a group it is an item of the toolbar: the arrow keys reach it, and it holds the tab stop
     // when it was focused last. A link stays a link. (The child's own classes are merged in.)
     if (bar) {
-        return (_jsx(ToolbarButton, { "data-adhere-liquid-glass": '', ...tokens.attributes, render: asChild ? Children.only(children) : undefined, type: type, className: `${classes} ${shape} ${className}`, ...reach, children: asChild ? undefined : face }));
+        return (_jsx(ToolbarButton, { "data-adhere-liquid-glass": '', ...tokens.attributes, dir: effectiveDir, render: asChild ? Children.only(children) : undefined, type: type, className: `${classes} ${shape} ${className}`, ...reach, children: asChild ? undefined : face }));
     }
     // On its own, outside any group: a plain button.
     if (asChild) {
         const child = Children.only(children);
-        return cloneElement(child, { "data-adhere-liquid-glass": "", ...tokens.attributes, ...reach, className: `${classes} ${child.props.className ?? ''} ${className}` });
+        return cloneElement(child, { "data-adhere-liquid-glass": "", ...tokens.attributes, ...reach, dir: child.props.dir ?? effectiveDir, className: `${classes} ${child.props.className ?? ''} ${className}` });
     }
-    return (_jsx("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, type: type, className: `${classes} ${shape} ${className}`, ...reach, children: face }));
+    return (_jsx("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, dir: effectiveDir, type: type, className: `${classes} ${shape} ${className}`, ...reach, children: face }));
 }
 /** A hairline between two items. It turns with the group. */
-export function GlassButtonGroupSeparator({ className = '' }) {
+export function GlassButtonGroupSeparator({ className = '', dir }) {
     const tokens = useGlassTokens('GlassButtonGroup', 'GlassButtonGroupSeparator');
+    const { dir: effectiveDir } = useDirection(dir);
     const { size, vertical } = useContext(GroupContext);
     const bar = useContext(Bar);
-    const line = (_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "separator", style: { backgroundColor: tokens.separatorColor ?? tokens.colorSplit, height: vertical ? undefined : tokens.cssLength(tokens.dimensions[`itemHeight${sizeSuffix[size]}`] / 2), [vertical ? 'height' : 'width']: tokens.cssLength(tokens.separatorWidth ?? tokens.dimensions.separatorWidth) }, "aria-orientation": vertical ? 'horizontal' : 'vertical', className: `shrink-0 bg-current opacity-20 ${vertical ? 'mx-2.5 my-0.5 h-px' : `mx-0.5 ${rules[size]} w-px`} ${className}` }));
+    const line = (_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "separator", dir: effectiveDir, style: { backgroundColor: tokens.separatorColor ?? tokens.colorSplit, height: vertical ? undefined : tokens.cssLength(tokens.dimensions[`itemHeight${sizeSuffix[size]}`] / 2), [vertical ? 'height' : 'width']: tokens.cssLength(tokens.separatorWidth ?? tokens.dimensions.separatorWidth) }, "aria-orientation": vertical ? 'horizontal' : 'vertical', className: `shrink-0 bg-current opacity-20 ${vertical ? 'mx-2.5 my-0.5 h-px' : `mx-0.5 ${rules[size]} w-px`} ${className}` }));
     return bar ? _jsx(ToolbarSeparator, { render: line }) : line;
 }
 /** Text that is not a button: a unit, a count, a label for the items next to it. */
 export function GlassButtonGroupText({ children, className = '', ...rest }) {
     const tokens = useGlassTokens('GlassButtonGroup', 'GlassButtonGroupText');
+    const { dir } = useDirection(rest.dir);
     const { size } = useContext(GroupContext);
     const suffix = sizeSuffix[size];
     const height = tokens.cssLength(tokens.dimensionOverrides?.[`itemHeight${suffix}`]);
     const pad = tokens.itemPadding ?? tokens.dimensionOverrides?.[`itemPadding${suffix}`];
     const gap = tokens.cssLength(tokens.dimensionOverrides?.[`gap${suffix}`]);
-    return (_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: `inline-flex shrink-0 items-center justify-center ${items[size]} font-medium opacity-70 ${className}`, ...rest, style: { color: tokens.textColor, height, minWidth: height, gap, paddingInline: tokens.cssLength(pad), ...rest.style }, children: children }));
+    return (_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, dir: dir, className: `inline-flex shrink-0 items-center justify-center ${items[size]} font-medium opacity-70 ${className}`, ...rest, style: { color: tokens.textColor, height, minWidth: height, gap, paddingInline: tokens.cssLength(pad), ...rest.style }, children: _jsx(DirectionScope, { dir: rest.dir, children: children }) }));
 }
 export default GlassButtonGroup;

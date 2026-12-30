@@ -4,11 +4,13 @@
 // Needs @ui-sdk/core and @ui-sdk/react.
 
 import { Switch as SwitchControl } from '@ui-sdk/react/switch'
-import { useId, useRef, type PointerEvent } from 'react'
+import { useId, useLayoutEffect, useRef, type PointerEvent } from 'react'
 
 import { drawTrack, scaleOptics } from './glass/draw'
 import { controlOptics, pressedLens, saturate, stepSpring, type Spring } from './glass/physics'
 import { useGlassTokens } from '../../theme/context'
+import { useDirection } from '../../theme/direction'
+import type { GlassDirection } from '../../theme/types'
 import { useIntl } from '../../intl'
 import { sizeSuffix } from '../../theme/formSizes'
 import { finite, tune } from '../../theme/engine'
@@ -16,6 +18,7 @@ import { useGlassCanvas } from './glass/useGlassCanvas'
 import { controlTheme, focusRing, useSyncedState, type Theme } from './shared'
 
 export type SwitchProps = {
+  dir?: GlassDirection
   checked?: boolean
   onChange?: (checked: boolean) => void
   label?: string
@@ -24,7 +27,8 @@ export type SwitchProps = {
   /** Checked track fill. Accepts CSS colors and local custom properties. */
   color?: string
   size?: 'sm' | 'md' | 'lg'
-  labelSide?: 'left' | 'right'
+  /** Logical sides follow direction. Explicit left/right always refer to the screen. */
+  labelSide?: 'left' | 'right' | 'start' | 'end'
   disabled?: boolean
   /** Submits with the form around it under this name while on. */
   name?: string
@@ -43,6 +47,7 @@ const MARGIN = { x: 60, top: 50, bottom: 130 }
 const FLICK = { speed: 0.11, window: 80 }
 
 export function Switch({
+  dir,
   checked = false,
   onChange,
   label: ownLabel,
@@ -50,7 +55,7 @@ export function Switch({
   theme,
   color,
   size = 'md',
-  labelSide = 'right',
+  labelSide = 'end',
   disabled = false,
   name,
   lensScale: ownScale,
@@ -58,6 +63,9 @@ export function Switch({
   knobBounce,
 }: SwitchProps) {
   const Intl = useIntl()
+  const controlRef = useRef<HTMLButtonElement>(null)
+  const { dir: effectiveDir, isRTL } = useDirection(dir, controlRef)
+  const labelFirst = labelSide === 'start' || labelSide === (isRTL ? 'right' : 'left')
   const label = ownLabel === undefined ? Intl.get('notifications') : ownLabel
   const tk = useGlassTokens('Switch', undefined, theme)
   const view = controlTheme(tk, theme, {
@@ -95,6 +103,20 @@ export function Switch({
   const drag = useRef<{ id: number; startX: number; startPos: number; moved: boolean; trail: { x: number; t: number }[] } | null>(null)
   const pointerToggled = useRef(false)
 
+  useLayoutEffect(() => {
+    const active = drag.current
+    if (!active) return
+    const button = controlRef.current
+    if (button?.hasPointerCapture(active.id)) button.releasePointerCapture(active.id)
+    drag.current = null
+    // Ignore any trailing click from a press begun in the previous direction.
+    pointerToggled.current = true
+    const s = sim.current
+    s.pressed = false
+    s.dragPos = null
+    s.pos = { x: on ? 1 : 0, v: 0 }
+  }, [isRTL, on])
+
   const { canvasRef, failed } = useGlassCanvas({
     ...view,
     width: (TRACK.w + MARGIN.x * 2) * unit,
@@ -122,7 +144,7 @@ export function Switch({
         y: (MARGIN.top + TRACK.h / 2) * unit,
         length: w,
         height: h,
-        fillEnd: (MARGIN.x + TRACK.w) * unit,
+        fillLength: w,
         track: tokens.track,
         accent: tokens.accent,
         accentDeep: view.palette.accentDeep ? tokens.accentDeep : undefined,
@@ -131,7 +153,7 @@ export function Switch({
       const lens = pressedLens(s.press.x, KNOB, { w: KNOB.w * lensScale, h: KNOB.h * lensScale }, 1, optics)
       return {
         ...lens,
-        x: MARGIN.x + PAD + KNOB.w / 2 + s.pos.x * travel,
+        x: MARGIN.x + PAD + KNOB.w / 2 + (isRTL ? 1 - s.pos.x : s.pos.x) * travel,
         y: MARGIN.top + TRACK.h / 2,
         stretchX: 1,
         stretchY: 1,
@@ -140,9 +162,13 @@ export function Switch({
     },
   })
 
-  const localX = (e: PointerEvent<HTMLButtonElement>) => e.clientX - e.currentTarget.getBoundingClientRect().left
+  const localX = (e: PointerEvent<HTMLButtonElement>) => {
+    const box = e.currentTarget.getBoundingClientRect()
+    return isRTL ? box.right - e.clientX : e.clientX - box.left
+  }
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     if (disabled || e.button !== 0 || drag.current) return
+    pointerToggled.current = false
     e.currentTarget.setPointerCapture(e.pointerId)
     sim.current.pressed = true
     drag.current = { id: e.pointerId, startX: localX(e), startPos: on ? 1 : 0, moved: false, trail: [{ x: localX(e), t: e.timeStamp }] }
@@ -178,13 +204,14 @@ export function Switch({
     setOn(next)
   }
 
+  // Pointer presses toggle on pointerup. Keyboard and label clicks use onCheckedChange.
   const control = (
     <SwitchControl
+      ref={controlRef}
       id={id}
       checked={on}
-      // Pointer presses toggle on pointerup; keyboard and label clicks only arrive here.
       onCheckedChange={(next, details) => {
-        if (!pointerToggled.current) return setOn(next)
+        if (!pointerToggled.current || details.event?.detail === 0) return setOn(next)
         pointerToggled.current = false
         details.cancel()
       }}
@@ -215,17 +242,17 @@ export function Switch({
           <span className="absolute inset-0 motion-safe:transition-opacity motion-safe:duration-200" style={{ background: view.fill, opacity: on ? 1 : 0, transitionDuration }} />
           <span
             className="absolute rounded-full border border-black/10 bg-white motion-safe:transition-transform motion-safe:duration-200"
-            style={{ ...view.fallback, left: PAD * unit, top: PAD * unit, width: KNOB.w * unit, height: KNOB.h * unit, transform: `translateX(${on ? travel * unit : 0}px)`, background: view.knob, transitionDuration }}
+            style={{ ...view.fallback, left: PAD * unit, top: PAD * unit, width: KNOB.w * unit, height: KNOB.h * unit, transform: `translateX(${on !== isRTL ? travel * unit : 0}px)`, background: view.knob, transitionDuration }}
           />
         </span>
       )}
     </SwitchControl>
   )
 
-  if (!label) return <span data-theme={view.mode} className="inline-flex">{control}</span>
+  if (!label) return <span dir={effectiveDir} data-theme={view.mode} className="inline-flex">{control}</span>
 
   return (
-    <div data-theme={view.mode} className={`inline-flex items-center gap-3 ${labelSide === 'left' ? 'flex-row-reverse' : ''}`}>
+    <div dir={effectiveDir} data-theme={view.mode} className={`inline-flex items-center gap-3 ${labelFirst ? 'flex-row-reverse' : ''}`}>
       {control}
       <label htmlFor={id} className="relative flex cursor-pointer flex-col select-none">
         <span className="text-[13px] font-medium text-neutral-900 dark:text-white" style={{ color: view.palette.text }}>{label}</span>

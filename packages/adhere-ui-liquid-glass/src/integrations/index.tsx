@@ -2,8 +2,13 @@
 
 import { useMemo } from 'react';
 
-import { type AdhereBridgeProps, useAdhereMedia, useAdhereTokens } from '../theme/adapters/adhere';
-import { useAntdTokens } from '../theme/adapters/antd';
+import {
+  type AdhereBridgeProps,
+  useAdhereLanguage,
+  useAdhereMedia,
+  useAdhereTokens,
+} from '../theme/adapters/adhere';
+import { useAntdDirection, useAntdTokens } from '../theme/adapters/antd';
 import { LiquidGlassProvider as Provider } from '../theme/provider';
 import type { LiquidGlassProviderProps as BaseProps } from '../theme/types';
 
@@ -14,5 +19,7 @@ export function LiquidGlassProvider({ adhereContext, ...props }: LiquidGlassProv
   const media = useAdhereMedia(adhereContext);
   const antd = useAntdTokens();
   const sources = useMemo(() => ({ adhere, antd, media }), [adhere, antd, media]);
-  return <Provider {...props} sources={sources} />;
+  const direction = useAntdDirection();
+  const lang = useAdhereLanguage(adhereContext);
+  return <Provider {...props} sources={sources} hostDirection={direction} hostLanguage={lang} />;
 }

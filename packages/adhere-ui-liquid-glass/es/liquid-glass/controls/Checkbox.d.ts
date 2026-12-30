@@ -1,7 +1,9 @@
 import { type ReactNode } from 'react';
+import type { GlassDirection } from "../../theme/types.js";
 import { type ResolvedPalette } from "./glass/tokens.js";
 import { type Theme } from "./shared.js";
 export type CheckboxProps = {
+    dir?: GlassDirection;
     checked?: boolean;
     onChange?: (checked: boolean) => void;
     label?: string;
@@ -32,5 +34,5 @@ export declare function useGlassCap({ box, radius, on, pressed, swell, color, th
     /** The mark of the plain CSS look, shown where there is no WebGL2. */
     mark: ReactNode;
 }): import("react").ReactElement<unknown, string | import("react").JSXElementConstructor<any>>;
-export declare function Checkbox({ checked, onChange, label: ownLabel, description, theme, color, shape, size, disabled, name, swell, }: CheckboxProps): import("react").JSX.Element;
+export declare function Checkbox({ dir, checked, onChange, label: ownLabel, description, theme, color, shape, size, disabled, name, swell, }: CheckboxProps): import("react").JSX.Element;
 export default Checkbox;

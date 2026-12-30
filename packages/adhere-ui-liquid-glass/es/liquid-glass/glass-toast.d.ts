@@ -4,6 +4,9 @@ import { type GlassOptics } from "./glass-layer.js";
 export { createToaster, toast } from '@ui-sdk/react/toast';
 export type { ToastData as GlassToastData } from '@ui-sdk/react/toast';
 export type GlassToasterProps = {
+    dir?: 'ltr' | 'rtl';
+    /** Logical start/end follow dir. Physical left/right always keep their screen edge. */
+    align?: 'start' | 'center' | 'end' | 'left' | 'right';
     /** Renders each toast, with `GlassToast` and its parts. Left out, every toast is a `GlassToast` with its icon, title, description, cancel button and action. */
     children?: (toast: ToastData<ReactNode>, item: ToastItem<ReactNode>) => ReactNode;
     /** The page leans in towards a toast as it arrives, and ripples as it lets go (default `true`). `false` leaves the page still. */
@@ -25,7 +28,7 @@ export type GlassToasterProps = {
     optics?: GlassOptics;
     /** Classes for the region (default width 360 design px with a 16 px viewport inset). */
     className?: string;
-} & Pick<ToastRegionProps, 'toaster' | 'side' | 'align' | 'maxVisible' | 'expanded' | 'shortcut' | 'pendingAnnouncement' | 'container' | 'aria-label'>;
+} & Pick<ToastRegionProps, 'toaster' | 'side' | 'maxVisible' | 'expanded' | 'shortcut' | 'pendingAnnouncement' | 'container' | 'aria-label'>;
 export type GlassToastProps = {
     /** The toast's content: its parts, and anything of yours. Left out: the title, the description and the action. */
     children?: ReactNode;
@@ -94,9 +97,9 @@ export declare const LEAVE: {
 /**
  * The stack of toasts. Place it once, near the root of your app; `toast()` then shows a toast
  * from anywhere. It stands in the top layer, 16 px from the edges of the screen: at the end of the top
- * edge (the top right corner), or on the side and the end you give it.
+ * edge (the top right corner in LTR), or on the side and the end you give it.
  */
-export declare function GlassToaster({ children, gather: ownGather, offset: ownOffset, title, labels, tint: ownTint, blur: ownBlur, optics: ownOptics, className, side, align, expanded, toaster, ...rest }: GlassToasterProps): import("react").JSX.Element;
+export declare function GlassToaster(props: GlassToasterProps): import("react").JSX.Element;
 /** One toast: a pane of glass in the stack. Inside a `GlassToaster` only. */
 export declare function GlassToast({ children, icon, className, ...rest }: GlassToastProps): import("react").JSX.Element;
 /** The toast's title (a `div`); its `title` when it has no children. Put it in a column with the description. */

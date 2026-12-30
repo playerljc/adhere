@@ -1,6 +1,7 @@
 export { LiquidGlassProvider } from './theme/provider';
 export { theme } from './theme/theme';
 export { useToken, useRem } from './theme/context';
+export { useDirection } from './theme/direction';
 export { defaultDimensions } from './theme/dimensions';
 export type { GlassDimensions } from './theme/dimensions';
 export type { GlassRem, GlassRemConfig, GlassBreakPoint, GlassBreakPoints } from './theme/rem';
@@ -9,6 +10,9 @@ export { getDesignToken } from './theme/resolve';
 export { defaultAlgorithm, darkAlgorithm, compactAlgorithm } from './theme/algorithms';
 export type {
   LiquidGlassProviderProps,
+  GlassDirection,
+  GlassDirectionMode,
+  GlassDirectionPriority,
   ThemeSource,
   ThemeMode,
   ThemeConfig,

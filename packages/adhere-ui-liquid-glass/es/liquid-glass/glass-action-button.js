@@ -54,6 +54,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // Needs @ui-sdk/core and @ui-sdk/react.
 // Without WebGL2 it is a plain button with a divider. COPY VERBATIM. MIT.
 import { useGlassTokens } from "../theme/context.js";
+import { DirectionScope, useDirection } from "../theme/direction.js";
 import { sizeSuffix } from "../theme/formSizes.js";
 import { Button } from '@ui-sdk/react/button';
 import { useEffect, useRef, useState } from 'react';
@@ -65,9 +66,9 @@ import { sweepFrom, sweepPage } from "./glass-sweep.js";
 // (droplet + gap); merged, just the icon's slot (below). The difference is a spacer that springs
 // closed (a child, so the glass re-reading the host's colours never cuts its transition).
 const sizes = {
-    sm: { host: 'h-8 pl-4 text-[13px]', drop: 'size-8 [&_svg]:size-3.5' },
-    md: { host: 'h-10 pl-5 text-sm', drop: 'size-10 [&_svg]:size-4' },
-    lg: { host: 'h-12 pl-6 text-[15px]', drop: 'size-12 [&_svg]:size-[18px]' },
+    sm: { host: 'h-8 ps-4 text-[13px]', drop: 'size-8 [&_svg]:size-3.5' },
+    md: { host: 'h-10 ps-5 text-sm', drop: 'size-10 [&_svg]:size-4' },
+    lg: { host: 'h-12 ps-6 text-[15px]', drop: 'size-12 [&_svg]:size-[18px]' },
 };
 // Merged, the icon is no longer a droplet of its own: it sits by the label as an icon in a
 // button does. What is drawn of it ends 5/6 of the left padding from the edge (16 → 13,
@@ -105,7 +106,7 @@ const ease = 'duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transit
 const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
 // Optically centred: the head carries the weight, so the arrow sits one unit left of the
 // box centre and reads as centred in the droplet.
-const Arrow = ({ size }) => (_jsxs("svg", { ...svg, style: { width: size, height: size }, strokeWidth: "2", children: [_jsx("path", { d: "M4 12h14" }), _jsx("path", { d: "m11 5 7 7-7 7" })] }));
+const Arrow = ({ size, rtl }) => (_jsxs("svg", { ...svg, style: { width: size, height: size, transform: rtl ? 'scaleX(-1)' : undefined }, strokeWidth: "2", children: [_jsx("path", { d: "M4 12h14" }), _jsx("path", { d: "m11 5 7 7-7 7" })] }));
 const Spinner = () => (_jsx("svg", { ...svg, strokeWidth: "2.5", "data-glass-spin": "", children: _jsx("path", { d: "M21 12a9 9 0 1 1-6.22-8.56" }) }));
 const Check = () => (_jsx("svg", { ...svg, strokeWidth: "2.5", children: _jsx("path", { "data-glass-draw": "", d: "M4.5 12.75l6 6 9-13.5" }) }));
 export function GlassActionButton({ children, onAction, onActionError, pendingLabel, successLabel, errorLabel, resetAfter = 0, resetKey, icon, sweep = false, material: ownMaterial, surface, size = 'md', tint, className = '', type = 'button', style, ...rest }) {
@@ -130,6 +131,7 @@ export function GlassActionButton({ children, onAction, onActionError, pendingLa
     // Counts the successes: each one makes the glass swell once (GlassLayer's `pulse`).
     const [landed, setLanded] = useState(0);
     const sizer = useRef(null);
+    const { dir, isRTL } = useDirection(rest.dir, sizer);
     const alive = useRef(true);
     const label = state === 'pending' ? (pendingLabel ?? children) : state === 'success' ? (successLabel ?? children) : failed ? (errorLabel ?? children) : children;
     // The label's width springs to fit the new text (the sizer holds it, unclipped).
@@ -232,21 +234,21 @@ export function GlassActionButton({ children, onAction, onActionError, pendingLa
     };
     const swap = touched ? { 'data-glass-in': '' } : {};
     // Plain text changes letter by letter: each letter is its own element, in a queue.
-    const spelled = typeof label === 'string';
+    const spelled = typeof label === 'string' && !isRTL && !/\p{Script=Arabic}/u.test(label);
     // How long the success swell holds: the label's own entrance (the check's, if longer), then the wait.
     const duration = tokens.motion === false ? 0 : tokens.swapDuration;
     const ink = state === 'pending' ? tokens.pendingColor : state === 'success' ? tokens.successColor ?? tokens.colorSuccess : failed ? tokens.errorColor ?? tokens.colorError : undefined;
     const entrance = !touched ? 0 : spelled ? (duration === undefined ? LETTER.duration : duration / 1000) + LETTER.gap * Math.max(0, Array.from(label).length - 1) : RISE;
     const swollen = Math.max(entrance, touched ? CHECK : 0) + SUCCESS_WAIT;
-    return (_jsxs(Button, { "data-adhere-liquid-glass": '', ...tokens.attributes, type: type, "data-glass-host": "", "data-glass-tempo": tokens.glassTempo ?? 'quick', "data-state": state, "aria-disabled": state !== 'idle' || undefined, 
-        // The status at the end says it, in the button's own words.
-        pendingAnnouncement: "", onClick: press, style: {
+    // The status at the end announces changes in the button's own words.
+    const button = (_jsxs(Button, { "data-adhere-liquid-glass": '', ...tokens.attributes, type: type, "data-glass-host": "", "data-glass-tempo": tokens.glassTempo ?? 'quick', "data-state": state, "aria-disabled": state !== 'idle' || undefined, pendingAnnouncement: "", onClick: press, style: {
             height,
-            paddingRight: tokens.cssLength(merged),
+            paddingInlineEnd: tokens.cssLength(merged),
             ...(material === 'tinted' && !/(^|\s)!?bg-/.test(className) ? { backgroundColor: tokens.colorPrimary, color: tokens.colorTextLightSolid } : {}),
             ...(ink && { color: ink }),
             ...(duration !== undefined && { '--glass-letter-time': `${duration}ms`, '--glass-swap-time': `${duration}ms` }),
             ...style,
-        }, className: `inline-flex shrink-0 cursor-pointer items-center rounded-full font-semibold whitespace-nowrap outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-default data-disabled:cursor-not-allowed data-disabled:opacity-40 ${s.host} ${fallback[material]} ${className}`, ...rest, children: [_jsx(GlassLayer, { glassTokens: tokens, material: material, surface: glass, tint: tint, droplet: state === 'idle' ? 'apart' : 'merged', pulse: landed, pulseHold: swollen }), _jsx("style", { href: "liquid-glass-letters", precedence: "default", children: LETTERS_CSS }), _jsxs("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `relative -m-4 box-content inline-flex overflow-hidden p-4 transition-[width] ${ease}`, style: { width: labelWidth, ...labelMask(tokens.cssLength(`${dims.labelFade}px`)), ...BEND }, children: [_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: sizer, className: "invisible absolute", children: label }), spelled ? (_jsx("span", { children: Array.from(label, (char, i) => (_jsx("span", { ...(touched ? { 'data-glass-letter': '' } : {}), style: { '--glass-c': i }, children: char }, i))) }, state)) : (_jsx("span", { ...swap, children: label }, state))] }), _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `shrink-0 transition-[width] ${ease}`, style: { width: state === 'idle' ? tokens.cssLength(apart - merged) : 0 } }), state === 'idle' && (_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-fallback": "", className: "pointer-events-none absolute inset-y-2 w-px bg-current opacity-20", style: { right: height } })), _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-drop": "", className: `pointer-events-none absolute top-0 right-0 flex items-center justify-center transition-[translate] [&_svg]:shrink-0 ${ease} ${s.drop}`, style: { ...BEND, height, width: height, translate: state === 'idle' ? undefined : tokens.cssLength(`${-dims.mergedShift}px`) }, children: _createElement("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: state, className: "flex", ...swap }, state === 'pending' ? _jsx(Spinner, {}) : state === 'success' ? _jsx(Check, {}) : (icon ?? _jsx(Arrow, { size: tokens.cssLength(tokens.arrowSize) }))) }), _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "sr-only", children: children }), _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "status", className: "sr-only", children: state === 'pending' ? (pendingLabel ?? '') : state === 'success' ? (successLabel ?? '') : failed ? (errorLabel ?? '') : '' })] }));
+        }, className: `inline-flex shrink-0 cursor-pointer items-center rounded-full font-semibold whitespace-nowrap outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-default data-disabled:cursor-not-allowed data-disabled:opacity-40 ${s.host} ${fallback[material]} ${className}`, ...rest, dir: rest.dir ?? dir, children: [_jsx(GlassLayer, { glassTokens: tokens, material: material, surface: glass, tint: tint, droplet: state === 'idle' ? 'apart' : 'merged', pulse: landed, pulseHold: swollen }), _jsx("style", { href: "liquid-glass-letters", precedence: "default", children: LETTERS_CSS }), _jsxs("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `relative -m-4 box-content inline-flex overflow-hidden p-4 transition-[width] ${ease}`, style: { width: labelWidth, ...labelMask(tokens.cssLength(`${dims.labelFade}px`)), ...BEND }, children: [_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: sizer, className: "invisible absolute", children: label }), spelled ? (_jsx("span", { children: Array.from(label, (char, i) => (_jsx("span", { ...(touched ? { 'data-glass-letter': '' } : {}), style: { '--glass-c': i }, children: char }, i))) }, state)) : (_jsx("span", { ...swap, children: label }, state))] }), _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `shrink-0 transition-[width] ${ease}`, style: { width: state === 'idle' ? tokens.cssLength(apart - merged) : 0 } }), state === 'idle' && (_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-fallback": "", className: "pointer-events-none absolute inset-y-2 w-px bg-current opacity-20", style: { insetInlineEnd: height } })), _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-drop": "", className: `pointer-events-none absolute top-0 end-0 flex items-center justify-center transition-[translate] [&_svg]:shrink-0 ${ease} ${s.drop}`, style: { ...BEND, height, width: height, translate: state === 'idle' ? undefined : tokens.cssLength(`${isRTL ? dims.mergedShift : -dims.mergedShift}px`) }, children: _createElement("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: state, className: "flex", ...swap }, state === 'pending' ? _jsx(Spinner, {}) : state === 'success' ? _jsx(Check, {}) : (icon ?? _jsx(Arrow, { rtl: isRTL, size: tokens.cssLength(tokens.arrowSize) }))) }), _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "sr-only", children: children }), _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "status", className: "sr-only", children: state === 'pending' ? (pendingLabel ?? '') : state === 'success' ? (successLabel ?? '') : failed ? (errorLabel ?? '') : '' })] }));
+    return _jsx(DirectionScope, { dir: rest.dir, children: button });
 }
 export default GlassActionButton;

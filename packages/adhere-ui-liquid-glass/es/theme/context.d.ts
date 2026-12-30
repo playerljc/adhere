@@ -2,8 +2,9 @@ import { toast } from '@ui-sdk/react/toast';
 import { type GlassDimensions } from "./dimensions.js";
 import { type GlassRem } from "./rem.js";
 import { type ResolvedTheme } from "./resolve.js";
-import type { ComponentsConfig, GlassComponentName, LiquidGlassToken, ThemeMode } from "./types.js";
+import type { ComponentsConfig, GlassComponentName, GlassDirection, LiquidGlassToken, ThemeMode } from "./types.js";
 export type GlassTokenValues = Partial<LiquidGlassToken> & {
+    direction?: GlassDirection;
     scopeId?: string;
     attributes?: Record<string, string>;
 };

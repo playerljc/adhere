@@ -101,12 +101,20 @@ exports.sweepFrom = sweepFrom;
 exports.warmSweep = warmSweep;
 exports.pullPage = pullPage;
 const engine_1 = require("../theme/engine");
+const resolveDirection_1 = require("../theme/resolveDirection");
 const dom_snapshot_1 = require("./dom-snapshot");
 const engine_2 = require("./engine");
 const glass_gather_1 = require("./glass-gather");
 const glass_wave_model_1 = require("./glass-wave-model");
 const glass_wave_renderer_1 = require("./glass-wave-renderer");
+// These indices are also used by the shader. Resolve logical edges before choosing the renderer.
 const FROM = ['top', 'bottom', 'left', 'right', 'center'];
+function physicalEdge(from, dir) {
+    if (from !== 'start' && from !== 'end')
+        return from;
+    const rtl = (dir ?? (0, resolveDirection_1.localeDirection)((0, resolveDirection_1.currentLocale)()) ?? (0, resolveDirection_1.domDirection)()) === 'rtl';
+    return (from === 'start') === rtl ? 'right' : 'left';
+}
 exports.SWEEP = {
     look: 'wave',
     wave: {},
@@ -1125,7 +1133,7 @@ function sweepPage({ at: point, keep, under = keep, span, above, tune, work, cha
     /** The numbers of this turn: `SWEEP`'s, with what this call brings of its own. */
     const S = resolveSweep(tokens, tune);
     const GATHER = (0, glass_gather_1.resolveGather)(tokens);
-    const from = own.from ?? S.from;
+    const from = physicalEdge(own.from ?? S.from, own.dir ?? tokens?.direction);
     const given = own.colors !== undefined ? own.colors : S.colors;
     // A slide may have the page leaning already: that lean is this sweep's from here on.
     const taken = pulled?.scopeId === tokens?.scopeId ? pulled : null;
@@ -1532,11 +1540,13 @@ const slideOf = (el) => el.closest('[data-glass-value]') ?? el;
  */
 function sweepFrom(pressed, from, tokens) {
     const GATHER = (0, glass_gather_1.resolveGather)(tokens);
-    from ??= resolveSweep(tokens).from;
     const control = slideOf(pressed);
+    const direction = (0, resolveDirection_1.fixedDirection)(control.getAttribute('dir')) ?? tokens?.direction ?? (0, resolveDirection_1.domDirection)(control);
+    from = physicalEdge(from ?? resolveSweep(tokens).from, direction);
     const box = control.getBoundingClientRect();
     const ended = from === 'center' && control.matches('[data-glass-value], [role="slider"]');
-    const middle = { x: ended ? box.right - box.height / 2 : box.left + box.width / 2, y: box.top + box.height / 2 };
+    const finishX = direction === 'rtl' ? box.left + box.height / 2 : box.right - box.height / 2;
+    const middle = { x: ended ? finishX : box.left + box.width / 2, y: box.top + box.height / 2 };
     let above = 0;
     for (const marked of document.querySelectorAll('[data-sweep-above]'))
         above = Math.max(above, marked.getBoundingClientRect().bottom);

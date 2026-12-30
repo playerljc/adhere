@@ -2,13 +2,14 @@ import type { Box } from "./runtime.js";
 export declare function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void;
 /** The page's font stack, so canvas labels match the DOM. */
 export declare function fontFamily(): string;
-/** Slider-style track: flat inactive pill plus a flat accent fill ending at `fillEnd`. Returns the box it is in. */
+/** The fill advances from inline start. The dirty box always uses physical canvas coordinates. */
 export declare function drawTrack(ctx: CanvasRenderingContext2D, o: {
     x: number;
     y: number;
     length: number;
     height: number;
-    fillEnd: number;
+    fillLength: number;
+    rtl?: boolean;
     track: string;
     accent: string;
     accentDeep?: string;

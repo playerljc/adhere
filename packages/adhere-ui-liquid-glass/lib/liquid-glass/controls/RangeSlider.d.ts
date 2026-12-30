@@ -1,6 +1,8 @@
+import type { GlassDirection } from "../../theme/types.js";
 import { type IconName } from "./Icon.js";
 import { type Theme } from "./shared.js";
 export type RangeSliderProps = {
+    dir?: GlassDirection;
     value?: number;
     onChange?: (value: number) => void;
     min?: number;
@@ -30,5 +32,5 @@ export type RangeSliderProps = {
     pressSpeed?: number;
     pressBounce?: number;
 };
-export declare function RangeSlider({ value, onChange, min, max, step, disabled, label: ownLabel, name, theme, color, size, startIcon, endIcon, showValue, restFrost: ownFrost, lensScale, refraction, dispersion, rimIntensity, magnification, motionStretch: ownStretch, motionSmoothing: ownSmoothing, pressSpeed: ownSpeed, pressBounce: ownBounce, }: RangeSliderProps): import("react").JSX.Element;
+export declare function RangeSlider({ dir, value, onChange, min, max, step, disabled, label: ownLabel, name, theme, color, size, startIcon, endIcon, showValue, restFrost: ownFrost, lensScale, refraction, dispersion, rimIntensity, magnification, motionStretch: ownStretch, motionSmoothing: ownSmoothing, pressSpeed: ownSpeed, pressBounce: ownBounce, }: RangeSliderProps): import("react").JSX.Element;
 export default RangeSlider;

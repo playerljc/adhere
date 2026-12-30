@@ -29,6 +29,7 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 // UI SDK owns the behaviour (the top layer, positioning, focus, Escape, the outside press, ARIA);
 // the kit's engine owns the material. Needs @ui-sdk/core and @ui-sdk/react.
 // Without WebGL2 it is a plain frosted panel.
+const direction_1 = require("../theme/direction");
 const context_1 = require("../theme/context");
 const popover_1 = require("@ui-sdk/react/popover");
 const react_1 = require("react");
@@ -44,27 +45,29 @@ const OVER = {
     center: glass_popup_1.OVER_CENTER,
     edge: glass_popup_1.OVER_EDGE,
 };
-function GlassPopover({ children, from = 'bottom', tempo, surface, ...options }) {
+function GlassPopover({ children, dir, from = 'bottom', tempo, surface, ...options }) {
     const tokens = (0, context_1.useGlassTokens)('GlassPopover');
     const popup = (0, glass_popup_1.useGlassPopup)({ glassTokens: tokens, opening: 'morph', from, tempo, surface });
-    return ((0, jsx_runtime_1.jsx)(popover_1.Popover, { ...options, children: (0, jsx_runtime_1.jsx)(glass_popup_1.GlassPopupContext.Provider, { value: popup, children: children }) }));
+    return ((0, jsx_runtime_1.jsx)(popover_1.Popover, { ...options, children: (0, jsx_runtime_1.jsx)(glass_popup_1.PopupDirectionScope, { dir: dir, children: (0, jsx_runtime_1.jsx)(glass_popup_1.GlassPopupContext.Provider, { value: popup, children: children }) }) }));
 }
 /** The button that unfolds into the popover: Select's button, in Button's glass with its light and shadow. */
-function GlassPopoverTrigger({ children, className = '', ...rest }) {
+function GlassPopoverTrigger({ children, className = '', ...triggerProps }) {
+    const rest = (0, glass_popup_1.usePopupTriggerProps)(triggerProps);
     const tokens = (0, context_1.useGlassTokens)('GlassPopover', 'GlassPopoverTrigger');
     const popup = (0, react_1.useContext)(glass_popup_1.GlassPopupContext);
-    return ((0, jsx_runtime_1.jsxs)(popover_1.PopoverTrigger, { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-host": "", style: { height: tokens.cssLength(tokens.dimensionOverrides?.triggerHeight ?? tokens.controlHeight), borderRadius: tokens.cssLength(tokens.borderRadius) }, className: `inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 text-[15px] font-medium whitespace-nowrap text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 [&_svg]:size-4 [&_svg]:shrink-0 ${className}`, ...rest, children: [popup && (0, jsx_runtime_1.jsx)(glass_popup_1.GlassPopupAnchor, { popup: popup }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "inline-flex items-center gap-[inherit]", children: (0, glass_popup_1.spellLabel)(children) })] }));
+    return ((0, jsx_runtime_1.jsxs)(popover_1.PopoverTrigger, { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-host": "", style: { height: tokens.cssLength(tokens.dimensionOverrides?.triggerHeight ?? tokens.controlHeight), borderRadius: tokens.cssLength(tokens.borderRadius) }, className: `inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 text-[15px] font-medium whitespace-nowrap text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 [&_svg]:size-4 [&_svg]:shrink-0 ${className}`, ...rest, children: [popup && (0, jsx_runtime_1.jsx)(glass_popup_1.GlassPopupAnchor, { popup: popup }), (0, jsx_runtime_1.jsx)(direction_1.DirectionScope, { dir: rest.dir, children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "inline-flex items-center gap-[inherit]", children: (0, glass_popup_1.spellLabel)(children) }) })] }));
 }
 /** The popover, around its button (`over="edge"`: from its edge) and centred on it unless `align` says otherwise. Its children are yours. Pass `sideOffset` to place it yourself. */
-function GlassPopoverContent({ children, className = '', over = 'center', side = 'bottom', align = 'center', sideOffset, ...rest }) {
+function GlassPopoverContent({ children, className = '', over = 'center', side = 'bottom', align = 'center', sideOffset, dir, arrowPadding, ...rest }) {
+    const placement = (0, glass_popup_1.usePopupPlacement)(dir, arrowPadding);
     const tokens = (0, context_1.useGlassTokens)('GlassPopover', 'GlassPopoverContent');
     const popup = (0, react_1.useContext)(glass_popup_1.GlassPopupContext);
-    return ((0, jsx_runtime_1.jsxs)(popover_1.PopoverContent, { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-popup": "", style: {
-            padding: tokens.cssLength(tokens.contentPadding),
-            borderRadius: tokens.cssLength(tokens.borderRadius),
-            width: tokens.cssLength(tokens.dimensionOverrides?.width),
-            maxWidth: `calc(100vw - ${tokens.cssLength(`${2 * tokens.dimensions.viewportInset}px`)})`,
-        }, "data-glass-skip": "", side: over === 'center' ? 'bottom' : side, align: align, sideOffset: sideOffset ?? 0, className: `group/glass w-72 rounded-[26px] p-4 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${sideOffset === undefined ? OVER[over] : ''} ${className}`, ...rest, children: [popup && (0, jsx_runtime_1.jsx)(glass_popup_1.GlassPopupSurface, { popup: popup }), (0, jsx_runtime_1.jsx)(glass_popup_1.GlassPopupContext.Provider, { value: null, children: (0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-list": "", className: "flex flex-col gap-3", children: children }) })] }));
+    return ((0, jsx_runtime_1.jsx)(direction_1.DirectionScope, { dir: dir, children: (0, jsx_runtime_1.jsxs)(popover_1.PopoverContent, { "data-adhere-liquid-glass": '', ...tokens.attributes, ...placement, "data-glass-popup": "", style: {
+                padding: tokens.cssLength(tokens.contentPadding),
+                borderRadius: tokens.cssLength(tokens.borderRadius),
+                width: tokens.cssLength(tokens.dimensionOverrides?.width),
+                maxWidth: `calc(100vw - ${tokens.cssLength(`${2 * tokens.dimensions.viewportInset}px`)})`,
+            }, "data-glass-skip": "", side: over === 'center' ? 'bottom' : side, align: align, sideOffset: sideOffset ?? 0, className: `group/glass w-72 rounded-[26px] p-4 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${sideOffset === undefined ? OVER[over] : ''} ${className}`, ...rest, children: [popup && (0, jsx_runtime_1.jsx)(glass_popup_1.GlassPopupSurface, { popup: popup }), (0, jsx_runtime_1.jsx)(glass_popup_1.GlassPopupContext.Provider, { value: null, children: (0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-list": "", className: "flex flex-col gap-3", children: children }) })] }) }));
 }
 /** Names the popover (an `h2`). */
 function GlassPopoverTitle({ className = '', ...rest }) {

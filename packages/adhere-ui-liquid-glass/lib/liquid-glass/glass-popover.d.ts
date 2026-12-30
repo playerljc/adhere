@@ -3,6 +3,7 @@ import { type ComponentProps, type ReactNode } from 'react';
 import type { GlassTempo } from "./engine.js";
 import type { GlassSurface } from "./glass-surface.js";
 export type GlassPopoverProps = PopoverProps & {
+    dir?: 'ltr' | 'rtl';
     /**
      * Which way the popover comes into place. `bottom` (default): the button is thrown up and the
      * popover comes up from below. `top`: the button is thrown down and it comes down from above.
@@ -33,11 +34,11 @@ export type GlassPopoverCloseProps = {
     variant?: 'quiet' | 'solid';
     className?: string;
 } & Omit<ComponentProps<typeof PopoverClose>, 'className' | 'render'>;
-export declare function GlassPopover({ children, from, tempo, surface, ...options }: GlassPopoverProps): import("react").JSX.Element;
+export declare function GlassPopover({ children, dir, from, tempo, surface, ...options }: GlassPopoverProps): import("react").JSX.Element;
 /** The button that unfolds into the popover: Select's button, in Button's glass with its light and shadow. */
-export declare function GlassPopoverTrigger({ children, className, ...rest }: GlassPopoverTriggerProps): import("react").JSX.Element;
+export declare function GlassPopoverTrigger({ children, className, ...triggerProps }: GlassPopoverTriggerProps): import("react").JSX.Element;
 /** The popover, around its button (`over="edge"`: from its edge) and centred on it unless `align` says otherwise. Its children are yours. Pass `sideOffset` to place it yourself. */
-export declare function GlassPopoverContent({ children, className, over, side, align, sideOffset, ...rest }: GlassPopoverContentProps): import("react").JSX.Element;
+export declare function GlassPopoverContent({ children, className, over, side, align, sideOffset, dir, arrowPadding, ...rest }: GlassPopoverContentProps): import("react").JSX.Element;
 /** Names the popover (an `h2`). */
 export declare function GlassPopoverTitle({ className, ...rest }: {
     className?: string;

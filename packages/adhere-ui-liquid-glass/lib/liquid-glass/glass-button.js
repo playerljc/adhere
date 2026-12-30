@@ -22,6 +22,7 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 // (no second press, announced to screen readers) until it settles. Needs @ui-sdk/core
 // and @ui-sdk/react. COPY VERBATIM. MIT.
 const context_1 = require("../theme/context");
+const direction_1 = require("../theme/direction");
 const intl_1 = require("../intl");
 const formSizes_1 = require("../theme/formSizes");
 const button_1 = require("@ui-sdk/react/button");
@@ -43,6 +44,8 @@ const fallback = {
 function GlassButton({ children, material: ownMaterial, surface, size = 'md', icon, iconPosition = 'end', tint, pull: ownPull, asChild = false, tempo, className = '', type = 'button', style, ...rest }) {
     const Intl = (0, intl_1.useIntl)();
     const tokens = (0, context_1.useGlassTokens)('GlassButton');
+    const child = asChild ? react_1.Children.only(children) : null;
+    const { dir } = (0, direction_1.useDirection)(rest.dir ?? child?.props.dir);
     const material = ownMaterial ?? tokens.glassMaterial ?? 'clear';
     const pull = ownPull ?? tokens.pull ?? true;
     // A pill unless you bring your own corners: any `rounded-*` class replaces `rounded-full`
@@ -65,11 +68,10 @@ function GlassButton({ children, material: ownMaterial, surface, size = 'md', ic
         ...(material === 'tinted' && !/(^|\s)!?bg-/.test(own) ? { backgroundColor: tokens.tintedBg ?? tokens.colorPrimary, color: tokens.colorTextLightSolid } : {}),
     };
     // The glass layer must be the host's first child.
-    const content = (label) => ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassLayer, { glassTokens: tokens, material: material, surface: glass, tint: tint, pull: pull }), icon && iconPosition === 'start' && (0, jsx_runtime_1.jsx)(glass_layer_1.GlassSwap, { children: icon }), (0, jsx_runtime_1.jsx)(glass_layer_1.GlassSwap, { children: label }), icon && iconPosition === 'end' && (0, jsx_runtime_1.jsx)(glass_layer_1.GlassSwap, { children: icon })] }));
-    if (asChild) {
-        const child = react_1.Children.only(children);
-        return (0, react_1.cloneElement)(child, { "data-adhere-liquid-glass": "", ...tokens.attributes, ...rest, style: { ...themed, ...child.props.style, ...style }, 'data-glass-host': '', 'data-glass-tempo': tempo ?? tokens.glassTempo, className: `${classes} ${child.props.className ?? ''} ${className}` }, content(child.props.children));
+    const content = (label) => ((0, jsx_runtime_1.jsxs)(direction_1.DirectionScope, { dir: rest.dir ?? child?.props.dir, children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassLayer, { glassTokens: tokens, material: material, surface: glass, tint: tint, pull: pull }), icon && iconPosition === 'start' && (0, jsx_runtime_1.jsx)(glass_layer_1.GlassSwap, { children: icon }), (0, jsx_runtime_1.jsx)(glass_layer_1.GlassSwap, { children: label }), icon && iconPosition === 'end' && (0, jsx_runtime_1.jsx)(glass_layer_1.GlassSwap, { children: icon })] }));
+    if (child) {
+        return (0, react_1.cloneElement)(child, { "data-adhere-liquid-glass": "", ...tokens.attributes, ...rest, dir: rest.dir ?? child.props.dir ?? dir, style: { ...themed, ...child.props.style, ...style }, 'data-glass-host': '', 'data-glass-tempo': tempo ?? tokens.glassTempo, className: `${classes} ${child.props.className ?? ''} ${className}` }, content(child.props.children));
     }
-    return ((0, jsx_runtime_1.jsx)(button_1.Button, { "data-adhere-liquid-glass": '', ...tokens.attributes, pendingAnnouncement: Intl.get('loading'), "data-glass-host": "", "data-glass-tempo": tempo ?? tokens.glassTempo, style: { ...themed, ...style }, type: type, className: `${classes} ${className}`, ...rest, children: content(children) }));
+    return ((0, jsx_runtime_1.jsx)(button_1.Button, { "data-adhere-liquid-glass": '', ...tokens.attributes, pendingAnnouncement: Intl.get('loading'), "data-glass-host": "", "data-glass-tempo": tempo ?? tokens.glassTempo, style: { ...themed, ...style }, type: type, className: `${classes} ${className}`, ...rest, dir: rest.dir ?? dir, children: content(children) }));
 }
 exports.default = GlassButton;

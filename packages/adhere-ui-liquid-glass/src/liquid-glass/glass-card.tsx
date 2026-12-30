@@ -17,6 +17,7 @@
 
 import { componentOptics } from '../theme/components'
 import { useGlassTokens } from '../theme/context'
+import { DirectionScope, useDirection } from '../theme/direction'
 import { useMemo, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
 
 import { GlassLayer, type GlassMaterial, type GlassOptics } from './glass-layer'
@@ -95,6 +96,7 @@ const AMOUNT = { clear: 0, default: 0.5, tinted: 1 }
 
 export function GlassCard({ children, material: ownMaterial, surface: instanceSurface, tintAmount: ownAmount, tintColor: ownColor, adaptive: ownAdaptive, tint: ownTint, blur: ownBlur, live = false, optics: ownOptics, className = '', style, ...rest }: GlassCardProps) {
   const tokens = useGlassTokens('GlassCard')
+  const { dir } = useDirection(rest.dir)
   const material = ownMaterial ?? tokens.glassMaterial ?? 'clear'
   const ownSurface = instanceSurface ?? tokens.surface
   const tintAmount = ownAmount ?? tokens.tintAmount ?? 'default'
@@ -134,7 +136,7 @@ export function GlassCard({ children, material: ownMaterial, surface: instanceSu
     [optics, tint],
   )
   return (
-    <div data-glass-host="" className={`${corners} ${fallback[material]} ${className}`} style={{ ...look, borderRadius: corners ? tokens.cssLength(tokens.borderRadius) : undefined, ...style }} {...rest}>
+    <div data-glass-host="" className={`${corners} ${fallback[material]} ${className}`} style={{ ...look, borderRadius: corners ? tokens.cssLength(tokens.borderRadius) : undefined, ...style }} {...rest} dir={rest.dir ?? dir}>
       {/* The glass layer must be the host's first child. */}
       <GlassLayer material={material} surface={surface} darkSurface={surface === 'hybrid' ? 'liquid' : undefined} look={made} tint={tint ?? TINT} blur={blur} live={live} swell={false} optics={glass} />
       {/* The drop shadow, under the glass: an outer box-shadow never paints inside its own box. (The `frosted` and `clear` faces cast their own; a `hybrid` card has that face on a light page only, and is the kit's own card on a dark one.) */}
@@ -145,7 +147,7 @@ export function GlassCard({ children, material: ownMaterial, surface: instanceSu
           style={{ zIndex: -2, boxShadow: tokens.boxShadow ? 'var(--lg-box-shadow)' : `${shadow(tokens.dimensions.shadowOffset, tokens.dimensions.shadowBlur)}, ${shadow(tokens.dimensions.outerShadowOffset, tokens.dimensions.outerShadowBlur)}` }}
         />
       )}
-      {children}
+      <DirectionScope dir={rest.dir}>{children}</DirectionScope>
     </div>
   )
 }

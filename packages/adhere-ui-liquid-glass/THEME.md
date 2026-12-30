@@ -66,6 +66,30 @@ Ant Design 适配层比较 `theme.useToken()` 和宿主默认 Token 的差异，
 
 Adhere 的 ESM 和 CommonJS 构建分别创建 Context。适配入口按模块格式选择对应的 Context。混用模块格式或安装了多份宿主时，可将应用实际使用的 Context 传给 `adhereContext`。同一个 React 树中的 Liquid Glass 组件和 Provider 也应来自同一份模块。
 
+## RTL 与方向优先级
+
+主入口及三个适配入口的 Provider 使用相同的方向属性。主入口导出 `GlassDirection`、`GlassDirectionMode`、`GlassDirectionPriority`。在业务组件内通过 `useDirection()` 或 `theme.useDirection()` 读取 `direction` 和 `isRTL`。
+
+| 配置 | 作用 |
+| --- | --- |
+| 组件 `dir="ltr"` 或 `dir="rtl"` | 优先于所在作用域，组合根向子项及浮层传递方向。输入框的 `dir="auto"` 保留浏览器按文本判向的行为。 |
+| Provider `direction="ltr"` 或 `direction="rtl"` | 固定当前区域，内层省略时继承。 |
+| Provider `direction="auto"` | 跳过外层固定值及宿主强制方向，按当前语言重新判定。没有有效语言时回退到 DOM。 |
+| 未指定 `direction` | 继承最近的显式策略。如果没有，按 `directionPriority` 选择宿主或语言。 |
+| `directionPriority` | 默认 `['host', 'locale']`，可改为 `['locale', 'host']`。必须是完整顺序。主题 `priority`、`theme.inherit` 和 `rem={false}` 各自独立。 |
+| `wrapper` | 默认关闭。设为 `true` 时用一个带方向的 div 包住内容。切换方向时容器保留，运行中开关容器会改变 DOM 结构。 |
+
+宿主方向来自 Antd ConfigContext 显式提供的值。语言优先读取已初始化的 Adhere Intl，再取 Adhere Context 的 `intl.lang`。支持下划线、连字符及显式脚本，例如 `ar_EG`、`ar-EG`、`az-Arab` 和 `ar-Latn`。当前组件的 `locale` 数字或日期格式设置不改变整页方向。
+
+没有可用来源时保留 DOM 的自然继承。无容器的 Hook 只能读取 React 作用域和文档方向，交互控件还可以从实际挂载点读取方向。服务端没有 DOM 时 Hook 兜底为 LTR，未确定的方向属性留空，挂载后再同步。在服务端和客户端使用一致的初始语言和配置。组件库不会写入 `html`、`body` 的方向或根字号。
+
+### 水平操作与跨容器
+
+- 水平滑块、开关、滑动确认、轮播、标签栏、按钮组及菜单按阅读方向响应拖动和左右键。Home、End 和数值的含义不变。纵向交互保持原顺序。自定义图标与图片保留原始朝向。
+- `Switch.labelSide` 默认 `end`。它和 `GlassToaster.align` 的 `start`、`end` 跟随方向，`left`、`right` 固定在屏幕物理侧。搜索输入在末尾且没有选区时，按 Tab 或前进键接受补全，RTL 的前进键是向左键。
+- React Portal 中的菜单、下拉列表、对话框及通知沿用声明处的方向。全局 `toast()` 与独立队列使用对应 `GlassToaster` 的方向，`useLiquidGlass().toast` 跟随局部 Provider。切换方向不会创建新队列。
+- `useLiquidGlass()` 的 `sweepFrom`、`warmSweep`、`pullPage`、`sweepPage` 使用同一作用域。已有全局函数仍可调用。逻辑边的规则详见[页面转场](./PHYSICS.md#页面转场)。
+
 ## 主题算法与读取方式
 
 - `theme.defaultSeed` 保存基础默认值。`theme.defaultAlgorithm` 派生普通主题。`theme.darkAlgorithm` 派生深色外观。`theme.compactAlgorithm` 缩小控件、字体和间距。多个算法按数组顺序执行。

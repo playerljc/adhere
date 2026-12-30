@@ -1,10 +1,15 @@
-import { theme } from 'antd';
-import { useMemo } from 'react';
+import { ConfigProvider, theme } from 'antd';
+import { useContext, useMemo } from 'react';
 
 import type { LiquidGlassToken } from '../types';
 import { inferMode } from './mode';
 
 const defaults = theme.getDesignToken();
+
+export function useAntdDirection() {
+  return useContext(ConfigProvider.ConfigContext).direction;
+}
+
 // 不复制已按宿主主色生成的色阶。由最终生效的 Liquid Glass 主色重新派生。
 const shared = [
   'colorPrimary',

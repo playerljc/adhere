@@ -1,13 +1,14 @@
 export { LiquidGlassProvider } from "./theme/provider.js";
 export { theme } from "./theme/theme.js";
 export { useToken, useRem } from "./theme/context.js";
+export { useDirection } from "./theme/direction.js";
 export { defaultDimensions } from "./theme/dimensions.js";
 export type { GlassDimensions } from "./theme/dimensions.js";
 export type { GlassRem, GlassRemConfig, GlassBreakPoint, GlassBreakPoints } from "./theme/rem.js";
 export { useLiquidGlass } from "./theme/hooks.js";
 export { getDesignToken } from "./theme/resolve.js";
 export { defaultAlgorithm, darkAlgorithm, compactAlgorithm } from "./theme/algorithms.js";
-export type { LiquidGlassProviderProps, ThemeSource, ThemeMode, ThemeConfig, LiquidGlassThemeConfig, SeedToken, MapToken, AliasToken, GlobalToken, LiquidGlassToken, MappingAlgorithm, ThemeAlgorithm, GlassComponentName, ComponentsConfig, } from "./theme/types.js";
+export type { LiquidGlassProviderProps, GlassDirection, GlassDirectionMode, GlassDirectionPriority, ThemeSource, ThemeMode, ThemeConfig, LiquidGlassThemeConfig, SeedToken, MapToken, AliasToken, GlobalToken, LiquidGlassToken, MappingAlgorithm, ThemeAlgorithm, GlassComponentName, ComponentsConfig, } from "./theme/types.js";
 export type { GlassPhysics, GlassFaceTokens } from "./theme/engine.js";
 export type { ComponentTokens } from "./theme/components.js";
 export type { ControlTokens } from "./theme/controls.js";

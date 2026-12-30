@@ -3,6 +3,7 @@ import { type ComponentProps } from 'react';
 export type GlassDateReelMode = 'datetime' | 'date' | 'time';
 type DateInputProps = ComponentProps<typeof DateInput>;
 export type GlassDateReelProps = {
+    dir?: 'ltr' | 'rtl';
     /** Which reels: date and time (default), the date alone, or the time alone. */
     mode?: GlassDateReelMode;
     /** The value, as UI SDK's Date Input takes it: `"2026-12-10T09:00"`, `"2026-12-10"` or `"09:00"`. Pass it to control the picker. */
@@ -91,5 +92,5 @@ export declare const DATE_REEL: {
         turn: number;
     };
 };
-export declare function GlassDateReel({ mode, value, defaultValue, onValueChange, min, max, hourCycle, locale, unavailable, minuteStep, intro, controller, className, ...rest }: GlassDateReelProps): import("react").JSX.Element;
+export declare function GlassDateReel({ mode, dir, value, defaultValue, onValueChange, min, max, hourCycle, locale, unavailable, minuteStep, intro, controller, className, ...rest }: GlassDateReelProps): import("react").JSX.Element;
 export default GlassDateReel;

@@ -43,6 +43,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { finite, tune } from "../theme/engine.js";
 import { componentOptics } from "../theme/components.js";
 import { useGlassTokens } from "../theme/context.js";
+import { DirectionScope, useDirection } from "../theme/direction.js";
 import { useIntl } from "../intl.js";
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger, createAccordionController } from '@ui-sdk/react/accordion';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -153,8 +154,8 @@ const PILL = 'group/item w-fit';
 const FROST = 'bg-white/(--glass-accordion-tint) text-neutral-900 ring-1 ring-black/8 backdrop-blur-(--glass-accordion-blur) backdrop-saturate-150 dark:bg-(--glass-accordion-dark) dark:text-white dark:ring-white/8 data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900';
 const HEADING = 'flex rounded-[inherit] group-data-[open]/item:absolute group-data-[open]/item:start-0 group-data-[open]/item:top-0';
 /** The label gets out of the way at once (and out of the tab order as it has gone), and returns only after the card has mostly shrunk back, so it never spills over the card. */
-const LABEL = 'flex w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-left text-base font-medium whitespace-nowrap outline-none transition-[opacity,scale,visibility] delay-[200ms,200ms,0s] duration-[300ms,300ms,0s] ease-out focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] group-data-[open]/item:invisible group-data-[open]/item:scale-90 group-data-[open]/item:opacity-0 group-data-[open]/item:delay-[0s,0s,150ms] group-data-[open]/item:duration-[150ms,150ms,0s] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 motion-reduce:group-data-[open]/item:scale-100 rtl:origin-right';
-const LABEL_QUICK = 'flex w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-left text-base font-medium whitespace-nowrap outline-none transition-[opacity,scale,visibility] delay-[150ms,150ms,0s] duration-[150ms,150ms,0s] ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] group-data-[open]/item:invisible group-data-[open]/item:scale-90 group-data-[open]/item:opacity-0 group-data-[open]/item:delay-[0s,0s,150ms] group-data-[open]/item:duration-[150ms,150ms,0s] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 motion-reduce:group-data-[open]/item:scale-100 rtl:origin-right';
+const LABEL = 'flex w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-start text-base font-medium whitespace-nowrap outline-none transition-[opacity,scale,visibility] delay-[200ms,200ms,0s] duration-[300ms,300ms,0s] ease-out focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] group-data-[open]/item:invisible group-data-[open]/item:scale-90 group-data-[open]/item:opacity-0 group-data-[open]/item:delay-[0s,0s,150ms] group-data-[open]/item:duration-[150ms,150ms,0s] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 motion-reduce:group-data-[open]/item:scale-100 [&:dir(rtl)]:origin-right';
+const LABEL_QUICK = 'flex w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-start text-base font-medium whitespace-nowrap outline-none transition-[opacity,scale,visibility] delay-[150ms,150ms,0s] duration-[150ms,150ms,0s] ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] group-data-[open]/item:invisible group-data-[open]/item:scale-90 group-data-[open]/item:opacity-0 group-data-[open]/item:delay-[0s,0s,150ms] group-data-[open]/item:duration-[150ms,150ms,0s] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 motion-reduce:group-data-[open]/item:scale-100 [&:dir(rtl)]:origin-right';
 /** The card's content is sized by its own text, not by the pill it grows out of. (It stays to be seen until the card has shrunk back: 450 ms, 250 when quick.) */
 const CARD = 'group/panel absolute start-0 top-0 w-max rounded-[inherit] outline-none transition-[visibility] duration-[450ms] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] data-[open]:relative data-[closed]:not-[[hidden=until-found]]:invisible motion-reduce:transition-none';
 const CARD_QUICK = 'group/panel absolute start-0 top-0 w-max rounded-[inherit] outline-none transition-[visibility] duration-[250ms] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] data-[open]:relative data-[closed]:not-[[hidden=until-found]]:invisible motion-reduce:transition-none';
@@ -543,6 +544,7 @@ function bindTiles(root, feel, gap, radius, seam, motion) {
 export function GlassAccordion({ children, className = '', variant = 'pills', bounce = true, tint: ownTint, blur: ownBlur, optics: ownOptics, tempo, controller: given, onKeyDown, ...options }) {
     const tokens = useGlassTokens('GlassAccordion');
     const root = useRef(null);
+    const { dir, direction } = useDirection(options.dir, root);
     const quick = useGlassTempo(tempo ?? tokens.glassTempo) === 'quick';
     const motion = tokens.motion !== false;
     const gap = tokens.pixels(tokens.itemGap ?? tokens.dimensions.tileGap);
@@ -564,7 +566,7 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
         if (!root.current)
             return;
         return variant === 'tiles' ? bindTiles(root.current, () => feel.current, gap, radius, seam, motion) : bindPills(root.current, setEntries, () => time.current, motion);
-    }, [variant, gap, radius, seam, motion]);
+    }, [variant, gap, radius, seam, motion, direction]);
     // The up, down and close buttons open and close through a controller: yours, or the accordion's own.
     const own = useMemo(() => createAccordionController(), []);
     const controller = given ?? own;
@@ -585,7 +587,7 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
         look: { '--glass-accordion-tint': `${Math.min(1, Math.max(0, tint)) * 100}%`, '--glass-accordion-dark': `color-mix(in srgb, ${panel.color} ${Math.min(1, Math.max(0, darkTint)) * 100}%, transparent)`, '--glass-accordion-blur': tokens.cssLength(`${Math.max(0, blur)}px`) },
     }), [variant, quick, tint, blur, optics, panel, darkTint, tokens]);
     if (variant === 'tiles')
-        return (_jsx(GlassContext.Provider, { value: glass, children: _jsx(Accordion, { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: root, className: `flex w-full flex-col ${className}`, controller: given, onKeyDown: onKeyDown, ...options, children: children }) }));
+        return (_jsx(GlassContext.Provider, { value: glass, children: _jsx(Accordion, { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: root, className: `flex w-full flex-col ${className}`, controller: given, onKeyDown: onKeyDown, ...options, dir: dir, children: _jsx(DirectionScope, { dir: options.dir, children: children }) }) }));
     /** The item `offset` away from the open one that can open, if there is one. */
     const next = (open, offset) => {
         let i = entries.findIndex((entry) => open.includes(entry.value));
@@ -603,22 +605,23 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
                     return;
                 if (controller.closeAll())
                     event.preventDefault();
-            }, ...options, children: (state) => (_jsx(StepsContext.Provider, { value: { open: state.value.length > 0, next: (offset) => next(state.value, offset), // (From what is open as the button is pressed, not as it was last drawn.)
+            }, ...options, dir: dir, children: (state) => (_jsx(StepsContext.Provider, { value: { open: state.value.length > 0, next: (offset) => next(state.value, offset), // (From what is open as the button is pressed, not as it was last drawn.)
                     step: (offset) => {
                         const to = next(controller.getValue(), offset);
                         if (to)
                             controller.setValue([to.value]);
                     },
-                    close: () => void controller.closeAll() }, children: children })) }) }));
+                    close: () => void controller.closeAll() }, children: _jsx(DirectionScope, { dir: options.dir, children: children }) })) }) }));
 }
 /** The pills, one under the other, each as wide as its own label. (The tiles need no list.) */
 export function GlassAccordionList({ children, className = '', ...rest }) {
     const tokens = useGlassTokens('GlassAccordion', 'GlassAccordionList');
-    return (_jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "list", style: { gap: tokens.cssLength(tokens.itemGap) }, className: `flex flex-col items-start gap-3 ${className}`, ...rest, children: children }));
+    return (_jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "list", style: { gap: tokens.cssLength(tokens.itemGap) }, className: `flex flex-col items-start gap-3 ${className}`, ...rest, children: _jsx(DirectionScope, { dir: rest.dir, children: children }) }));
 }
 /** One item: a trigger and the content it opens. `value` names it in the accordion's `value`. */
 export function GlassAccordionItem({ children, className = '', style, value, ...rest }) {
     const tokens = useGlassTokens('GlassAccordion', 'GlassAccordionItem');
+    const { dir } = useDirection(rest.dir);
     const glass = useContext(GlassContext);
     if (glass?.variant === 'tiles')
         return (_jsxs(AccordionItem, { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-host": "", "data-glass-accordion-item": "", className: `${TILE} ${FALLBACK} ${className}`, style: {
@@ -626,8 +629,8 @@ export function GlassAccordionItem({ children, className = '', style, value, ...
                 ['--glass-tile-gap']: tokens.cssLength(`${tokens.itemGap ?? tokens.dimensions.tileGap}px`),
                 ['--glass-tile-radius']: tokens.cssLength(`${tokens.itemRadius ?? tokens.dimensions.tileRadius}px`),
                 ...style,
-            }, value: value, ...rest, children: [_jsx(GlassLayer, { glassTokens: tokens, material: "clear", tint: glass?.tint ?? TINT, blur: glass?.blur ?? BLUR, swell: false, slack: SLACK, except: TILES, optics: glass?.optics ?? OPTICS }), _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]", style: { zIndex: -2 } }), children] }));
-    return (_jsxs(AccordionItem, { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "listitem", "data-glass-host": "", "data-glass-accordion-item": value ?? '', className: `${PILL} ${FROST} ${className}`, style: { ...glass?.look, borderRadius: tokens.cssLength(tokens.itemRadius ?? tokens.dimensions.pillRadius), ...style }, value: value, ...rest, children: [_jsx(GlassLayer, { glassTokens: tokens, material: "clear", tint: glass?.tint ?? TINT, blur: glass?.blur ?? BLUR, swell: false, slack: ROOM, except: PILLS, optics: glass?.optics ?? OPTICS }), _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]", style: { zIndex: -2 } }), _jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-accordion-clip": "", className: "relative size-full overflow-hidden rounded-[inherit]", children: children })] }));
+            }, value: value, ...rest, children: [_jsx(GlassLayer, { glassTokens: tokens, dir: dir, material: "clear", tint: glass?.tint ?? TINT, blur: glass?.blur ?? BLUR, swell: false, slack: SLACK, except: TILES, optics: glass?.optics ?? OPTICS }), _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]", style: { zIndex: -2 } }), _jsx(DirectionScope, { dir: rest.dir, children: children })] }));
+    return (_jsxs(AccordionItem, { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "listitem", "data-glass-host": "", "data-glass-accordion-item": value ?? '', className: `${PILL} ${FROST} ${className}`, style: { ...glass?.look, borderRadius: tokens.cssLength(tokens.itemRadius ?? tokens.dimensions.pillRadius), ...style }, value: value, ...rest, children: [_jsx(GlassLayer, { glassTokens: tokens, dir: dir, material: "clear", tint: glass?.tint ?? TINT, blur: glass?.blur ?? BLUR, swell: false, slack: ROOM, except: PILLS, optics: glass?.optics ?? OPTICS }), _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]", style: { zIndex: -2 } }), _jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-accordion-clip": "", className: "relative size-full overflow-hidden rounded-[inherit]", children: _jsx(DirectionScope, { dir: rest.dir, children: children }) })] }));
 }
 /**
  * The label: a button in a heading (an `h3`) that opens its item. A pill's carries a plus, and
@@ -637,8 +640,8 @@ export function GlassAccordionTrigger({ children, className = '', ...rest }) {
     const tokens = useGlassTokens('GlassAccordion', 'GlassAccordionTrigger');
     const glass = useContext(GlassContext);
     if (glass?.variant === 'tiles')
-        return (_jsx(AccordionHeader, { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex", children: _jsxs(AccordionTrigger, { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { padding: tokens.cssLength(tokens.triggerPadding) }, className: `group/trigger flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-lg py-2.5 text-left text-base font-semibold outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] data-[disabled]:cursor-not-allowed data-[disabled]:no-underline data-[disabled]:opacity-40 ${className}`, ...rest, children: [children, _jsx("svg", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", className: "pointer-events-none mt-1 size-4 shrink-0 opacity-60 transition-transform duration-200 group-aria-expanded/trigger:rotate-180 motion-reduce:transition-none", children: _jsx("path", { d: "m6 9 6 6 6-6" }) })] }) }));
-    return (_jsx(AccordionHeader, { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-accordion-heading": "", className: HEADING, children: _jsxs(AccordionTrigger, { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { padding: tokens.cssLength(tokens.triggerPadding), height: tokens.cssLength(tokens.dimensions.triggerHeight) }, className: `${glass?.quick ? LABEL_QUICK : LABEL} ${className}`, ...rest, children: [_jsxs("svg", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round", className: "pointer-events-none size-7 shrink-0", children: [_jsx("circle", { cx: "12", cy: "12", r: "10" }), _jsx("path", { d: "M8 12h8M12 8v8" })] }), children] }) }));
+        return (_jsx(AccordionHeader, { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex", children: _jsxs(AccordionTrigger, { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { padding: tokens.cssLength(tokens.triggerPadding) }, className: `group/trigger flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-lg py-2.5 text-start text-base font-semibold outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] data-[disabled]:cursor-not-allowed data-[disabled]:no-underline data-[disabled]:opacity-40 ${className}`, ...rest, children: [_jsx(DirectionScope, { dir: rest.dir, children: children }), _jsx("svg", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", className: "pointer-events-none mt-1 size-4 shrink-0 opacity-60 transition-transform duration-200 group-aria-expanded/trigger:rotate-180 motion-reduce:transition-none", children: _jsx("path", { d: "m6 9 6 6 6-6" }) })] }) }));
+    return (_jsx(AccordionHeader, { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-accordion-heading": "", className: HEADING, children: _jsxs(AccordionTrigger, { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { padding: tokens.cssLength(tokens.triggerPadding), height: tokens.cssLength(tokens.dimensions.triggerHeight) }, className: `${glass?.quick ? LABEL_QUICK : LABEL} ${className}`, ...rest, children: [_jsxs("svg", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round", className: "pointer-events-none size-7 shrink-0", children: [_jsx("circle", { cx: "12", cy: "12", r: "10" }), _jsx("path", { d: "M8 12h8M12 8v8" })] }), _jsx(DirectionScope, { dir: rest.dir, children: children })] }) }));
 }
 /**
  * The content. It leaves the page while closed; `keepMounted` keeps it, hidden, and
@@ -651,8 +654,8 @@ export function GlassAccordionContent({ children, className = '', ...rest }) {
     if (glass?.variant === 'tiles')
         return (
         // (It stays to be seen until the spring has closed it: 0.7 s covers the bounce, 0.4 s when quick.)
-        _jsx(AccordionPanel, { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-accordion-panel": "", className: `group/panel overflow-hidden transition-[visibility] ${glass.quick ? 'duration-400' : 'duration-700'} data-[closed]:not-[[hidden=until-found]]:invisible motion-reduce:transition-none`, ...rest, children: _jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { padding: tokens.cssLength(tokens.contentPadding) }, className: `pb-2.5 text-base leading-relaxed text-current/70 ${ANSWER} ${className}`, children: children }) }));
-    return (_jsx(AccordionPanel, { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-accordion-panel": "", tabIndex: -1, style: { maxWidth: `min(${tokens.cssLength(`${tokens.dimensions.panelWidth}px`)}, 100cqw - ${tokens.cssLength(`${tokens.dimensions.controlsWidth}px`)})` }, className: glass?.quick ? CARD_QUICK : CARD, ...rest, children: _jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { padding: tokens.cssLength(tokens.contentPadding) }, className: `${glass?.quick ? CONTENT_QUICK : CONTENT} ${className}`, children: children }) }));
+        _jsx(AccordionPanel, { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-accordion-panel": "", className: `group/panel overflow-hidden transition-[visibility] ${glass.quick ? 'duration-400' : 'duration-700'} data-[closed]:not-[[hidden=until-found]]:invisible motion-reduce:transition-none`, ...rest, children: _jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { padding: tokens.cssLength(tokens.contentPadding) }, className: `pb-2.5 text-base leading-relaxed text-current/70 ${ANSWER} ${className}`, children: _jsx(DirectionScope, { dir: rest.dir, children: children }) }) }));
+    return (_jsx(AccordionPanel, { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-accordion-panel": "", tabIndex: -1, style: { maxWidth: `min(${tokens.cssLength(`${tokens.dimensions.panelWidth}px`)}, 100cqw - ${tokens.cssLength(`${tokens.dimensions.controlsWidth}px`)})` }, className: glass?.quick ? CARD_QUICK : CARD, ...rest, children: _jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { padding: tokens.cssLength(tokens.contentPadding) }, className: `${glass?.quick ? CONTENT_QUICK : CONTENT} ${className}`, children: _jsx(DirectionScope, { dir: rest.dir, children: children }) }) }));
 }
 /**
  * An up, down or close button: the kit's own GlassButton, as a 36 px disc. It is there only

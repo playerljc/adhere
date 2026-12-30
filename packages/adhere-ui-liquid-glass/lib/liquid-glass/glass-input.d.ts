@@ -65,8 +65,9 @@ export declare const INPUT_ERROR: {
         ease: string;
     };
 };
-export declare function GlassInput({ size, start, end, clearable, clearLabel: ownClearLabel, shake: ownShake, material: ownMaterial, surface, tint: ownTint, blur: ownBlur, optics, className, inputClassName, controller, value, defaultValue, onValueChange, disabled, readOnly, ...rest }: GlassInputProps): import("react").JSX.Element;
+export declare function GlassInput(props: GlassInputProps): import("react").JSX.Element;
 export type GlassInputErrorProps = {
+    dir?: 'ltr' | 'rtl';
     /** The message. Write it in the page's language. */
     children: ReactNode;
     /** When it shows, as UI SDK's FieldError takes it: a validity flag (`'valueMissing'`, `'typeMismatch'`…), `true` for an error of your own (with the Field's `invalid`), or left out for any problem. */
@@ -83,5 +84,5 @@ export type GlassInputErrorProps = {
  * after the GlassInput inside UI SDK's Field: it takes no room of its own (the pill floats over
  * what is below, as a tooltip does), and the Field decides when it shows.
  */
-export declare function GlassInputError({ children, match, hideAfter: ownHideAfter, onShownChange, className }: GlassInputErrorProps): import("react").JSX.Element;
+export declare function GlassInputError({ children, dir, match, hideAfter: ownHideAfter, onShownChange, className }: GlassInputErrorProps): import("react").JSX.Element;
 export default GlassInput;

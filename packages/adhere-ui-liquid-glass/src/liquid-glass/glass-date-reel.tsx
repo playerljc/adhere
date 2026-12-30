@@ -31,6 +31,7 @@
 
 import { tune } from '../theme/engine'
 import { useGlassTokens } from '../theme/context'
+import { useDirection } from '../theme/direction'
 import { useIntl } from '../intl'
 import { formSizes } from '../theme/formSizes'
 import { DateInput, DateInputSegment, createDateInputController, type DateInputSegmentData } from '@ui-sdk/react/date-input'
@@ -44,6 +45,7 @@ export type GlassDateReelMode = 'datetime' | 'date' | 'time'
 type DateInputProps = ComponentProps<typeof DateInput>
 
 export type GlassDateReelProps = {
+  dir?: 'ltr' | 'rtl'
   /** Which reels: date and time (default), the date alone, or the time alone. */
   mode?: GlassDateReelMode
   /** The value, as UI SDK's Date Input takes it: `"2026-12-10T09:00"`, `"2026-12-10"` or `"09:00"`. Pass it to control the picker. */
@@ -374,6 +376,7 @@ function specOf(segment: DateInputSegmentData, locale: string | undefined, step:
 
 export function GlassDateReel({
   mode = 'datetime',
+  dir,
   value,
   defaultValue,
   onValueChange,
@@ -411,6 +414,7 @@ export function GlassDateReel({
   const segmentsRef = useRef<DateInputSegmentData[]>([])
   const invalidRef = useRef(false)
   const root = useRef<HTMLDivElement>(null)
+  const { dir: effectiveDir } = useDirection(dir)
   const [introState, setIntro] = useState<'wait' | 'play' | 'done'>(intro ? 'wait' : 'done')
 
   reels.commit = (type, v) => {
@@ -498,7 +502,7 @@ export function GlassDateReel({
   }
 
   return (
-    <div ref={root} data-reel-intro={introState === 'wait' ? '' : undefined} className={`relative inline-flex select-none ${className}`}>
+    <div ref={root} dir={effectiveDir} data-reel-intro={introState === 'wait' ? '' : undefined} className={`relative inline-flex select-none ${className}`}>
       {mode === 'time' ? (
         <TimeInput {...(shared as ComponentProps<typeof TimeInput>)}>{render as never}</TimeInput>
       ) : (

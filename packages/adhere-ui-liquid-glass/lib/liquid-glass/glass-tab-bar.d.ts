@@ -11,6 +11,7 @@ export type GlassTabBarItem<T extends string> = {
 };
 export type GlassTabBarLens = 'frosted' | 'liquid';
 export type GlassTabBarProps<T extends string> = {
+    dir?: 'ltr' | 'rtl';
     items: readonly GlassTabBarItem<T>[];
     value?: NoInfer<T>;
     /** Where to start when the bar keeps its own value. Default: the first item. */
@@ -35,7 +36,7 @@ export type GlassTabBarProps<T extends string> = {
     /** The panels (`GlassTabBarPanel`), one per item, before the bar in the page. */
     children?: ReactNode;
 };
-export declare function GlassTabBar<T extends string>({ items, value, defaultValue, onValueChange, className, style, children, ...bar }: GlassTabBarProps<T>): import("react").JSX.Element;
+export declare function GlassTabBar<T extends string>({ items, value, defaultValue, onValueChange, className, style, children, dir, ...bar }: GlassTabBarProps<T>): import("react").JSX.Element;
 /** What a tab shows. It stays mounted while another is chosen (`keepMounted`), and keeps its state. */
 export declare function GlassTabBarPanel({ keepMounted, ...rest }: ComponentProps<typeof TabsPanel>): import("react").JSX.Element;
 export default GlassTabBar;

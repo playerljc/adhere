@@ -1,5 +1,5 @@
 'use client';
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // GlassButton — a button made of liquid glass. It swells under the pointer and grows when pressed.
 // A pointer that holds it and drags away pulls it after itself, stretched like gel (`pull={false}`
 // keeps it in its place).
@@ -19,6 +19,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
 // (no second press, announced to screen readers) until it settles. Needs @ui-sdk/core
 // and @ui-sdk/react. COPY VERBATIM. MIT.
 import { useGlassTokens } from "../theme/context.js";
+import { DirectionScope, useDirection } from "../theme/direction.js";
 import { useIntl } from "../intl.js";
 import { sizeSuffix } from "../theme/formSizes.js";
 import { Button } from '@ui-sdk/react/button';
@@ -40,6 +41,8 @@ const fallback = {
 export function GlassButton({ children, material: ownMaterial, surface, size = 'md', icon, iconPosition = 'end', tint, pull: ownPull, asChild = false, tempo, className = '', type = 'button', style, ...rest }) {
     const Intl = useIntl();
     const tokens = useGlassTokens('GlassButton');
+    const child = asChild ? Children.only(children) : null;
+    const { dir } = useDirection(rest.dir ?? child?.props.dir);
     const material = ownMaterial ?? tokens.glassMaterial ?? 'clear';
     const pull = ownPull ?? tokens.pull ?? true;
     // A pill unless you bring your own corners: any `rounded-*` class replaces `rounded-full`
@@ -62,11 +65,10 @@ export function GlassButton({ children, material: ownMaterial, surface, size = '
         ...(material === 'tinted' && !/(^|\s)!?bg-/.test(own) ? { backgroundColor: tokens.tintedBg ?? tokens.colorPrimary, color: tokens.colorTextLightSolid } : {}),
     };
     // The glass layer must be the host's first child.
-    const content = (label) => (_jsxs(_Fragment, { children: [_jsx(GlassLayer, { glassTokens: tokens, material: material, surface: glass, tint: tint, pull: pull }), icon && iconPosition === 'start' && _jsx(GlassSwap, { children: icon }), _jsx(GlassSwap, { children: label }), icon && iconPosition === 'end' && _jsx(GlassSwap, { children: icon })] }));
-    if (asChild) {
-        const child = Children.only(children);
-        return cloneElement(child, { "data-adhere-liquid-glass": "", ...tokens.attributes, ...rest, style: { ...themed, ...child.props.style, ...style }, 'data-glass-host': '', 'data-glass-tempo': tempo ?? tokens.glassTempo, className: `${classes} ${child.props.className ?? ''} ${className}` }, content(child.props.children));
+    const content = (label) => (_jsxs(DirectionScope, { dir: rest.dir ?? child?.props.dir, children: [_jsx(GlassLayer, { glassTokens: tokens, material: material, surface: glass, tint: tint, pull: pull }), icon && iconPosition === 'start' && _jsx(GlassSwap, { children: icon }), _jsx(GlassSwap, { children: label }), icon && iconPosition === 'end' && _jsx(GlassSwap, { children: icon })] }));
+    if (child) {
+        return cloneElement(child, { "data-adhere-liquid-glass": "", ...tokens.attributes, ...rest, dir: rest.dir ?? child.props.dir ?? dir, style: { ...themed, ...child.props.style, ...style }, 'data-glass-host': '', 'data-glass-tempo': tempo ?? tokens.glassTempo, className: `${classes} ${child.props.className ?? ''} ${className}` }, content(child.props.children));
     }
-    return (_jsx(Button, { "data-adhere-liquid-glass": '', ...tokens.attributes, pendingAnnouncement: Intl.get('loading'), "data-glass-host": "", "data-glass-tempo": tempo ?? tokens.glassTempo, style: { ...themed, ...style }, type: type, className: `${classes} ${className}`, ...rest, children: content(children) }));
+    return (_jsx(Button, { "data-adhere-liquid-glass": '', ...tokens.attributes, pendingAnnouncement: Intl.get('loading'), "data-glass-host": "", "data-glass-tempo": tempo ?? tokens.glassTempo, style: { ...themed, ...style }, type: type, className: `${classes} ${className}`, ...rest, dir: rest.dir ?? dir, children: content(children) }));
 }
 export default GlassButton;

@@ -12,7 +12,7 @@ export default function SlideToConfirmDemo() {
     <>
       <Example
         title="逐件核验包裹"
-        description="拖动滑块到最右侧，或聚焦后按住空格或回车。每次模拟核验一件，成功后自动复位。"
+        description="拖动滑块到轨道另一端，或聚焦后按住空格或回车。每次模拟核验一件，成功后自动复位。"
       >
         <div className="lg-stack">
           <strong style={{ textAlign: 'center' }}>出库批次 · A-108</strong>

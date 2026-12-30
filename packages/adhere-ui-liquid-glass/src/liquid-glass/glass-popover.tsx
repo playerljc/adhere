@@ -22,15 +22,17 @@
 // the kit's engine owns the material. Needs @ui-sdk/core and @ui-sdk/react.
 // Without WebGL2 it is a plain frosted panel.
 
+import { DirectionScope } from '../theme/direction'
 import { useGlassTokens } from '../theme/context'
 import { Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger, type PopoverProps } from '@ui-sdk/react/popover'
 import { useContext, type ComponentProps, type ReactNode } from 'react'
 
 import type { GlassTempo } from './engine'
-import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, OVER_CENTER, OVER_EDGE, spellLabel, useGlassPopup } from './glass-popup'
+import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, OVER_CENTER, OVER_EDGE, spellLabel, PopupDirectionScope, useGlassPopup, usePopupPlacement, usePopupTriggerProps } from './glass-popup'
 import type { GlassSurface } from './glass-surface'
 
 export type GlassPopoverProps = PopoverProps & {
+  dir?: 'ltr' | 'rtl'
   /**
    * Which way the popover comes into place. `bottom` (default): the button is thrown up and the
    * popover comes up from below. `top`: the button is thrown down and it comes down from above.
@@ -74,18 +76,21 @@ const OVER = {
   edge: OVER_EDGE,
 }
 
-export function GlassPopover({ children, from = 'bottom', tempo, surface, ...options }: GlassPopoverProps) {
+export function GlassPopover({ children, dir, from = 'bottom', tempo, surface, ...options }: GlassPopoverProps) {
   const tokens = useGlassTokens('GlassPopover')
   const popup = useGlassPopup({ glassTokens: tokens, opening: 'morph', from, tempo, surface })
   return (
     <Popover {...options}>
-      <GlassPopupContext.Provider value={popup}>{children}</GlassPopupContext.Provider>
+      <PopupDirectionScope dir={dir}>
+        <GlassPopupContext.Provider value={popup}>{children}</GlassPopupContext.Provider>
+      </PopupDirectionScope>
     </Popover>
   )
 }
 
 /** The button that unfolds into the popover: Select's button, in Button's glass with its light and shadow. */
-export function GlassPopoverTrigger({ children, className = '', ...rest }: GlassPopoverTriggerProps) {
+export function GlassPopoverTrigger({ children, className = '', ...triggerProps }: GlassPopoverTriggerProps) {
+  const rest = usePopupTriggerProps(triggerProps)
   const tokens = useGlassTokens('GlassPopover', 'GlassPopoverTrigger')
   const popup = useContext(GlassPopupContext)
   return (
@@ -97,39 +102,45 @@ export function GlassPopoverTrigger({ children, className = '', ...rest }: Glass
     >
       {popup && <GlassPopupAnchor popup={popup} />}
       {/* One element: the label goes as the glass leaves, and its text comes back letter by letter. */}
-      <span className="inline-flex items-center gap-[inherit]">{spellLabel(children)}</span>
+      <DirectionScope dir={rest.dir}>
+        <span className="inline-flex items-center gap-[inherit]">{spellLabel(children)}</span>
+      </DirectionScope>
     </PopoverTrigger>
   )
 }
 
 /** The popover, around its button (`over="edge"`: from its edge) and centred on it unless `align` says otherwise. Its children are yours. Pass `sideOffset` to place it yourself. */
-export function GlassPopoverContent({ children, className = '', over = 'center', side = 'bottom', align = 'center', sideOffset, ...rest }: GlassPopoverContentProps) {
+export function GlassPopoverContent({ children, className = '', over = 'center', side = 'bottom', align = 'center', sideOffset, dir, arrowPadding, ...rest }: GlassPopoverContentProps) {
+  const placement = usePopupPlacement(dir, arrowPadding)
   const tokens = useGlassTokens('GlassPopover', 'GlassPopoverContent')
   const popup = useContext(GlassPopupContext)
   return (
-    <PopoverContent
-      data-glass-popup=""
-      style={{
-        padding: tokens.cssLength(tokens.contentPadding),
-        borderRadius: tokens.cssLength(tokens.borderRadius),
-        width: tokens.cssLength(tokens.dimensionOverrides?.width),
-        maxWidth: `calc(100vw - ${tokens.cssLength(`${2 * tokens.dimensions.viewportInset}px`)})`,
-      }}
-      data-glass-skip=""
-      side={over === 'center' ? 'bottom' : side}
-      align={align}
-      sideOffset={sideOffset ?? 0}
-      className={`group/glass w-72 rounded-[26px] p-4 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${sideOffset === undefined ? OVER[over] : ''} ${className}`}
-      {...rest}
-    >
-      {popup && <GlassPopupSurface popup={popup} />}
-      {/* A group or a menu of your own inside the popover is not this popover's anchor. */}
-      <GlassPopupContext.Provider value={null}>
-        <div data-glass-list="" className="flex flex-col gap-3">
-          {children}
-        </div>
-      </GlassPopupContext.Provider>
-    </PopoverContent>
+    <DirectionScope dir={dir}>
+      <PopoverContent
+        {...placement}
+        data-glass-popup=""
+        style={{
+          padding: tokens.cssLength(tokens.contentPadding),
+          borderRadius: tokens.cssLength(tokens.borderRadius),
+          width: tokens.cssLength(tokens.dimensionOverrides?.width),
+          maxWidth: `calc(100vw - ${tokens.cssLength(`${2 * tokens.dimensions.viewportInset}px`)})`,
+        }}
+        data-glass-skip=""
+        side={over === 'center' ? 'bottom' : side}
+        align={align}
+        sideOffset={sideOffset ?? 0}
+        className={`group/glass w-72 rounded-[26px] p-4 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${sideOffset === undefined ? OVER[over] : ''} ${className}`}
+        {...rest}
+      >
+        {popup && <GlassPopupSurface popup={popup} />}
+        {/* A group or a menu of your own inside the popover is not this popover's anchor. */}
+        <GlassPopupContext.Provider value={null}>
+          <div data-glass-list="" className="flex flex-col gap-3">
+            {children}
+          </div>
+        </GlassPopupContext.Provider>
+      </PopoverContent>
+    </DirectionScope>
   )
 }
 

@@ -36,6 +36,7 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 // that (the roving focus, disabled items that stay reachable, ARIA); the kit's engine owns the
 // glass. Needs @ui-sdk/core and @ui-sdk/react. COPY VERBATIM. MIT.
 const context_1 = require("../theme/context");
+const direction_1 = require("../theme/direction");
 const formSizes_1 = require("../theme/formSizes");
 const toolbar_1 = require("@ui-sdk/react/toolbar");
 const react_1 = require("react");
@@ -46,12 +47,13 @@ const GroupContext = (0, react_1.createContext)({ size: 'md', vertical: false })
 /** Whether a toolbar is around: the outermost group is the toolbar, the groups in it are its groups. */
 const Bar = (0, react_1.createContext)(false);
 /** The group's element: the toolbar itself, or a group of the toolbar it is nested in. */
-function Frame({ children, orientation, disabled, loop, ...rest }) {
+function Frame({ children, orientation, disabled, loop, dir, ...rest }) {
     const nested = (0, react_1.useContext)(Bar);
+    const { dir: effectiveDir } = (0, direction_1.useDirection)(dir);
     if (nested) {
-        return ((0, jsx_runtime_1.jsx)(toolbar_1.ToolbarGroup, { disabled: disabled, ...rest, children: children }));
+        return ((0, jsx_runtime_1.jsx)(toolbar_1.ToolbarGroup, { dir: effectiveDir, disabled: disabled, ...rest, children: (0, jsx_runtime_1.jsx)(direction_1.DirectionScope, { dir: dir, children: children }) }));
     }
-    return ((0, jsx_runtime_1.jsx)(toolbar_1.Toolbar, { orientation: orientation, disabled: disabled, loop: loop, ...rest, children: (0, jsx_runtime_1.jsx)(Bar.Provider, { value: true, children: children }) }));
+    return ((0, jsx_runtime_1.jsx)(toolbar_1.Toolbar, { dir: effectiveDir, orientation: orientation, disabled: disabled, loop: loop, ...rest, children: (0, jsx_runtime_1.jsx)(Bar.Provider, { value: true, children: (0, jsx_runtime_1.jsx)(direction_1.DirectionScope, { dir: dir, children: children }) }) }));
 }
 // The body: its padding, and its corners when stacked (an item's half height plus the padding,
 // so the items sit concentric in the corners). Side by side it is a pill.
@@ -101,8 +103,9 @@ function GlassButtonGroup({ children, orientation = 'horizontal', size = 'md', m
     return ((0, jsx_runtime_1.jsxs)(Frame, { "data-adhere-liquid-glass": '', ...tokens.attributes, orientation: orientation, disabled: disabled, loop: loop, "data-glass-host": "", style: white ? { backgroundColor: tokens.colorPrimary, color: tokens.colorTextLightSolid, ...rest.style } : rest.style, "data-glass-tempo": tempo ?? tokens.glassTempo, "data-glass-fill": popup && material === 'tinted' ? '' : undefined, className: `inline-flex shrink-0 ${vertical ? 'flex-col items-stretch' : 'items-center'} ${corners} ${bodies[size].pad} font-semibold whitespace-nowrap select-none ${fallback[material]} ${white} ${className}`, ...rest, children: [popup ? (0, jsx_runtime_1.jsx)(glass_popup_1.GlassPopupAnchor, { popup: popup }) : (0, jsx_runtime_1.jsx)(glass_layer_1.GlassLayer, { glassTokens: tokens, material: material, surface: glass, tint: tint, optics: vertical ? STACKED : undefined }), (0, jsx_runtime_1.jsx)(GroupContext.Provider, { value: { size, vertical }, children: children })] }));
 }
 /** One action of the group: a plain button that lies in the group's glass. */
-function GlassButtonGroupItem({ children, asChild = false, reveal, className = '', type = 'button', ...rest }) {
+function GlassButtonGroupItem({ children, asChild = false, reveal, className = '', type = 'button', dir, ...rest }) {
     const tokens = (0, context_1.useGlassTokens)('GlassButtonGroup', 'GlassButtonGroupItem');
+    const { dir: effectiveDir } = (0, direction_1.useDirection)(dir);
     const { size } = (0, react_1.useContext)(GroupContext);
     const suffix = formSizes_1.sizeSuffix[size];
     const height = tokens.cssLength(tokens.dimensionOverrides?.[`itemHeight${suffix}`]);
@@ -148,35 +151,37 @@ function GlassButtonGroupItem({ children, asChild = false, reveal, className = '
         }
         : { ...rest, style: { height, minWidth: height, gap, paddingInline: tokens.cssLength(pad), ...style } };
     const shape = opening ? `transition-[padding] ${glass_layer_1.GLASS_REVEAL}` : '';
-    const face = opening ? ((0, jsx_runtime_1.jsx)(glass_layer_1.GlassReveal, { word: reveal, shown: open, keep: true, children: children })) : ((0, jsx_runtime_1.jsx)(glass_layer_1.GlassSwap, { children: children }));
+    const face = ((0, jsx_runtime_1.jsx)(direction_1.DirectionScope, { dir: dir, children: opening ? ((0, jsx_runtime_1.jsx)(glass_layer_1.GlassReveal, { word: reveal, shown: open, keep: true, children: children })) : ((0, jsx_runtime_1.jsx)(glass_layer_1.GlassSwap, { children: children })) }));
     // In a group it is an item of the toolbar: the arrow keys reach it, and it holds the tab stop
     // when it was focused last. A link stays a link. (The child's own classes are merged in.)
     if (bar) {
-        return ((0, jsx_runtime_1.jsx)(toolbar_1.ToolbarButton, { "data-adhere-liquid-glass": '', ...tokens.attributes, render: asChild ? react_1.Children.only(children) : undefined, type: type, className: `${classes} ${shape} ${className}`, ...reach, children: asChild ? undefined : face }));
+        return ((0, jsx_runtime_1.jsx)(toolbar_1.ToolbarButton, { "data-adhere-liquid-glass": '', ...tokens.attributes, dir: effectiveDir, render: asChild ? react_1.Children.only(children) : undefined, type: type, className: `${classes} ${shape} ${className}`, ...reach, children: asChild ? undefined : face }));
     }
     // On its own, outside any group: a plain button.
     if (asChild) {
         const child = react_1.Children.only(children);
-        return (0, react_1.cloneElement)(child, { "data-adhere-liquid-glass": "", ...tokens.attributes, ...reach, className: `${classes} ${child.props.className ?? ''} ${className}` });
+        return (0, react_1.cloneElement)(child, { "data-adhere-liquid-glass": "", ...tokens.attributes, ...reach, dir: child.props.dir ?? effectiveDir, className: `${classes} ${child.props.className ?? ''} ${className}` });
     }
-    return ((0, jsx_runtime_1.jsx)("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, type: type, className: `${classes} ${shape} ${className}`, ...reach, children: face }));
+    return ((0, jsx_runtime_1.jsx)("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, dir: effectiveDir, type: type, className: `${classes} ${shape} ${className}`, ...reach, children: face }));
 }
 /** A hairline between two items. It turns with the group. */
-function GlassButtonGroupSeparator({ className = '' }) {
+function GlassButtonGroupSeparator({ className = '', dir }) {
     const tokens = (0, context_1.useGlassTokens)('GlassButtonGroup', 'GlassButtonGroupSeparator');
+    const { dir: effectiveDir } = (0, direction_1.useDirection)(dir);
     const { size, vertical } = (0, react_1.useContext)(GroupContext);
     const bar = (0, react_1.useContext)(Bar);
-    const line = ((0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "separator", style: { backgroundColor: tokens.separatorColor ?? tokens.colorSplit, height: vertical ? undefined : tokens.cssLength(tokens.dimensions[`itemHeight${formSizes_1.sizeSuffix[size]}`] / 2), [vertical ? 'height' : 'width']: tokens.cssLength(tokens.separatorWidth ?? tokens.dimensions.separatorWidth) }, "aria-orientation": vertical ? 'horizontal' : 'vertical', className: `shrink-0 bg-current opacity-20 ${vertical ? 'mx-2.5 my-0.5 h-px' : `mx-0.5 ${rules[size]} w-px`} ${className}` }));
+    const line = ((0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "separator", dir: effectiveDir, style: { backgroundColor: tokens.separatorColor ?? tokens.colorSplit, height: vertical ? undefined : tokens.cssLength(tokens.dimensions[`itemHeight${formSizes_1.sizeSuffix[size]}`] / 2), [vertical ? 'height' : 'width']: tokens.cssLength(tokens.separatorWidth ?? tokens.dimensions.separatorWidth) }, "aria-orientation": vertical ? 'horizontal' : 'vertical', className: `shrink-0 bg-current opacity-20 ${vertical ? 'mx-2.5 my-0.5 h-px' : `mx-0.5 ${rules[size]} w-px`} ${className}` }));
     return bar ? (0, jsx_runtime_1.jsx)(toolbar_1.ToolbarSeparator, { render: line }) : line;
 }
 /** Text that is not a button: a unit, a count, a label for the items next to it. */
 function GlassButtonGroupText({ children, className = '', ...rest }) {
     const tokens = (0, context_1.useGlassTokens)('GlassButtonGroup', 'GlassButtonGroupText');
+    const { dir } = (0, direction_1.useDirection)(rest.dir);
     const { size } = (0, react_1.useContext)(GroupContext);
     const suffix = formSizes_1.sizeSuffix[size];
     const height = tokens.cssLength(tokens.dimensionOverrides?.[`itemHeight${suffix}`]);
     const pad = tokens.itemPadding ?? tokens.dimensionOverrides?.[`itemPadding${suffix}`];
     const gap = tokens.cssLength(tokens.dimensionOverrides?.[`gap${suffix}`]);
-    return ((0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: `inline-flex shrink-0 items-center justify-center ${items[size]} font-medium opacity-70 ${className}`, ...rest, style: { color: tokens.textColor, height, minWidth: height, gap, paddingInline: tokens.cssLength(pad), ...rest.style }, children: children }));
+    return ((0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, dir: dir, className: `inline-flex shrink-0 items-center justify-center ${items[size]} font-medium opacity-70 ${className}`, ...rest, style: { color: tokens.textColor, height, minWidth: height, gap, paddingInline: tokens.cssLength(pad), ...rest.style }, children: (0, jsx_runtime_1.jsx)(direction_1.DirectionScope, { dir: rest.dir, children: children }) }));
 }
 exports.default = GlassButtonGroup;

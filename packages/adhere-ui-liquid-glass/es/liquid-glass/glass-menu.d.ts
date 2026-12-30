@@ -3,6 +3,7 @@ import { type ComponentProps, type ReactNode } from 'react';
 import type { GlassTempo } from "./engine.js";
 import { type GlassSurface } from "./glass-surface.js";
 export type GlassMenuProps = MenuProps & {
+    dir?: 'ltr' | 'rtl';
     /** `quick`: it opens in 250 ms and shuts in 200 (Emil Kowalski's timings for a list that opens), the same motion played faster. Default: the page's tempo (`setGlassTempo`), else `default`, the time it was made with. */
     tempo?: GlassTempo;
     /** Which glass the control is made of: `hybrid`, the kit's own `liquid` or the milky `frosted` (see glass-surface.tsx). Default: the nearest GlassSurfaceProvider's, else `hybrid`. */
@@ -33,14 +34,14 @@ export type GlassMenuSubTriggerProps = {
     children?: ReactNode;
     className?: string;
 } & Omit<ComponentProps<typeof MenuSubTrigger>, 'children' | 'className' | 'render'>;
-export declare function GlassMenu({ children, tempo, surface, ...options }: GlassMenuProps): import("react").JSX.Element;
+export declare function GlassMenu({ children, dir, tempo, surface, ...options }: GlassMenuProps): import("react").JSX.Element;
 /**
  * The button whose glass becomes the menu. Round it for a single icon (`className="w-12 px-0"`, with an `aria-label`).
  * With `asChild`, an item of a GlassButtonGroup inside the GlassMenu: the group's glass is the one that grows.
  */
-export declare function GlassMenuTrigger({ children, asChild, className, ...rest }: GlassMenuTriggerProps): import("react").JSX.Element;
+export declare function GlassMenuTrigger({ children, asChild, className, ...triggerProps }: GlassMenuTriggerProps): import("react").JSX.Element;
 /** The menu. `side` (default `bottom`) and `align` (default `start`) say where it lies against its button; it flips when there is no room. */
-export declare function GlassMenuContent({ children, className, side, align, sideOffset, ...rest }: GlassMenuContentProps): import("react").JSX.Element;
+export declare function GlassMenuContent({ children, className, side, align, sideOffset, dir, arrowPadding, ...rest }: GlassMenuContentProps): import("react").JSX.Element;
 /** An action. Pressing it runs `onSelect` and closes the menu. `destructive` paints it red. */
 export declare function GlassMenuItem({ className, ...rest }: GlassMenuItemProps): import("react").JSX.Element;
 /** An option that is on or off: `checked` / `defaultChecked` / `onCheckedChange`. The menu stays open unless `closeOnSelect`. */
@@ -64,13 +65,16 @@ export declare function GlassMenuShortcut({ className, ...rest }: {
     className?: string;
 } & Omit<ComponentProps<typeof MenuShortcut>, 'className' | 'render'>): import("react").JSX.Element;
 /** A hairline between items. */
-export declare function GlassMenuSeparator({ className }: {
+export declare function GlassMenuSeparator({ className, dir }: {
     className?: string;
+    dir?: 'ltr' | 'rtl';
 }): import("react").JSX.Element;
 /** A submenu: a GlassMenuSubTrigger and a GlassMenuSubContent, inside a menu's content. */
-export declare function GlassMenuSub(props: MenuSubProps): import("react").JSX.Element;
+export declare function GlassMenuSub({ dir, ...props }: MenuSubProps & {
+    dir?: 'ltr' | 'rtl';
+}): import("react").JSX.Element;
 /** The row that opens its submenu, on hover, a press or the arrow key. */
-export declare function GlassMenuSubTrigger({ children, className, ...rest }: GlassMenuSubTriggerProps): import("react").JSX.Element;
+export declare function GlassMenuSubTrigger({ children, className, ...triggerProps }: GlassMenuSubTriggerProps): import("react").JSX.Element;
 /** The submenu: a card of the same glass beside its row. It fades in where it lies, and out again. */
-export declare function GlassMenuSubContent({ children, className, sideOffset, alignOffset, ...rest }: GlassMenuContentProps): import("react").JSX.Element;
+export declare function GlassMenuSubContent({ children, className, sideOffset, alignOffset, dir, arrowPadding, ...rest }: GlassMenuContentProps): import("react").JSX.Element;
 export default GlassMenu;

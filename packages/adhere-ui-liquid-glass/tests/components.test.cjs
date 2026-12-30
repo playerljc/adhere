@@ -99,7 +99,7 @@ test('GlassDateReel 选中行背景与滚轮行高可配置', () => {
 });
 
 test('GlassInput 同时应用两侧输入内边距', () => {
-  render('GlassInput', { inputPadding: 17 }).contains('padding-left:17px', 'padding-right:17px');
+  render('GlassInput', { inputPadding: 17 }).contains('padding-inline:17px');
 });
 
 test('GlassSearch 应用输入框高度与结果区底色', () => {

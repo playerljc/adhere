@@ -42,6 +42,7 @@
 
 import { finite, tune } from '../theme/engine'
 import { componentOptics } from '../theme/components'
+import { DirectionScope, useDirection } from '../theme/direction'
 import { useGlassTokens } from '../theme/context'
 import { useIntl } from '../intl'
 import { sizeSuffix } from '../theme/formSizes'
@@ -177,7 +178,15 @@ const Cross = () => (
   </svg>
 )
 
-export function GlassInput({
+export function GlassInput(props: GlassInputProps) {
+  return (
+    <DirectionScope dir={props.dir === 'auto' ? undefined : props.dir}>
+      <GlassInputField {...props} />
+    </DirectionScope>
+  )
+}
+
+function GlassInputField({
   size = 'md',
   start,
   end,
@@ -242,6 +251,7 @@ export function GlassInput({
   // Inside UI SDK's Field the whole Field shakes, its label and its message with the field, as the
   // card around Lué's field does; alone, the field.
   const host = useRef<HTMLDivElement>(null)
+  const { dir } = useDirection(rest.dir, host)
   useEffect(() => {
     const glass = host.current
     const input = glass?.querySelector('input')
@@ -280,9 +290,10 @@ export function GlassInput({
   const width = /(^|\s)!?(w-|max-w-full)/.test(className) ? '' : 'w-72 max-w-full'
   return (
     <InputGroup
+      dir={dir}
       ref={host}
       data-glass-host=""
-      style={{ width: width ? tokens.cssLength(tokens.dimensionOverrides?.width) : undefined, height: h, paddingLeft: pad, paddingRight: pad, borderRadius: tokens.cssLength(tokens.borderRadius) }}
+      style={{ width: width ? tokens.cssLength(tokens.dimensionOverrides?.width) : undefined, height: h, paddingInline: pad, borderRadius: tokens.cssLength(tokens.borderRadius) }}
       className={`group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${fallback[material]} ${className}`}
     >
       {/* The glass layer must be the host's first child. Still under the pointer, as a field is. */}
@@ -306,7 +317,7 @@ export function GlassInput({
         <>
           {/* The text's room closes as the body pulls back from the droplet (a child, so the glass
               re-reading the host's colours never cuts its transition). */}
-          <span aria-hidden className={`-ml-2 shrink-0 transition-[width] duration-300 ${ease}`} style={{ width: out ? clearance : 0 }} />
+          <span aria-hidden className={`-ms-2 shrink-0 transition-[width] duration-300 ${ease}`} style={{ width: out ? clearance : 0 }} />
           {/* The droplet: the glass draws it at the host's end while there is text. The button
               rides in it, and its cross comes in out of a blur once the droplet has pinched off.
               Offset the button by the host border so the cross stays centered. */}
@@ -318,7 +329,7 @@ export function GlassInput({
             tabIndex={out ? 0 : -1}
             onClick={clear}
             style={{ width: h, height: h }}
-            className={`absolute top-1/2 -translate-y-1/2 ${material === 'clear' ? '-right-px' : 'right-0'} grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${out ? '' : 'pointer-events-none'}`}
+            className={`absolute top-1/2 -translate-y-1/2 ${material === 'clear' ? '-end-px' : 'end-0'} grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${out ? '' : 'pointer-events-none'}`}
           >
             <span
               aria-hidden
@@ -334,6 +345,7 @@ export function GlassInput({
 }
 
 export type GlassInputErrorProps = {
+  dir?: 'ltr' | 'rtl'
   /** The message. Write it in the page's language. */
   children: ReactNode
   /** When it shows, as UI SDK's FieldError takes it: a validity flag (`'valueMissing'`, `'typeMismatch'`…), `true` for an error of your own (with the Field's `invalid`), or left out for any problem. */
@@ -353,13 +365,14 @@ type Pill = { key: number; content: ReactNode; leaving: boolean }
  * after the GlassInput inside UI SDK's Field: it takes no room of its own (the pill floats over
  * what is below, as a tooltip does), and the Field decides when it shows.
  */
-export function GlassInputError({ children, match, hideAfter: ownHideAfter, onShownChange, className = '' }: GlassInputErrorProps) {
+export function GlassInputError({ children, dir, match, hideAfter: ownHideAfter, onShownChange, className = '' }: GlassInputErrorProps) {
   const tokens = useGlassTokens('GlassInput', 'GlassInputError')
   const hideAfter = ownHideAfter ?? tokens.hideAfter ?? INPUT_ERROR.hideAfter
   // The Field's own error, out of sight: it is what describes the input to a screen reader. The
   // pill is a picture of it that comes and goes on its own time (it can go before the error does).
   const [carrier, setCarrier] = useState<HTMLElement | null>(null)
   const anchor = useRef<HTMLDivElement>(null)
+  const { dir: effectiveDir } = useDirection(dir, anchor)
   const [pills, setPills] = useState<Pill[]>([])
   const count = useRef(0)
 
@@ -419,7 +432,7 @@ export function GlassInputError({ children, match, hideAfter: ownHideAfter, onSh
   }, [shown])
 
   return (
-    <div ref={anchor} className="relative h-0">
+    <div ref={anchor} dir={effectiveDir} className="relative h-0">
       <FieldError match={match} render={<div ref={setCarrier} className="sr-only" />}>
         {children}
       </FieldError>

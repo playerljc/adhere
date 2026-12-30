@@ -37,6 +37,7 @@
 // COPY VERBATIM. MIT.
 
 import { useGlassTokens } from '../theme/context'
+import { DirectionScope, useDirection } from '../theme/direction'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import { useEffect, useMemo, useRef, type ComponentProps, type CSSProperties, type ReactNode, type RefObject } from 'react'
 
@@ -58,6 +59,7 @@ export type GlassTabBarItem<T extends string> = {
 export type GlassTabBarLens = 'frosted' | 'liquid'
 
 export type GlassTabBarProps<T extends string> = {
+  dir?: 'ltr' | 'rtl'
   items: readonly GlassTabBarItem<T>[]
   value?: NoInfer<T>
   /** Where to start when the bar keeps its own value. Default: the first item. */
@@ -101,6 +103,8 @@ const COVERS = 0.25
 /** Runs the lens and the bar's stretch on the host (the tab list). */
 function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject<HTMLSpanElement | null>, canvasRef: RefObject<HTMLCanvasElement | null>, index: number, count: number, live: boolean, lensGlass: GlassTabBarLens) {
   const tokens = useGlassTokens('GlassTabBar')
+  // Slots are physical offsets. Re-read them when they swap sides without a resize.
+  const { direction } = useDirection(undefined, hostRef)
   const pillInset = tokens.pixels(tokens.dimensions.pillInset)
   const rowInset = tokens.pixels(tokens.dimensions.rowInset)
   const viewConfig = useMemo(() => ({ physics: resolvePhysics(tokens.glassPhysics), faces: resolveFace(tokens.glassFace) }), [tokens])
@@ -118,7 +122,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     const engine = getGlassEngine()
-    if (!host || !pill || !canvas || !ctx || !engine) return
+    if (!host || !pill || !canvas || !ctx) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
     const tabs = () => [...host.querySelectorAll<HTMLElement>('[role="tab"]')]
@@ -155,6 +159,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
       return { left: r.left + r.width / 2 - (now?.bar.x ?? 0) - size.w / 2, top: r.top + r.height / 2 - (now?.bar.y ?? 0) - size.h / 2 }
     }
     const takePage = () => {
+      if (!engine) return
       page.stale = false
       const s = engine.resolveColor(surfaceColorOf(host.parentElement))
       surface = [s[0], s[1], s[2]]
@@ -192,7 +197,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
     }
     const again = () => {
       view.repaint = true
-      engine.wake()
+      engine?.wake()
     }
 
     const clearPill = () => {
@@ -208,7 +213,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
       canvas.style.opacity = '0'
       stretchGlass(host, 1, 1, STRETCH)
       view.dirty = true
-      engine.wake()
+      engine?.wake()
     }
     /** One frame of the motion, before any glass is measured or drawn. */
     const step = (dt: number) => {
@@ -236,7 +241,10 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
       return true
     }
     const pillHeight = (f: TabBarFrame) => (size.h - 2 * pillInset + f.lens.grow) * f.lens.sy
+    // The same physical hit testing works with a static pill, including CSS fallback.
+    const canAnimate = () => !!engine && !lost && latestTokens.current.motion !== false && !reduced.matches && view.visible
     const run = () => {
+      if (!engine || !canAnimate()) return
       stopDriving ??= engine.drive(step)
       engine.wake()
     }
@@ -351,7 +359,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
 
     selectRef.current = (i) => {
       if (i < 0 || motion.held || i === motion.selected) return
-      if (lost || latestTokens.current.motion === false || reduced.matches || !view.visible) {
+      if (!canAnimate()) {
         motion.rest(i)
         if (now) stop()
         return
@@ -402,7 +410,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
     const onDown = (e: PointerEvent) => {
       // The tab is focused as the finger lifts, before the browser knows it was a finger: the ring is for the keyboard.
       host.dataset.glassPointed = ''
-      if (e.button !== 0 || finger !== -1 || lost || latestTokens.current.motion === false || reduced.matches || !view.visible) return
+      if (e.button !== 0 || finger !== -1) return
       if (!now) {
         size = measure()
         motion.layout(size)
@@ -452,15 +460,15 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
       if (!now) motion.rest(motion.selected)
     })
     ro.observe(host)
-    engine.add(view)
+    engine?.add(view)
     // (At rest the lens is not drawn, and says so itself: a press on another tab may come at any time.)
-    engine.prepare(['tab', 'lit'])
+    engine?.prepare(['tab', 'lit'])
     stretchGlass(host, 1, 1, STRETCH)
 
     return () => {
       letGo()
       stop()
-      engine.remove(view)
+      engine?.remove(view)
       io.disconnect()
       ro.disconnect()
       host.removeEventListener('pointerdown', onDown)
@@ -470,7 +478,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
       removeEventListener('scroll', onScroll, { capture: true })
       selectRef.current = null
     }
-  }, [hostRef, pillRef, canvasRef, count, lensGlass, pillInset, rowInset])
+  }, [hostRef, pillRef, canvasRef, count, lensGlass, pillInset, rowInset, direction])
 
   useEffect(() => {
     selectRef.current?.(index)
@@ -526,10 +534,12 @@ function Bar<T extends string>({ items, value, surface, lens, tint, blur, optics
   )
 }
 
-export function GlassTabBar<T extends string>({ items, value, defaultValue, onValueChange, className = '', style, children, ...bar }: GlassTabBarProps<T>) {
+export function GlassTabBar<T extends string>({ items, value, defaultValue, onValueChange, className = '', style, children, dir, ...bar }: GlassTabBarProps<T>) {
   const _tokens = useGlassTokens('GlassTabBar')
+  const { dir: effectiveDir } = useDirection(dir)
   return (
     <Tabs<T>
+      dir={effectiveDir}
       value={value}
       defaultValue={defaultValue ?? items[0]?.value}
       onValueChange={(next) => {
@@ -538,12 +548,12 @@ export function GlassTabBar<T extends string>({ items, value, defaultValue, onVa
       className="contents"
     >
       {({ value: chosen }) => (
-        <>
+        <DirectionScope dir={dir}>
           {children}
           <div className={`max-w-full ${className}`} style={{ width: _tokens.cssLength(items.length * _tokens.dimensions.tabWidth + 2 * _tokens.dimensions.rowInset), ...style }}>
             <Bar items={items} value={chosen} {...bar} />
           </div>
-        </>
+        </DirectionScope>
       )}
     </Tabs>
   )
@@ -552,7 +562,11 @@ export function GlassTabBar<T extends string>({ items, value, defaultValue, onVa
 /** What a tab shows. It stays mounted while another is chosen (`keepMounted`), and keeps its state. */
 export function GlassTabBarPanel({ keepMounted = true, ...rest }: ComponentProps<typeof TabsPanel>) {
   const tokens = useGlassTokens('GlassTabBar', 'GlassTabBarPanel')
-  return <TabsPanel keepMounted={keepMounted} className="" {...rest} style={{ backgroundColor: tokens.panelBg, ...rest.style }} />
+  return (
+    <DirectionScope dir={rest.dir}>
+      <TabsPanel keepMounted={keepMounted} className="" {...rest} style={{ backgroundColor: tokens.panelBg, ...rest.style }} />
+    </DirectionScope>
+  )
 }
 
 export default GlassTabBar

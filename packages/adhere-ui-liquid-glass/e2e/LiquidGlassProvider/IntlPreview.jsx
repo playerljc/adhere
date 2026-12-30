@@ -18,6 +18,7 @@ import {
   Switch,
   toast,
 } from '../../es';
+import DirectionPreview from './DirectionPreview';
 
 const dictionaries = { zh_CN, en_US, pt_PT, ar_EG };
 const languages = { zh_CN: '简体中文', en_US: '英文', pt_PT: '葡萄牙语', ar_EG: '阿拉伯语' };
@@ -195,35 +196,38 @@ export default function IntlPreview() {
   }
 
   return (
-    <section className="lg-intl">
-      <header>
-        <h2>组件国际化</h2>
-        <label>
-          组件语言
-          <select
-            aria-label="组件语言"
-            value={language || 'zh_CN'}
-            onChange={select}
-            disabled={!language}
-          >
-            {language && !Object.hasOwn(languages, language) && (
-              <option value={language}>宿主语言 · {language}</option>
-            )}
-            {Object.entries(languages).map(([code, name]) => (
-              <option key={code} value={code}>
-                {name} · {code}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
-      <p>
-        调整滑块或输入文字，再切换语言。默认文案随 Adhere
-        更新，场馆输入框指定的清除名称保持中文。离开本页后恢复原语言。
-      </p>
-      {error && <p role="alert">语言切换失败，请重试。</p>}
-      <Fields />
-      <ReadingPreview />
-    </section>
+    <>
+      <section className="lg-intl">
+        <header>
+          <h2>组件国际化</h2>
+          <label>
+            组件语言
+            <select
+              aria-label="组件语言"
+              value={language || 'zh_CN'}
+              onChange={select}
+              disabled={!language}
+            >
+              {language && !Object.hasOwn(languages, language) && (
+                <option value={language}>宿主语言 · {language}</option>
+              )}
+              {Object.entries(languages).map(([code, name]) => (
+                <option key={code} value={code}>
+                  {name} · {code}
+                </option>
+              ))}
+            </select>
+          </label>
+        </header>
+        <p>
+          调整滑块或输入文字，再切换语言。默认文案随 Adhere
+          更新，场馆输入框指定的清除名称保持中文。离开本页后恢复原语言。
+        </p>
+        {error && <p role="alert">语言切换失败，请重试。</p>}
+        <Fields />
+        <ReadingPreview />
+      </section>
+      <DirectionPreview language={language} languages={languages} onLanguageChange={select} />
+    </>
   );
 }

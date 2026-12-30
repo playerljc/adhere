@@ -16,6 +16,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // padding are yours, with classes. COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
 import { componentOptics } from "../theme/components.js";
 import { useGlassTokens } from "../theme/context.js";
+import { DirectionScope, useDirection } from "../theme/direction.js";
 import { useMemo } from 'react';
 import { GlassLayer } from "./glass-layer.js";
 import { useGlassSurface } from "./glass-surface.js";
@@ -65,6 +66,7 @@ const fallback = {
 const AMOUNT = { clear: 0, default: 0.5, tinted: 1 };
 export function GlassCard({ children, material: ownMaterial, surface: instanceSurface, tintAmount: ownAmount, tintColor: ownColor, adaptive: ownAdaptive, tint: ownTint, blur: ownBlur, live = false, optics: ownOptics, className = '', style, ...rest }) {
     const tokens = useGlassTokens('GlassCard');
+    const { dir } = useDirection(rest.dir);
     const material = ownMaterial ?? tokens.glassMaterial ?? 'clear';
     const ownSurface = instanceSurface ?? tokens.surface;
     const tintAmount = ownAmount ?? tokens.tintAmount ?? 'default';
@@ -100,6 +102,6 @@ export function GlassCard({ children, material: ownMaterial, surface: instanceSu
             ...optics?.dark,
         },
     }), [optics, tint]);
-    return (_jsxs("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-host": "", className: `${corners} ${fallback[material]} ${className}`, style: { ...look, borderRadius: corners ? tokens.cssLength(tokens.borderRadius) : undefined, ...style }, ...rest, children: [_jsx(GlassLayer, { glassTokens: tokens, material: material, surface: surface, darkSurface: surface === 'hybrid' ? 'liquid' : undefined, look: made, tint: tint ?? TINT, blur: blur, live: live, swell: false, optics: glass }), ((surface !== 'frosted' && surface !== 'clear') || material !== 'clear') && (_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `pointer-events-none absolute inset-0 rounded-[inherit] ${surface === 'hybrid' && material === 'clear' ? 'hidden dark:block [[data-glass-tone=dark]>&]:block [[data-glass-tone=light]>&]:hidden' : ''}`, style: { zIndex: -2, boxShadow: tokens.boxShadow ? 'var(--lg-box-shadow)' : `${shadow(tokens.dimensions.shadowOffset, tokens.dimensions.shadowBlur)}, ${shadow(tokens.dimensions.outerShadowOffset, tokens.dimensions.outerShadowBlur)}` } })), children] }));
+    return (_jsxs("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-host": "", className: `${corners} ${fallback[material]} ${className}`, style: { ...look, borderRadius: corners ? tokens.cssLength(tokens.borderRadius) : undefined, ...style }, ...rest, dir: rest.dir ?? dir, children: [_jsx(GlassLayer, { glassTokens: tokens, material: material, surface: surface, darkSurface: surface === 'hybrid' ? 'liquid' : undefined, look: made, tint: tint ?? TINT, blur: blur, live: live, swell: false, optics: glass }), ((surface !== 'frosted' && surface !== 'clear') || material !== 'clear') && (_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `pointer-events-none absolute inset-0 rounded-[inherit] ${surface === 'hybrid' && material === 'clear' ? 'hidden dark:block [[data-glass-tone=dark]>&]:block [[data-glass-tone=light]>&]:hidden' : ''}`, style: { zIndex: -2, boxShadow: tokens.boxShadow ? 'var(--lg-box-shadow)' : `${shadow(tokens.dimensions.shadowOffset, tokens.dimensions.shadowBlur)}, ${shadow(tokens.dimensions.outerShadowOffset, tokens.dimensions.outerShadowBlur)}` } })), _jsx(DirectionScope, { dir: rest.dir, children: children })] }));
 }
 export default GlassCard;

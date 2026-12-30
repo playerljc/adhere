@@ -1,4 +1,5 @@
 export type GlassBadgeProps = {
+    dir?: 'ltr' | 'rtl';
     children: string;
     /** Separator colour (CSS). Default: the text colour. */
     dotColor?: string;
@@ -8,5 +9,5 @@ export type GlassBadgeProps = {
     tint?: number;
     className?: string;
 };
-export declare function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: ownTint, className }: GlassBadgeProps): import("react").JSX.Element;
+export declare function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: ownTint, className, dir }: GlassBadgeProps): import("react").JSX.Element;
 export default GlassBadge;

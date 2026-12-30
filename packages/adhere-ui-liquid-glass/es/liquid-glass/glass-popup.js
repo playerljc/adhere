@@ -58,8 +58,10 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
 // Without WebGL2 the surface is a plain frosted panel and the anchor keeps its CSS look.
 // COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
 import { useGlassTokens } from "../theme/context.js";
+import { DirectionScope, useDirection } from "../theme/direction.js";
 import { finite, tune } from "../theme/engine.js";
-import { Children, createContext, useEffect, useMemo, useRef } from 'react';
+import { mergeProps } from '@ui-sdk/react/primitive';
+import { Children, createContext, useContext, useEffect, useMemo, useRef } from 'react';
 import { drawAround, drawDom, isSame, noting } from "./dom-snapshot.js";
 import { resolvePhysics, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf } from "./engine.js";
 import { GlassStyles, whenSettled } from "./glass-layer.js";
@@ -1856,7 +1858,7 @@ function createMorph(matchWidth, opening, from, initial, initialSurface) {
                 view.visible = true;
             dirty();
         });
-        mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-open', 'data-closed', 'data-ending-style', 'data-side', 'style'] });
+        mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-open', 'data-closed', 'data-ending-style', 'data-side', 'dir', 'style'] });
         const ro = new ResizeObserver(dirty);
         ro.observe(el);
         const io = new IntersectionObserver((entries) => {
@@ -1941,6 +1943,31 @@ export const OVER_CENTER = '[position-try-fallbacks:none]! data-[side=bottom]:-t
  */
 export const OVER_EDGE = 'data-[side=bottom]:[transform:translateY(calc(var(--anchor-height)*-1))] data-[side=top]:[transform:translateY(var(--anchor-height))]';
 export const GlassPopupContext = createContext(null);
+// An SDK popup can move to a Portal. Read inherited DOM direction at the trigger's
+// parent, not at the destination or from text-specific dir on the trigger itself.
+const PopupTriggerRef = createContext(undefined);
+export function PopupDirectionScope({ dir, children }) {
+    const trigger = useRef(null);
+    return (_jsx(DirectionScope, { dir: dir, children: _jsx(PopupTriggerRef.Provider, { value: trigger, children: children }) }));
+}
+export function usePopupTriggerProps(props) {
+    const trigger = useContext(PopupTriggerRef);
+    const { dir } = useDirection(props.dir);
+    return { ...props, dir: props.dir ?? dir, ref: mergeProps({ ref: trigger }, props).ref };
+}
+export function usePopupDirection(own, anchor) {
+    const trigger = useContext(PopupTriggerRef);
+    const parent = useMemo(() => ({ get current() { return trigger?.current?.parentElement ?? null; } }), [trigger]);
+    return useDirection(own, anchor ?? parent).direction;
+}
+export function usePopupPlacement(own, padding, anchor) {
+    const dir = usePopupDirection(own, anchor);
+    // UI SDK 0.1.0-beta.13 omits direction from its placement cache. These panels
+    // have no arrow, so switch between default and zero arrow clearance to refresh
+    // an open panel without moving focus or re-mounting its content.
+    const arrowPadding = dir === 'ltr' ? padding : padding === 0 ? undefined : 0;
+    return { dir, arrowPadding };
+}
 const canvasStyle = { position: 'absolute', zIndex: -1, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 };
 /** The surface's share of the glass: the first child of the popup's content. */
 export function GlassPopupSurface({ popup: morph }) {
@@ -1960,15 +1987,16 @@ export function GlassPopupAnchor({ popup }) {
  * The label of a morphing control, coming back letter by letter the moment the surface is back in,
  * with the control's swell. `delay` (seconds) starts it that much later. Read aloud as one string.
  */
-export function GlassPopupText({ children, delay = 0, className }) {
+export function GlassPopupText({ children, delay = 0, className, dir }) {
+    const { dir: textDir, isRTL } = useDirection(dir);
     const tokens = useGlassTokens('GlassPopupText');
     const letter = tokens.glassPhysics?.popup?.letter;
-    return (_jsxs("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: className, style: {
+    return (_jsxs("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, dir: textDir, className: className, style: {
             color: tokens.colorText, fontSize: tokens.cssLength(tokens.fontSize),
             '--lg-char-duration': tokens.motion === false ? '0s' : letter?.duration == null ? undefined : `${finite(letter.duration, LETTER.duration, 0, 10)}s`,
             '--lg-char-gap': tokens.motion === false ? '0s' : letter?.gap == null ? undefined : `${finite(letter.gap, LETTER.gap, 0, 10)}s`,
             '--lg-char-blur': letter?.blur == null ? undefined : tokens.cssLength(`${finite(letter.blur, LETTER.blur, 0, 128)}px`),
-        }, children: [_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "sr-only", children: children }), _jsx("span", { "aria-hidden": true, style: { '--glass-at': `${delay}s` }, children: Array.from(children, (char, i) => (_jsx("span", { "data-glass-char": "", style: { '--glass-c': i }, children: char }, i))) })] }));
+        }, children: [_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "sr-only", children: children }), _jsx("span", { "aria-hidden": true, style: { '--glass-at': `${delay}s` }, children: (isRTL || /\p{Script=Arabic}|\p{Mark}/u.test(children) ? [children] : Array.from(children)).map((char, i) => (_jsx("span", { "data-glass-char": "", style: { '--glass-c': i }, children: char }, i))) })] }));
 }
 /** A control's children, each plain text among them in GlassPopupText: its label comes back letter by letter. */
 export const spellLabel = (children) => Children.map(children, (child) => (typeof child === 'string' && child.trim() ? _jsx(GlassPopupText, { children: child }) : child));

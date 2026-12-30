@@ -14,7 +14,7 @@ export function fontFamily() {
   return cachedFont || 'system-ui, sans-serif'
 }
 
-/** Slider-style track: flat inactive pill plus a flat accent fill ending at `fillEnd`. Returns the box it is in. */
+/** The fill advances from inline start. The dirty box always uses physical canvas coordinates. */
 export function drawTrack(
   ctx: CanvasRenderingContext2D,
   o: {
@@ -22,24 +22,26 @@ export function drawTrack(
     y: number
     length: number
     height: number
-    fillEnd: number
+    fillLength: number
+    rtl?: boolean
     track: string
     accent: string
     accentDeep?: string
     fillOpacity?: number
   },
 ): Box {
-  const { x, y, length, height, fillEnd } = o
+  const { x, y, length, height, fillLength } = o
   roundRect(ctx, x, y - height / 2, length, height, height / 2)
   ctx.fillStyle = o.track
   ctx.fill()
 
-  const end = Math.max(x + height, fillEnd)
-  const box: Box = [x, y - height / 2, Math.max(x + length, end), y + height / 2]
-  if (fillEnd <= x || (o.fillOpacity ?? 1) <= 0) return box
+  const width = Math.max(height, fillLength)
+  const left = o.rtl ? x + length - width : x
+  const box: Box = [Math.min(x, left), y - height / 2, Math.max(x + length, left + width), y + height / 2]
+  if (fillLength <= 0 || (o.fillOpacity ?? 1) <= 0) return box
   ctx.save()
   ctx.globalAlpha = o.fillOpacity ?? 1
-  roundRect(ctx, x, y - height / 2, end - x, height, height / 2)
+  roundRect(ctx, left, y - height / 2, width, height, height / 2)
   if (o.accentDeep) {
     const fill = ctx.createLinearGradient(x, y - height / 2, x, y + height / 2)
     fill.addColorStop(0, o.accent)

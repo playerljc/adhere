@@ -1,6 +1,7 @@
 'use client'
 
 import { useGlassTokens } from '../theme/context'
+import { useDirection } from '../theme/direction'
 import { useEffect, useRef } from 'react'
 
 /**
@@ -130,7 +131,13 @@ function formatOf(locales: Intl.LocalesArgument, options?: Intl.NumberFormatOpti
 }
 let reduced: MediaQueryList | undefined
 
-const isDigit = (ch: string) => ch >= '0' && ch <= '9'
+// Latin, Arabic-Indic and Eastern Arabic-Indic digits each start at a multiple of 16.
+const numerals = /[0-9\u0660-\u0669\u06f0-\u06f9]/g
+const digitOf = (ch: string) => ch.charCodeAt(0) % 16
+const zeroOf = (ch: string) => String.fromCharCode(ch.charCodeAt(0) - digitOf(ch))
+const isDigit = (ch: string) => /[0-9\u0660-\u0669\u06f0-\u06f9]/.test(ch)
+// Keep words, currency labels and explicit bidi marks in one native text run.
+const bidiText = /[\u0590-\u065f\u066e-\u06ef\u06fa-\u08ff\u200e\u200f\u202a-\u202e\u2066-\u2069]/
 
 /**
  * The drums for a number. `kept`: the drums of the number before it, when that had its digits in the
@@ -140,6 +147,10 @@ const isDigit = (ch: string) => ch >= '0' && ch <= '9'
  * full size. That one is made anew, as all of them once were, and again for the next number.
  */
 function buildColumns(el: HTMLElement, str: string, kept: Column[] | null) {
+  if (bidiText.test(str)) {
+    el.textContent = str
+    return []
+  }
   if (!kept) el.replaceChildren()
   const cols: Column[] = []
   for (const ch of str) {
@@ -152,8 +163,9 @@ function buildColumns(el: HTMLElement, str: string, kept: Column[] | null) {
       continue
     }
     const was = kept?.[cols.length]
-    const late = !!was && !was.done && was.landAt !== undefined && was.digit === +ch
-    const next = { digit: +ch, pos: +ch, from: +ch, total: 0, dir: 1, start: 0, carried: false, done: true, late }
+    const digit = digitOf(ch)
+    const late = !!was && !was.done && was.landAt !== undefined && was.digit === digit
+    const next = { digit, pos: digit, from: digit, total: 0, dir: 1, start: 0, carried: false, done: true, late }
     if (was && !late && !was.late) {
       cols.push({ cells: was.cells, ...next })
       continue
@@ -162,13 +174,13 @@ function buildColumns(el: HTMLElement, str: string, kept: Column[] | null) {
     col.className = 't-reel-col'
     const sizer = document.createElement('span')
     sizer.className = 't-reel-sizer'
-    sizer.textContent = '0'
+    sizer.textContent = zeroOf(ch)
     col.appendChild(sizer)
     const cells: HTMLElement[] = []
     for (let d = 0; d < 10; d++) {
       const cell = document.createElement('span')
       cell.className = 't-reel-digit'
-      cell.textContent = String(d)
+      cell.textContent = String.fromCharCode(ch.charCodeAt(0) - digit + d)
       col.appendChild(cell)
       cells.push(cell)
     }
@@ -281,6 +293,7 @@ function step(c: Column, t: number, o: Tokens) {
 }
 
 export type GlassCounterProps = {
+  dir?: 'ltr' | 'rtl'
   value: number
   /** The drum turns the way the value went (a slider). Without it, always onward (a counter). */
   follow?: boolean
@@ -290,8 +303,9 @@ export type GlassCounterProps = {
   className?: string
 }
 
-export function GlassCounter({ value, follow = false, locales, format, className }: GlassCounterProps) {
+export function GlassCounter({ value, follow = false, locales, format, className, dir }: GlassCounterProps) {
   const tokens = useGlassTokens('GlassCounter')
+  const { dir: effectiveDir } = useDirection(dir)
   const text = formatOf(locales, format).format(value)
   const reel = useRef<HTMLSpanElement>(null)
   // What React itself puts in the reel, once: the number as plain text, there before any script. The drums take its place and React never writes there again.
@@ -314,10 +328,10 @@ export function GlassCounter({ value, follow = false, locales, format, className
     const size = turns ? getComputedStyle(el).fontSize : ''
     // (Not under a selection that begins or ends in it: new nodes let go of that.)
     const picked = getSelection()
-    const same = before && text.replace(/\d/g, '0') === s.text.replace(/\d/g, '0') && !el.contains(picked?.anchorNode ?? null) && !el.contains(picked?.focusNode ?? null)
+    const same = before && text.replace(numerals, zeroOf) === s.text.replace(numerals, zeroOf) && !el.contains(picked?.anchorNode ?? null) && !el.contains(picked?.focusNode ?? null)
     const cols = buildColumns(el, text, same ? before : null)
     const dir = follow && value < s.value ? -1 : 1
-    const oldDigits = s.text.replace(/\D/g, '')
+    const oldDigits = s.text.match(numerals)?.map(digitOf) ?? []
     s.cols = cols
     s.text = text
     s.value = value
@@ -347,7 +361,7 @@ export function GlassCounter({ value, follow = false, locales, format, className
         step(c, now, o)
         return
       }
-      c.from = c.carried ? (((was.pos % 10) + 10) % 10) : +(oldDigits[oldDigits.length - 1 - fromEnd] ?? 0)
+      c.from = c.carried ? (((was.pos % 10) + 10) % 10) : (oldDigits[oldDigits.length - 1 - fromEnd] ?? 0)
       c.dir = dir
       c.total = (((c.digit - c.from) * dir) % 10 + 10) % 10
       // A drum caught a hair past its digit goes back to it, not all the way round.
@@ -373,11 +387,11 @@ export function GlassCounter({ value, follow = false, locales, format, className
   useEffect(() => () => cancelAnimationFrame(state.current.raf), [])
 
   return (
-    <span className={className}>
+    <span dir={effectiveDir} className={className}>
       <style href="glass-counter" precedence="default">
         {CSS}
       </style>
-      <span ref={reel} aria-hidden className="t-reel" suppressHydrationWarning>
+      <span ref={reel} dir={bidiText.test(text) ? undefined : 'ltr'} aria-hidden className="t-reel" suppressHydrationWarning>
         {first}
       </span>
       <span className="sr-only">{text}</span>

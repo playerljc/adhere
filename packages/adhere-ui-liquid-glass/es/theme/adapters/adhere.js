@@ -30,3 +30,6 @@ export function useAdhereTokens(context = Context) {
 export function useAdhereMedia(context = Context) {
     return useContext(context).media;
 }
+export function useAdhereLanguage(context = Context) {
+    return useContext(context).intl?.lang;
+}

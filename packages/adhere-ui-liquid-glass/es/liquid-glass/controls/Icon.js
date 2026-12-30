@@ -1,6 +1,8 @@
 'use client';
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useRef } from 'react';
 import { useGlassTokens } from "../../theme/context.js";
+import { useDirection } from "../../theme/direction.js";
 import { finite } from "../../theme/engine.js";
 export const iconNames = [
     'sun',
@@ -41,10 +43,12 @@ export const iconShapes = {
     volume: { paths: ['M11 5 6 9H2.5v6H6l5 4V5Z', 'M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13'] },
     sparkle: { paths: ['M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7Z'] },
 };
-export function Icon({ name = 'sparkle', size: ownSize, strokeWidth, color, className }) {
+export function Icon({ name = 'sparkle', size: ownSize, strokeWidth, color, className, dir }) {
     const tk = useGlassTokens('Icon');
+    const ref = useRef(null);
+    const { dir: effectiveDir, isRTL } = useDirection(dir, ref);
     const size = tk.cssLength(finite(ownSize, finite(tk.size, tk.dimensions.size, 0, 2048), 0, 2048));
     const shape = iconShapes[name];
-    return (_jsxs("svg", { "data-adhere-liquid-glass": '', ...tk.attributes, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color ?? tk.color ?? 'currentColor', strokeWidth: finite(strokeWidth, finite(tk.strokeWidth, 2, 0, 24), 0, 24), strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", className: className, children: [shape.circles?.map(([cx, cy, r]) => _jsx("circle", { cx: cx, cy: cy, r: r }, `${cx}-${cy}-${r}`)), shape.paths.map((d) => (_jsx("path", { d: d }, d)))] }));
+    return (_jsxs("svg", { "data-adhere-liquid-glass": '', ...tk.attributes, ref: ref, direction: effectiveDir, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color ?? tk.color ?? 'currentColor', strokeWidth: finite(strokeWidth, finite(tk.strokeWidth, 2, 0, 24), 0, 24), strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", className: className, children: [shape.circles?.map(([cx, cy, r]) => _jsx("circle", { cx: cx, cy: cy, r: r }, `${cx}-${cy}-${r}`)), shape.paths.map((d) => (_jsx("path", { d: d, transform: name === 'arrow-right' && isRTL ? 'translate(24 0) scale(-1 1)' : undefined }, d)))] }));
 }
 export default Icon;

@@ -1,7 +1,9 @@
+import type { GlassDirection } from "../theme/types.js";
 import { type ReactNode } from 'react';
 export type GlassSlideState = 'idle' | 'pending' | 'success';
 export type GlassSlideSize = 'sm' | 'md' | 'lg' | 'xl';
 export type GlassSlideToConfirmProps = {
+    dir?: GlassDirection;
     /** The instruction, written in the track and used as the slider's name: "Slide to send $240". */
     children: string;
     /** Runs once the thumb reaches the end. Return a promise to stay pending until it settles. */
@@ -34,5 +36,5 @@ export type GlassSlideToConfirmProps = {
     disabled?: boolean;
     className?: string;
 };
-export declare function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel, successLabel, errorLabel, threshold, resetAfter, hint, shimmer, icon, size, fillClassName: customFill, fill, mirror, disabled, className, }: GlassSlideToConfirmProps): import("react").JSX.Element;
+export declare function GlassSlideToConfirm({ dir, children, onConfirm, onConfirmError, pendingLabel, successLabel, errorLabel, threshold, resetAfter, hint, shimmer, icon, size, fillClassName: customFill, fill, mirror, disabled, className, }: GlassSlideToConfirmProps): import("react").JSX.Element;
 export default GlassSlideToConfirm;

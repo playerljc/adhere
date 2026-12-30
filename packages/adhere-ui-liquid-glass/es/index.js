@@ -1,6 +1,7 @@
 export { LiquidGlassProvider } from "./theme/provider.js";
 export { theme } from "./theme/theme.js";
 export { useToken, useRem } from "./theme/context.js";
+export { useDirection } from "./theme/direction.js";
 export { defaultDimensions } from "./theme/dimensions.js";
 export { useLiquidGlass } from "./theme/hooks.js";
 export { getDesignToken } from "./theme/resolve.js";

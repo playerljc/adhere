@@ -30,16 +30,18 @@
 // kit's engine owns the material. Needs @ui-sdk/core and @ui-sdk/react.
 // Without WebGL2 it is a plain frosted list.
 
+import { DirectionScope } from '../theme/direction'
 import { useGlassTokens } from '../theme/context'
 import { useIntl } from '../intl'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger, type MenuProps } from '@ui-sdk/react/menu'
 import { Children, cloneElement, createContext, isValidElement, useContext, type CSSProperties, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 
 import type { GlassTempo } from './engine'
-import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, OVER_CENTER, OVER_EDGE, spellLabel, useGlassPopup } from './glass-popup'
+import { GlassPopupAnchor, GlassPopupContext, GlassPopupSurface, OVER_CENTER, OVER_EDGE, spellLabel, PopupDirectionScope, useGlassPopup, usePopupPlacement, usePopupTriggerProps } from './glass-popup'
 import type { GlassSurface } from './glass-surface'
 
 export type GlassDropdownMenuProps = MenuProps & {
+  dir?: 'ltr' | 'rtl'
   /**
    * The control itself unfolds into the menu (Popover's opening). `center`: the menu lies around
    * it. `edge`: from the control's own edge, growing away from it. Left out, the list swells out
@@ -71,21 +73,24 @@ export type GlassDropdownMenuContentProps = { children?: ReactNode; className?: 
 
 export type GlassDropdownMenuItemProps = { className?: string } & Omit<ComponentProps<typeof MenuItem>, 'className' | 'render'>
 
-export function GlassDropdownMenu({ children, over, from = 'top', tempo, surface, ...options }: GlassDropdownMenuProps) {
+export function GlassDropdownMenu({ children, dir, over, from = 'top', tempo, surface, ...options }: GlassDropdownMenuProps) {
   const Intl = useIntl()
   const tokens = useGlassTokens('GlassDropdownMenu')
   const popup = useGlassPopup({ glassTokens: tokens, opening: over ? 'morph' : 'stretch', from, tempo, surface })
   return (
     <Menu pendingAnnouncement={Intl.get('loading')} {...options}>
       <OverContext.Provider value={over}>
-        <GlassPopupContext.Provider value={popup}>{children}</GlassPopupContext.Provider>
+        <PopupDirectionScope dir={dir}>
+          <GlassPopupContext.Provider value={popup}>{children}</GlassPopupContext.Provider>
+        </PopupDirectionScope>
       </OverContext.Provider>
     </Menu>
   )
 }
 
 /** The control that opens the menu: a glass button of its own, or with `asChild` your own element inside a GlassButtonGroup. */
-export function GlassDropdownMenuTrigger({ children, asChild = false, className = '', ...rest }: GlassDropdownMenuTriggerProps) {
+export function GlassDropdownMenuTrigger({ children, asChild = false, className = '', ...triggerProps }: GlassDropdownMenuTriggerProps) {
+  const rest = usePopupTriggerProps(triggerProps)
   const tokens = useGlassTokens('GlassDropdownMenu', 'GlassDropdownMenuTrigger')
   const popup = useContext(GlassPopupContext)
   const over = useContext(OverContext)
@@ -99,36 +104,42 @@ export function GlassDropdownMenuTrigger({ children, asChild = false, className 
     >
       <GlassPopupAnchor popup={popup} />
       {/* One element, so the label sways with the glass when the neck pulls and snaps. With `over` the label leaves, and its text comes back letter by letter. */}
-      <span className="inline-flex items-center gap-[inherit]">{over ? spellLabel(children) : children}</span>
+      <DirectionScope dir={rest.dir}>
+        <span className="inline-flex items-center gap-[inherit]">{over ? spellLabel(children) : children}</span>
+      </DirectionScope>
     </MenuTrigger>
   )
 }
 
 /** The list, centred on its control unless `align` says otherwise. Its children are items and separators; they arrive one after another (with `over`, together). */
-export function GlassDropdownMenuContent({ children, className = '', sideOffset, align = 'center', ...rest }: GlassDropdownMenuContentProps) {
+export function GlassDropdownMenuContent({ children, className = '', sideOffset, align = 'center', dir, arrowPadding, ...rest }: GlassDropdownMenuContentProps) {
+  const placement = usePopupPlacement(dir, arrowPadding)
   const tokens = useGlassTokens('GlassDropdownMenu', 'GlassDropdownMenuContent')
   const popup = useContext(GlassPopupContext)
   const over = useContext(OverContext)
   const centered = over === 'center'
   return (
-    <MenuContent
-      data-glass-popup=""
-      style={{ padding: tokens.cssLength(tokens.contentPadding), borderRadius: tokens.cssLength(tokens.borderRadius), minWidth: tokens.cssLength(tokens.dimensionOverrides?.minWidth) }}
-      data-glass-skip=""
-      sideOffset={sideOffset ?? (over ? 0 : tokens.pixels(tokens.dimensions.sideOffset))}
-      align={align}
-      className={`group/glass min-w-44 rounded-3xl p-1.5 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${over && sideOffset === undefined ? (centered ? OVER_CENTER : OVER_EDGE) : ''} ${className}`}
-      {...rest}
-      {...(centered ? { side: 'bottom' as const } : null)}
-    >
-      {popup && <GlassPopupSurface popup={popup} />}
-      <div data-glass-list="" className="flex flex-col">
-        {/* Each child's place in the queue. */}
-        {Children.toArray(children).map((child, i) =>
-          isValidElement<{ style?: CSSProperties }>(child) ? cloneElement(child, { style: { '--glass-i': i, ...child.props.style } as CSSProperties }) : child,
-        )}
-      </div>
-    </MenuContent>
+    <DirectionScope dir={dir}>
+      <MenuContent
+        {...placement}
+        data-glass-popup=""
+        style={{ padding: tokens.cssLength(tokens.contentPadding), borderRadius: tokens.cssLength(tokens.borderRadius), minWidth: tokens.cssLength(tokens.dimensionOverrides?.minWidth) }}
+        data-glass-skip=""
+        sideOffset={sideOffset ?? (over ? 0 : tokens.pixels(tokens.dimensions.sideOffset))}
+        align={align}
+        className={`group/glass min-w-44 rounded-3xl p-1.5 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${over && sideOffset === undefined ? (centered ? OVER_CENTER : OVER_EDGE) : ''} ${className}`}
+        {...rest}
+        {...(centered ? { side: 'bottom' as const } : null)}
+      >
+        {popup && <GlassPopupSurface popup={popup} />}
+        <div data-glass-list="" className="flex flex-col">
+          {/* Each child's place in the queue. */}
+          {Children.toArray(children).map((child, i) =>
+            isValidElement<{ style?: CSSProperties }>(child) ? cloneElement(child, { style: { '--glass-i': i, ...child.props.style } as CSSProperties }) : child,
+          )}
+        </div>
+      </MenuContent>
+    </DirectionScope>
   )
 }
 
@@ -145,9 +156,9 @@ export function GlassDropdownMenuItem({ className = '', ...rest }: GlassDropdown
 }
 
 /** A hairline between items. */
-export function GlassDropdownMenuSeparator({ className = '', style }: { className?: string; style?: CSSProperties }) {
+export function GlassDropdownMenuSeparator({ className = '', style, dir }: { className?: string; style?: CSSProperties; dir?: 'ltr' | 'rtl' }) {
   const tokens = useGlassTokens('GlassDropdownMenu', 'GlassDropdownMenuSeparator')
-  return <MenuSeparator data-glass-item="" style={{ backgroundColor: tokens.separatorColor ?? tokens.colorSplit, ...style }} className={`mx-3.5 my-1 h-px shrink-0 bg-current/15 ${className}`} />
+  return <MenuSeparator dir={dir} data-glass-item="" style={{ backgroundColor: tokens.separatorColor ?? tokens.colorSplit, ...style }} className={`mx-3.5 my-1 h-px shrink-0 bg-current/15 ${className}`} />
 }
 
 export default GlassDropdownMenu

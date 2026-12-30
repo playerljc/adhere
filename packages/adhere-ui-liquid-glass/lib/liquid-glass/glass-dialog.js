@@ -45,6 +45,7 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 // UI SDK owns the behaviour (the top layer, the inert page, the focus trap, Escape, the outside
 // press, ARIA); the kit's engine owns the material. Command-Period cancels, as Escape does. Needs @ui-sdk/core and @ui-sdk/react.
 // Without WebGL2 it is a plain frosted panel. COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
+const direction_1 = require("../theme/direction");
 const components_1 = require("../theme/components");
 const context_1 = require("../theme/context");
 const intl_1 = require("../intl");
@@ -54,6 +55,7 @@ const react_1 = require("react");
 const engine_1 = require("./engine");
 const glass_button_1 = require("./glass-button");
 const glass_card_1 = require("./glass-card");
+const glass_popup_1 = require("./glass-popup");
 const glass_surface_1 = require("./glass-surface");
 var alert_dialog_2 = require("@ui-sdk/react/alert-dialog");
 Object.defineProperty(exports, "createAlertDialogController", { enumerable: true, get: function () { return alert_dialog_2.createAlertDialogController; } });
@@ -111,14 +113,15 @@ function GlassDialog(props) {
     // The program of its glass is ready before it opens.
     (0, react_1.useEffect)(() => (0, engine_1.announceGlass)('frame', 'bend', 'pass'), []);
     if (props.alert) {
-        const { alert: _, children, ...options } = props;
-        return ((0, jsx_runtime_1.jsx)(alert_dialog_1.AlertDialog, { pendingAnnouncement: Intl.get('loading'), ...options, children: (0, jsx_runtime_1.jsx)(Parts.Provider, { value: ALERT, children: children }) }));
+        const { alert: _, children, dir, ...options } = props;
+        return ((0, jsx_runtime_1.jsx)(alert_dialog_1.AlertDialog, { pendingAnnouncement: Intl.get('loading'), ...options, children: (0, jsx_runtime_1.jsx)(Parts.Provider, { value: ALERT, children: (0, jsx_runtime_1.jsx)(glass_popup_1.PopupDirectionScope, { dir: dir, children: children }) }) }));
     }
-    const { alert: _, children, modal = true, ...options } = props;
-    return ((0, jsx_runtime_1.jsx)(dialog_1.Dialog, { modal: modal, pendingAnnouncement: Intl.get('loading'), ...options, children: (0, jsx_runtime_1.jsx)(Modal.Provider, { value: modal, children: children }) }));
+    const { alert: _, children, dir, modal = true, ...options } = props;
+    return ((0, jsx_runtime_1.jsx)(dialog_1.Dialog, { modal: modal, pendingAnnouncement: Intl.get('loading'), ...options, children: (0, jsx_runtime_1.jsx)(Modal.Provider, { value: modal, children: (0, jsx_runtime_1.jsx)(glass_popup_1.PopupDirectionScope, { dir: dir, children: children }) }) }));
 }
 /** The button that opens the dialog: a GlassButton, with its props. Outside the dialog, connect it with `controller`. */
-function GlassDialogTrigger({ children, asChild = false, className, material, size, icon, iconPosition, tint, pull, ...rest }) {
+function GlassDialogTrigger({ children, asChild = false, className, material, size, icon, iconPosition, tint, pull, ...triggerProps }) {
+    const rest = (0, glass_popup_1.usePopupTriggerProps)(triggerProps);
     const tokens = (0, context_1.useGlassTokens)('GlassDialog', 'GlassDialogTrigger');
     const { Trigger: DialogTrigger } = (0, react_1.useContext)(Parts);
     if (asChild)
@@ -130,7 +133,8 @@ function GlassDialogTrigger({ children, asChild = false, className, material, si
  * 448 design px wide at most (320 design px for an alert); it is never a scroll box itself (the glass is drawn a little past its
  * edge), so long content scrolls in an element of its own inside (`min-h-0 overflow-y-auto`).
  */
-function GlassDialogContent({ children, className = '', dim: ownDim, tint: ownTint, blur: ownBlur, optics: ownOptics, inline = false, onKeyDown, ...rest }) {
+function GlassDialogContent({ children, className = '', dim: ownDim, tint: ownTint, blur: ownBlur, optics: ownOptics, inline = false, onKeyDown, dir, ...rest }) {
+    const effectiveDir = (0, glass_popup_1.usePopupDirection)(dir);
     const tokens = (0, context_1.useGlassTokens)('GlassDialog', 'GlassDialogContent');
     const dim = ownDim ?? tokens.maskOpacity ?? DIM;
     const tint = ownTint ?? tokens.glassTint;
@@ -155,9 +159,9 @@ function GlassDialogContent({ children, className = '', dim: ownDim, tint: ownTi
         return { ...PANE, ...line(0.08), ...optics, dark: { ...PANE_DARK, tintColor: panel.color, tint: tint ?? panel.tint, ...line(0.79), ...optics?.dark } };
     }, [optics, tint, panel]);
     const place = inline ? 'absolute z-50' : 'fixed';
-    return ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [modal !== false && dim > 0 && ((0, jsx_runtime_1.jsx)(DialogBackdrop
+    return ((0, jsx_runtime_1.jsxs)(direction_1.DirectionScope, { dir: dir, children: [modal !== false && dim > 0 && ((0, jsx_runtime_1.jsx)(DialogBackdrop
             // The glass pictures the page as it is, not its dim.
-            , { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-skip": "", className: `${place} inset-0 m-0 size-auto border-0 bg-black/(--glass-dialog-dim) p-0 transition-opacity duration-200 ease-out data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[starting-style]:opacity-0`, style: { backgroundColor: ownDim === undefined && tokens.maskOpacity === undefined ? tokens.colorBgMask : undefined, '--glass-dialog-dim': `${Math.min(1, dim) * 100}%` } })), (0, jsx_runtime_1.jsxs)(DialogContent, { "data-glass-skip": "", inline: inline, onKeyDown: (event) => {
+            , { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-skip": "", className: `${place} inset-0 m-0 size-auto border-0 bg-black/(--glass-dialog-dim) p-0 transition-opacity duration-200 ease-out data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[starting-style]:opacity-0`, style: { backgroundColor: ownDim === undefined && tokens.maskOpacity === undefined ? tokens.colorBgMask : undefined, '--glass-dialog-dim': `${Math.min(1, dim) * 100}%` } })), (0, jsx_runtime_1.jsxs)(DialogContent, { dir: effectiveDir, "data-glass-skip": "", inline: inline, onKeyDown: (event) => {
                     // Command-Period cancels, as it does an alert on Apple platforms: it is Escape.
                     if (event.metaKey && event.key === '.') {
                         event.preventDefault();

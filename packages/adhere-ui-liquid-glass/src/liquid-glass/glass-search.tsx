@@ -22,7 +22,7 @@
 // Typing looks in every layer and ranks what it finds; a layer with `search` answers when its
 // promise settles, and its results join the list then. Press a droplet or a chip and the field
 // looks in that layer alone (it shows in the field; Backspace in the empty field lets it go).
-// Tab or → takes the completion, Enter runs the highlighted result, Escape empties the field.
+// Tab or the forward arrow (← in RTL) takes the completion, Enter runs the highlighted result, Escape empties the field.
 // Once a chosen result's `onAction` has settled, the field empties.
 // Left empty for `layersAfter` ms under focus or the pointer, the field lets its layers out: up to
 // four bud off as droplets, as many as leave the field room to type in (the rest show as chips
@@ -40,6 +40,7 @@
 
 import { tune } from '../theme/engine'
 import { componentOptics } from '../theme/components'
+import { DirectionScope, useDirection } from '../theme/direction'
 import { useGlassTokens } from '../theme/context'
 import { useIntl } from '../intl'
 import { formSizes } from '../theme/formSizes'
@@ -79,6 +80,7 @@ export type GlassSearchLayer = {
 }
 
 export type GlassSearchProps = {
+  dir?: 'ltr' | 'rtl'
   layers: GlassSearchLayer[]
   /** The field's accessible name. */
   label: string
@@ -236,7 +238,15 @@ function rank(item: GlassSearchItem, typed: string) {
 
 type Row = { key: string; item: GlassSearchItem; layer: GlassSearchLayer; score: number }
 
-export function GlassSearch({
+export function GlassSearch(props: GlassSearchProps) {
+  return (
+    <DirectionScope dir={props.dir}>
+      <GlassSearchField {...props} />
+    </DirectionScope>
+  )
+}
+
+function GlassSearchField({
   layers,
   label,
   placeholder,
@@ -444,6 +454,7 @@ export function GlassSearch({
   // are let go. Open, a new count of results (typing) gives the field its new height at once: a
   // key is pressed many times, and the field would glide under every one of them.
   const host = useRef<HTMLDivElement>(null)
+  const { dir, isRTL } = useDirection(undefined, host)
   const clip = useRef<HTMLDivElement>(null)
   const tall = useRef<Spring>({ x: HEIGHT, v: 0 })
   const goal = HEIGHT + (open && !melting ? bodyHeight : 0)
@@ -515,9 +526,10 @@ export function GlassSearch({
   }, [])
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return
     const input = e.currentTarget
     const atEnd = input.selectionStart === query.length && input.selectionEnd === query.length
-    if (completion && top && ((e.key === 'Tab' && !e.shiftKey) || (e.key === 'ArrowRight' && atEnd))) {
+    if (completion && top && ((e.key === 'Tab' && !e.shiftKey) || (e.key === (isRTL ? 'ArrowLeft' : 'ArrowRight') && atEnd))) {
       e.preventDefault()
       type(top.item.label)
     } else if (e.key === 'Backspace' && !query && chosen) {
@@ -546,7 +558,7 @@ export function GlassSearch({
         <span className="block truncate text-[15px] leading-5 font-medium">{row.item.label}</span>
         {row.item.description && <span className="block truncate text-xs leading-4 opacity-60">{row.item.description}</span>}
       </span>
-      {rootList && <span className="shrink-0 pr-1 text-xs opacity-50">{row.layer.label}</span>}
+      {rootList && <span className="shrink-0 pe-1 text-xs opacity-50">{row.layer.label}</span>}
     </>
   )
   const rowClass =
@@ -555,6 +567,7 @@ export function GlassSearch({
   // The layers are searched and ranked here: UI SDK keeps every result it is given.
   return (
     <Command
+      dir={dir}
       pendingAnnouncement={Intl.get('loading')}
       controller={controller}
       query={query}
@@ -598,7 +611,7 @@ export function GlassSearch({
         {/* The glass layer must be the host's first child. It is shaded for the field's height, however far it has opened. */}
         <GlassLayer material={material} surface={made} tint={tint} blur={blur} swell={false} droplet={apart ? 'apart' : 'merged'} restHeight={HEIGHT} optics={glass} />
         <div ref={clip} className="absolute inset-x-0 top-0 h-12 overflow-hidden rounded-[inherit]">
-          <div ref={row} className="flex h-12 items-center gap-2.5 pl-4 transition-[padding] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none" style={{ height: fieldHeight, paddingRight: apart ? room + GAP : cssLength(dims.endPadding), transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }}>
+          <div ref={row} className="flex h-12 items-center gap-2.5 ps-4 transition-[padding] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none" style={{ height: fieldHeight, paddingInlineEnd: apart ? room + GAP : cssLength(dims.endPadding), transitionDuration: `${apart ? time.rowMs : time.rowBackMs}ms` }}>
             <Lens />
             {chosen && (
               <button
@@ -606,7 +619,7 @@ export function GlassSearch({
                 aria-label={chosen.label}
                 aria-pressed="true"
                 onClick={() => pick(null)}
-                className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 pr-2.5 pl-2 text-[13px] font-medium outline-none select-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-3.5 [&_svg]:shrink-0"
+                className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 pe-2.5 ps-2 text-[13px] font-medium outline-none select-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-3.5 [&_svg]:shrink-0"
               >
                 {chosen.icon}
                 {chosen.label}
@@ -634,7 +647,7 @@ export function GlassSearch({
                   {query ? null : flow ? (
                     <span data-glass-marquee="" className="flex w-max" style={{ '--glass-marquee-duration': `${((flow + pixels(dims.flowGap)) / Math.max(1, pixels(tokens.flowSpeed ?? SEARCH.flowSpeed))).toFixed(2)}s` } as CSSProperties}>
                       {[0, 1].map((half) => (
-                        <span key={half} style={{ paddingRight: cssLength(dims.flowGap) }}>
+                        <span key={half} style={{ paddingInlineEnd: cssLength(dims.flowGap) }}>
                           {placeholder}
                         </span>
                       ))}
@@ -672,7 +685,7 @@ export function GlassSearch({
                     aria-pressed="false"
                     tabIndex={open ? 0 : -1}
                     onClick={() => pick(l.value)}
-                    className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 pr-2.5 pl-2 text-[13px] font-medium whitespace-nowrap outline-none select-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-3.5 [&_svg]:shrink-0"
+                    className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-current/10 pe-2.5 ps-2 text-[13px] font-medium whitespace-nowrap outline-none select-none hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-3.5 [&_svg]:shrink-0"
                   >
                     {l.icon}
                     {l.label}
@@ -717,7 +730,7 @@ export function GlassSearch({
             aria-hidden={!apart || undefined}
             tabIndex={apart ? 0 : -1}
             onClick={() => pick(l.value)}
-            style={{ width: HEIGHT, height: HEIGHT, right: (droplets.length - 1 - i) * (HEIGHT + GAP), translate: 'var(--glass-drop-x, 0px) 0', scale: 'var(--glass-drop-size, 1)' }}
+            style={{ width: HEIGHT, height: HEIGHT, insetInlineEnd: (droplets.length - 1 - i) * (HEIGHT + GAP), translate: 'var(--glass-drop-x, 0px) 0', scale: 'var(--glass-drop-size, 1)' }}
             className={`absolute top-0 grid size-12 cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] [&_svg]:size-5 ${apart ? '' : 'pointer-events-none [[data-glass-host]:not([data-glass-ready])_&]:opacity-0'}`}
           >
             <span aria-hidden data-glass-fallback="" className="absolute inset-0 -z-10 rounded-full border border-black/10 bg-white/70 backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/70" />

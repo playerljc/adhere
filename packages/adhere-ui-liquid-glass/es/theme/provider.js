@@ -5,6 +5,7 @@ import { useContext, useEffect, useId, useMemo, useState, useSyncExternalStore }
 import { createToaster } from '@ui-sdk/react/toast';
 import { GlassToaster } from "../liquid-glass/glass-toast.js";
 import { GlassContext } from "./context.js";
+import { DirectionScope } from "./direction.js";
 import { resolveTheme } from "./resolve.js";
 import { useRemConfig } from "./useRemConfig.js";
 const empty = () => false;
@@ -19,7 +20,7 @@ function LocalNotifications({ queue }) {
     useEffect(() => () => queue.dismiss(), [queue]);
     return active || mounted ? _jsx(GlassToaster, { toaster: queue, side: "bottom" }) : null;
 }
-export function LiquidGlassProvider({ children, theme, priority, sources, rem: config, nonce, }) {
+export function LiquidGlassProvider({ children, theme, priority, direction, directionPriority, hostDirection, hostLanguage, wrapper, sources, rem: config, nonce, }) {
     const outer = useContext(GlassContext);
     const reactId = useId();
     const key = typeof theme?.cssVar === 'object' ? theme.cssVar.key : undefined;
@@ -29,5 +30,5 @@ export function LiquidGlassProvider({ children, theme, priority, sources, rem: c
     const rem = useRemConfig(config, outer.rem, resolved.sources.media);
     const css = useMemo(() => styleSheet(resolved, id, rem), [resolved, id, rem]);
     const value = useMemo(() => ({ theme: resolved, id, toast: queue, rem }), [resolved, id, queue, rem]);
-    return (_jsxs(GlassContext.Provider, { value: value, children: [css && (_jsx("style", { "data-lg-theme": id, nonce: nonce, children: css })), children, _jsx(LocalNotifications, { queue: queue })] }));
+    return (_jsxs(GlassContext.Provider, { value: value, children: [css && (_jsx("style", { "data-lg-theme": id, nonce: nonce, children: css })), _jsxs(DirectionScope, { dir: direction, priority: directionPriority, host: hostDirection, lang: hostLanguage, wrapper: wrapper, children: [children, _jsx(LocalNotifications, { queue: queue })] })] }));
 }

@@ -8,6 +8,7 @@ const react_1 = require("react");
 const toast_1 = require("@ui-sdk/react/toast");
 const glass_toast_1 = require("../liquid-glass/glass-toast");
 const context_1 = require("./context");
+const direction_1 = require("./direction");
 const resolve_1 = require("./resolve");
 const useRemConfig_1 = require("./useRemConfig");
 const empty = () => false;
@@ -22,7 +23,7 @@ function LocalNotifications({ queue }) {
     (0, react_1.useEffect)(() => () => queue.dismiss(), [queue]);
     return active || mounted ? (0, jsx_runtime_1.jsx)(glass_toast_1.GlassToaster, { toaster: queue, side: "bottom" }) : null;
 }
-function LiquidGlassProvider({ children, theme, priority, sources, rem: config, nonce, }) {
+function LiquidGlassProvider({ children, theme, priority, direction, directionPriority, hostDirection, hostLanguage, wrapper, sources, rem: config, nonce, }) {
     const outer = (0, react_1.useContext)(context_1.GlassContext);
     const reactId = (0, react_1.useId)();
     const key = typeof theme?.cssVar === 'object' ? theme.cssVar.key : undefined;
@@ -32,5 +33,5 @@ function LiquidGlassProvider({ children, theme, priority, sources, rem: config, 
     const rem = (0, useRemConfig_1.useRemConfig)(config, outer.rem, resolved.sources.media);
     const css = (0, react_1.useMemo)(() => (0, css_1.styleSheet)(resolved, id, rem), [resolved, id, rem]);
     const value = (0, react_1.useMemo)(() => ({ theme: resolved, id, toast: queue, rem }), [resolved, id, queue, rem]);
-    return ((0, jsx_runtime_1.jsxs)(context_1.GlassContext.Provider, { value: value, children: [css && ((0, jsx_runtime_1.jsx)("style", { "data-lg-theme": id, nonce: nonce, children: css })), children, (0, jsx_runtime_1.jsx)(LocalNotifications, { queue: queue })] }));
+    return ((0, jsx_runtime_1.jsxs)(context_1.GlassContext.Provider, { value: value, children: [css && ((0, jsx_runtime_1.jsx)("style", { "data-lg-theme": id, nonce: nonce, children: css })), (0, jsx_runtime_1.jsxs)(direction_1.DirectionScope, { dir: direction, priority: directionPriority, host: hostDirection, lang: hostLanguage, wrapper: wrapper, children: [children, (0, jsx_runtime_1.jsx)(LocalNotifications, { queue: queue })] })] }));
 }

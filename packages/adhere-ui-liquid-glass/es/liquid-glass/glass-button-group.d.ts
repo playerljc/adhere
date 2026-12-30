@@ -40,10 +40,11 @@ export type GlassButtonGroupItemProps = {
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'className'>;
 export declare function GlassButtonGroup({ children, orientation, size, material: ownMaterial, surface, tint, disabled, loop, tempo, className, ...rest }: GlassButtonGroupProps): import("react").JSX.Element;
 /** One action of the group: a plain button that lies in the group's glass. */
-export declare function GlassButtonGroupItem({ children, asChild, reveal, className, type, ...rest }: GlassButtonGroupItemProps): import("react").JSX.Element;
+export declare function GlassButtonGroupItem({ children, asChild, reveal, className, type, dir, ...rest }: GlassButtonGroupItemProps): import("react").JSX.Element;
 /** A hairline between two items. It turns with the group. */
-export declare function GlassButtonGroupSeparator({ className }: {
+export declare function GlassButtonGroupSeparator({ className, dir }: {
     className?: string;
+    dir?: 'ltr' | 'rtl';
 }): import("react").JSX.Element;
 /** Text that is not a button: a unit, a count, a label for the items next to it. */
 export declare function GlassButtonGroupText({ children, className, ...rest }: {

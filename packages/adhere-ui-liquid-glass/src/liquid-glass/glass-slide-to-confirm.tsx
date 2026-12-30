@@ -38,6 +38,8 @@
 
 import { tune } from '../theme/engine'
 import { useGlassTokens } from '../theme/context'
+import { DirectionScope, useDirection } from '../theme/direction'
+import type { GlassDirection } from '../theme/types'
 import { sizeSuffix } from '../theme/formSizes'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
@@ -52,6 +54,7 @@ export type GlassSlideState = 'idle' | 'pending' | 'success'
 export type GlassSlideSize = 'sm' | 'md' | 'lg' | 'xl'
 
 export type GlassSlideToConfirmProps = {
+  dir?: GlassDirection
   /** The instruction, written in the track and used as the slider's name: "Slide to send $240". */
   children: string
   /** Runs once the thumb reaches the end. Return a promise to stay pending until it settles. */
@@ -135,8 +138,8 @@ const HOLD_SECONDS = 0.9
 const HINT_EVERY = 4200
 /**
  * The label's shimmer (motion-primitives' Text Shimmer, at its defaults): the label is dim, and a
- * band of light reaching `spread` px per letter to either side of its middle crosses it from left
- * to right every `seconds`, from a quarter of the label's width before it to a quarter past it.
+ * band of light reaching `spread` px per letter to either side of its middle crosses it in the
+ * reading direction every `seconds`, from a quarter of the label's width before it to a quarter past it.
  * The reference moves a gradient clipped to the text, which is painted again on every frame. Here
  * the lit label lies under a mask of the band's shape, and the mask and the label move against each
  * other by `reach` % of the label's width to either side (the `75%` in their classes, where they
@@ -180,19 +183,20 @@ const HOME = { omega: 22, zeta: 0.75 }
 
 // Track height, thumb (inset 4 px), the fill's box (8 px taller on both sides than the thumb),
 // and the boxes that keep both copies of the label aligned.
-const sizes: Record<GlassSlideSize, { host: string; thumb: string; fill: string; label: string; copy: string }> = {
-  sm: { host: 'h-10 text-[13px] [&_svg]:size-4', thumb: 'size-8', fill: 'h-12 w-8', label: 'left-10', copy: 'left-9 h-10' },
-  md: { host: 'h-12 text-sm [&_svg]:size-[18px]', thumb: 'size-10', fill: 'h-14 w-10', label: 'left-12', copy: 'left-11 h-12' },
-  lg: { host: 'h-14 text-[15px] [&_svg]:size-5', thumb: 'size-12', fill: 'h-16 w-12', label: 'left-14', copy: 'left-[52px] h-14' },
-  xl: { host: 'h-24 text-[20px] [&_svg]:size-8', thumb: 'size-[88px]', fill: 'h-[104px] w-[88px]', label: 'left-24', copy: 'left-[92px] h-24' },
+const sizes: Record<GlassSlideSize, { host: string; thumb: string; fill: string }> = {
+  sm: { host: 'h-10 text-[13px] [&_svg]:size-4', thumb: 'size-8', fill: 'h-12 w-8' },
+  md: { host: 'h-12 text-sm [&_svg]:size-[18px]', thumb: 'size-10', fill: 'h-14 w-10' },
+  lg: { host: 'h-14 text-[15px] [&_svg]:size-5', thumb: 'size-12', fill: 'h-16 w-12' },
+  xl: { host: 'h-24 text-[20px] [&_svg]:size-8', thumb: 'size-[88px]', fill: 'h-[104px] w-[88px]' },
 }
 
 const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 // The thumb's mark is one stroke of three points: a chevron at 0, a check at 1.
 const CHEVRON = [9.5, 5.5, 16, 12, 9.5, 18.5]
 const CHECK = [4.5, 12.75, 10.5, 18.75, 19.5, 5.25]
-const markPath = (k: number) => {
-  const p = CHEVRON.map((from, i) => +lerp(from, CHECK[i], k).toFixed(2))
+const markPath = (k: number, rtl: boolean) => {
+  // Mirror the starting arrow only. The final check always retains its normal shape.
+  const p = CHEVRON.map((from, i) => +lerp(rtl && i % 2 === 0 ? 24 - from : from, CHECK[i], k).toFixed(2))
   return `M${p[0]} ${p[1]}L${p[2]} ${p[3]}L${p[4]} ${p[5]}`
 }
 const Spinner = () => (
@@ -209,6 +213,7 @@ type Controller = {
 }
 
 export function GlassSlideToConfirm({
+  dir,
   children,
   onConfirm,
   onConfirmError,
@@ -254,6 +259,7 @@ export function GlassSlideToConfirm({
   // Swaps animate only after the first slide, never on page load.
   const [touched, setTouched] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const { dir: effectiveDir, isRTL } = useDirection(dir, rootRef)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const controller = useRef<Controller | null>(null)
   const alive = useRef(true)
@@ -282,8 +288,8 @@ export function GlassSlideToConfirm({
   // What the gesture reads: always the latest props, without rebuilding the glass.
   // The glass the thumb rests as: under `<GlassSurfaceProvider surface="liquid">` it is the white one.
   const rests = useGlassSurface(undefined, tokens.glassSurface ?? DEFAULT_SURFACE)
-  const live = useRef({ run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, tokens, motion, clipPath })
-  live.current = { run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, tokens, motion, clipPath }
+  const live = useRef({ run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, tokens, motion, clipPath, isRTL })
+  live.current = { run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, tokens, motion, clipPath, isRTL }
 
   useEffect(() => {
     alive.current = true
@@ -293,7 +299,7 @@ export function GlassSlideToConfirm({
   }, [])
 
   // The thumb's marks are driven by springs: a new state starts them. The shimmer is looked at again too.
-  useLayoutEffect(() => controller.current?.wake(), [state, shimmers, disabled, tokens])
+  useLayoutEffect(() => controller.current?.wake(), [state, shimmers, disabled, tokens, isRTL])
 
   useEffect(() => {
     if (state !== 'success' || !resetAfter) return
@@ -328,6 +334,8 @@ export function GlassSlideToConfirm({
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
     // Geometry (CSS px): track width and height, thumb diameter and inset, the thumb's travel.
+    // Keep progress, spring velocities and drag distances in logical inline coordinates.
+    let rtl = live.current.isRTL
     let W = 0
     let h = 0
     let d = 0
@@ -400,8 +408,9 @@ export function GlassSlideToConfirm({
       bands = []
       if (!on || !band || !lit) return
       // The band and the lit label under it move against each other: the label stays where it is.
-      const to = `translateX(${SHIMMER.reach}%)`
-      const from = `translateX(${-SHIMMER.reach}%)`
+      const reach = rtl ? -SHIMMER.reach : SHIMMER.reach
+      const to = `translateX(${reach}%)`
+      const from = `translateX(${-reach}%)`
       const timing = { duration: SHIMMER.seconds * 1000, iterations: Infinity }
       bands = [band.animate({ transform: [from, to] }, timing), lit.animate({ transform: [to, from] }, timing)]
     }
@@ -478,9 +487,10 @@ export function GlassSlideToConfirm({
       pen.fillRect(0, 0, wide, tall)
       back.save()
       if (fillVeil !== 'hidden') {
-        const ahead = fill.getBoundingClientRect().right - origin.left
+        const bounds = fill.getBoundingClientRect()
+        const ahead = (rtl ? bounds.left : bounds.right) - origin.left
         back.beginPath()
-        back.rect(ahead, -1e4, 2e4, 2e4)
+        back.rect(ahead, -1e4, rtl ? -2e4 : 2e4, 2e4)
         back.clip()
       }
       back.globalAlpha = Number(label.style.opacity || 1)
@@ -544,15 +554,19 @@ export function GlassSlideToConfirm({
       // The membrane: how far the held thumb pushes the track outward, and how wide that bell is.
       const amp = Math.max(0, swell.x) * BULGE * h * (1 + BULGE_SPEED * speed)
       const reach = (BULGE_REACH * d) / 2
-      thumb.style.translate = `${shown.toFixed(2)}px`
-      track.style.left = `${(off - lead).toFixed(2)}px`
-      track.style.right = `${(-stretch).toFixed(2)}px`
-      fill.style.translate = `${(off + back).toFixed(2)}px`
-      fill.style.width = `${(Math.max(tailAt, headAt) + d).toFixed(2)}px`
+      const sign = rtl ? -1 : 1
+      const fillWidth = Math.max(tailAt, headAt) + d
+      thumb.style.translate = `${(sign * shown).toFixed(2)}px`
+      track.style.insetInlineStart = `${(off - lead).toFixed(2)}px`
+      track.style.insetInlineEnd = `${(-stretch).toFixed(2)}px`
+      fill.style.translate = `${(sign * (off + back)).toFixed(2)}px`
+      fill.style.width = `${fillWidth.toFixed(2)}px`
       // The fill's outline: the tail's pill and the thumb's disc, joined by a bridge that thins as
       // they pull apart. Its long edges rise with the track's bell, a little less.
       const lift = amp * FILL_BULGE
       if (gap > 0.5 || lift > 0.02) {
+        // Reflect the clip outline in its own box, never the text or the captured page.
+        const px = (offset: number) => rtl ? fillWidth - offset : offset
         const a = tailAt + r
         const b = headAt + r
         const rise = (at: number) => lift * Math.exp(-(((at - b) / reach) ** 2))
@@ -562,8 +576,8 @@ export function GlassSlideToConfirm({
         for (let i = 0; i <= steps; i++) {
           const at = r + ((a - r) * i) / steps
           const up = rise(at)
-          upper += `L${at.toFixed(1)} ${(rim - up).toFixed(2)}`
-          lower = `L${at.toFixed(1)} ${(rim + d + up).toFixed(2)}${lower}`
+          upper += `L${px(at).toFixed(1)} ${(rim - up).toFixed(2)}`
+          lower = `L${px(at).toFixed(1)} ${(rim + d + up).toFixed(2)}${lower}`
         }
         let end = a
         let over = ''
@@ -571,17 +585,17 @@ export function GlassSlideToConfirm({
         if (gap > 0.5) {
           const neck = live.current.tokens.neck
           const waist = Math.min((neck?.slope ?? NECK_SLOPE) * gap, clamp(neck?.pinch ?? NECK_PINCH) * r)
-          const mid = (a + gap / 2).toFixed(1)
+          const mid = px(a + gap / 2).toFixed(1)
           const top = (rim + waist).toFixed(2)
           const low = (rim + d - waist).toFixed(2)
-          over = `C${mid} ${top} ${mid} ${top} ${b.toFixed(1)} ${(rim - rise(b)).toFixed(2)}`
-          under = `C${mid} ${low} ${mid} ${low} ${a.toFixed(1)} ${(rim + d + rise(a)).toFixed(2)}`
+          over = `C${mid} ${top} ${mid} ${top} ${px(b).toFixed(1)} ${(rim - rise(b)).toFixed(2)}`
+          under = `C${mid} ${low} ${mid} ${low} ${px(a).toFixed(1)} ${(rim + d + rise(a)).toFixed(2)}`
           end = b
         }
         const first = rise(r)
         const last = rise(end)
-        const cap = (by: number) => `A${r} ${(r + by).toFixed(2)} 0 0 1 `
-        fill.style.clipPath = `path('M${r} ${(rim - first).toFixed(2)}${upper}${over}${cap(last)}${end.toFixed(1)} ${(rim + d + last).toFixed(2)}${under}${lower}${cap(first)}${r} ${(rim - first).toFixed(2)}Z')`
+        const cap = (by: number) => `A${r} ${(r + by).toFixed(2)} 0 0 ${rtl ? 0 : 1} `
+        fill.style.clipPath = `path('M${px(r)} ${(rim - first).toFixed(2)}${upper}${over}${cap(last)}${px(end).toFixed(1)} ${(rim + d + last).toFixed(2)}${under}${lower}${cap(first)}${px(r)} ${(rim - first).toFixed(2)}Z')`
         shaped = true
       } else if (shaped) {
         fill.style.clipPath = live.current.clipPath
@@ -603,7 +617,8 @@ export function GlassSlideToConfirm({
       const width = W - off + lead + stretch
       if (amp > 0.02 && width - h > 1) {
         const R = h / 2
-        const centre = pad + shown + d / 2 - off + lead
+        const distance = pad + shown + d / 2 - off + lead
+        const centre = rtl ? width - distance : distance
         const rise = (at: number) => amp * Math.exp(-(((at - centre) / reach) ** 2))
         const steps = Math.max(2, Math.round((width - h) / 6))
         let upper = ''
@@ -623,11 +638,11 @@ export function GlassSlideToConfirm({
         bed.style.clipPath = live.current.clipPath
         bulged = false
       }
-      label.style.translate = `${shift.toFixed(2)}px`
+      label.style.translate = `${(sign * shift).toFixed(2)}px`
       label.style.opacity = fade
       faded = +fade < 0.01
       // The copy on the fill stays exactly over the label, wherever the fill starts.
-      copy.style.translate = `${(shift - off - back).toFixed(2)}px`
+      copy.style.translate = `${(sign * (shift - off - back)).toFixed(2)}px`
       copy.style.opacity = fade
       status.style.opacity = String(+smooth(0.5, 1, c).toFixed(3))
       const s = +clamp(spin.x).toFixed(3)
@@ -635,7 +650,7 @@ export function GlassSlideToConfirm({
       const k = +clamp(morph.x).toFixed(3)
       // How far the check has taken the icon's place.
       const v = +clamp(swap.x).toFixed(3)
-      const next = `${s} ${u} ${k} ${v} ${lensOn}`
+      const next = `${s} ${u} ${k} ${v} ${lensOn} ${rtl}`
       if (next !== marks) {
         marks = next
         // Without the glass the success colour comes in a little ahead of the disc's fading, and
@@ -649,7 +664,7 @@ export function GlassSlideToConfirm({
         spinner.style.opacity = String(s)
         check.style.opacity = String(+((1 - s) * v).toFixed(3))
         if (ink && checkPath) {
-          const d = markPath(k)
+          const d = markPath(k, rtl)
           ink.setAttribute('d', d)
           checkPath.setAttribute('d', d)
         } else if (glyph) {
@@ -873,7 +888,8 @@ export function GlassSlideToConfirm({
         const padBottom = Math.round(d * 1.1 + 8) + spill
         const box = early ?? root.getBoundingClientRect()
         early = null
-        const cx = pad + shown + d / 2
+        const centre = pad + shown + d / 2
+        const cx = rtl ? W - centre : centre
         const gl = engine
         return {
           left: -padX,
@@ -958,7 +974,10 @@ export function GlassSlideToConfirm({
     }
 
     const usable = () => !locked && !root.hasAttribute('data-disabled') && live.current.state === 'idle'
-    const localX = (e: PointerEvent) => e.clientX - root.getBoundingClientRect().left
+    const localX = (e: PointerEvent) => {
+      const box = root.getBoundingClientRect()
+      return rtl ? box.right - e.clientX : e.clientX - box.left
+    }
     const onMove = (e: PointerEvent) => {
       if (input !== 'drag' || e.pointerId !== finger) return
       dragGoal = localX(e) - grab
@@ -988,9 +1007,9 @@ export function GlassSlideToConfirm({
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0 || input === 'drag' || !usable()) return
       const at = localX(e)
-      const left = pad + x.x
+      const start = pad + x.x
       // Only the thumb starts a slide: a press elsewhere on the track does nothing.
-      if (at < left - 10 || at > left + d + 10) return
+      if (at < start - 10 || at > start + d + 10) return
       nudged = true
       // The press focuses the slider, as one on a native range does (the browser would focus what is under it).
       e.preventDefault()
@@ -1056,7 +1075,17 @@ export function GlassSlideToConfirm({
         wake()
       },
       wake: () => {
-        if (live.current.disabled && !arrived && !reopening) {
+        const flipped = rtl !== live.current.isRTL
+        if (flipped) {
+          rtl = live.current.isRTL
+          bands.forEach((one) => one.cancel())
+          bands = []
+          shimmering = false
+          early = null
+          forgetLit()
+          view.dirty = true
+        }
+        if ((live.current.disabled || flipped) && !arrived && !reopening) {
           if (finger !== -1 && root.hasPointerCapture(finger)) root.releasePointerCapture(finger)
           finger = -1
           trail = []
@@ -1064,6 +1093,14 @@ export function GlassSlideToConfirm({
           input = 'none'
           setValue(0)
           locked = false
+          if (flipped) {
+            x.x = x.v = tail.x = tail.v = dragGoal = 0
+            swell.x = swell.v = press.x = press.v = 0
+          }
+        }
+        if (flipped) {
+          measure()
+          write()
         }
         syncShimmer()
         wake()
@@ -1148,6 +1185,7 @@ export function GlassSlideToConfirm({
   return (
     <Slider
       ref={rootRef}
+      dir={effectiveDir}
       value={value}
       onValueChange={(next, details) => {
         if (controller.current?.sendTo(next)) setValue(next)
@@ -1155,7 +1193,6 @@ export function GlassSlideToConfirm({
       }}
       step={10}
       largeStep={20}
-      // Running or done, it keeps the focus and takes no keys.
       readOnly={state !== 'idle'}
       disabled={disabled}
       format={statusText ? () => statusText : undefined}
@@ -1168,30 +1205,28 @@ export function GlassSlideToConfirm({
     >
       <GlassStyles />
       {/* The range input that takes the focus. It covers the track, so a finger exploring the screen
-          with a screen reader finds it anywhere on it (`dir`: the track runs left to right on every page). */}
+          with a screen reader finds it anywhere on it. It inherits the track direction for arrow keys. */}
       <SliderThumb
         aria-label={children}
-        dir="ltr"
         data-glass-skip=""
-        // (`!`: the Slider writes a thumb's place on it, inline.)
         className="pointer-events-none inset-0! m-0! size-full [translate:none]!"
       />
       <canvas ref={canvasRef} aria-hidden style={{ position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }} />
-      {/* The track. Once confirmed its left edge retreats into the thumb, carrying the status text. */}
-      <span aria-hidden data-glass-slide="track" className="absolute inset-y-0 right-0 left-0">
+      {/* The track. Once confirmed its starting edge retreats into the thumb, carrying the status text. */}
+      <span aria-hidden data-glass-slide="track" className="absolute inset-0">
         <span data-glass-slide="bed" className="absolute inset-x-0 -inset-y-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1]" style={{ clipPath, insetBlock: tokens.cssLength(-2 * pad), backgroundColor: tokens.trackColor }} />
         {/* The success disc is rounded, not clipped: a clip-path leaves a dark seam on its edge. */}
         <span data-glass-slide="done" style={fillStyle} className={`absolute inset-0 rounded-full opacity-0 ${fillClassName}`} />
-        <span data-glass-slide="status" className="absolute top-0 right-full flex h-full items-center pr-3 text-neutral-900 opacity-0 dark:text-white">
+        <span data-glass-slide="status" style={{ insetInlineEnd: '100%' }} className="absolute top-0 flex h-full items-center pe-3 text-neutral-900 opacity-0 dark:text-white">
           <span key={lastStatus.current} {...swap}>
             {lastStatus.current}
           </span>
         </span>
       </span>
-      <span aria-hidden data-glass-slide="label" style={{ left: height, color: failed ? tokens.colorError : tokens.hintColor }} className={`${centered} inset-y-0 right-0 ${s.label} ${failed ? 'text-red-600 dark:text-red-400' : ''}`}>
+      <span aria-hidden data-glass-slide="label" style={{ insetInlineStart: height, insetInlineEnd: 0, color: failed ? tokens.colorError : tokens.hintColor }} className={`${centered} inset-y-0 ${failed ? 'text-red-600 dark:text-red-400' : ''}`}>
         {shimmers ? (
           // The label dim, and over it the same label lit, under a mask shaped like the band of light.
-          // Both wait a band's way off to the left until the shimmer runs (and stay there with reduced motion, where the label is plain).
+          // Both wait off the label until the shimmer runs.
           <span className="relative">
             <span style={{ color: tokens.hintColor }} className="motion-safe:text-neutral-400 dark:motion-safe:text-neutral-500">{text}</span>
             <span data-glass-slide="band" className="absolute inset-0 [transform:translateX(-75%)] text-black motion-reduce:hidden dark:text-white" style={bandOf(text.length, tokens.pixels(SHIMMER.spread))}>
@@ -1203,8 +1238,8 @@ export function GlassSlideToConfirm({
         )}
       </span>
       {/* The fill the thumb pulls behind it, with its own copy of the label. */}
-      <span aria-hidden data-glass-slide="fill" className={`absolute -top-1 left-1 overflow-hidden rounded-full ${s.fill} ${fillClassName}`} style={{ ...fillStyle, clipPath, top: tokens.cssLength(-pad), left: inset, width: thumb, height: tokens.cssLength(diameter + 4 * pad) }}>
-        <span data-glass-slide="copy" style={{ height, left: tokens.cssLength(diameter + pad), top: inset }} className={`${centered} top-1 ${s.copy}`}>
+      <span aria-hidden data-glass-slide="fill" className={`absolute overflow-hidden rounded-full ${s.fill} ${fillClassName}`} style={{ ...fillStyle, clipPath, top: tokens.cssLength(-pad), insetInlineStart: inset, width: thumb, height: tokens.cssLength(diameter + 4 * pad) }}>
+        <span data-glass-slide="copy" style={{ height, insetInlineStart: tokens.cssLength(diameter + pad), top: inset }} className={centered}>
           {text}
         </span>
       </span>
@@ -1215,8 +1250,8 @@ export function GlassSlideToConfirm({
       <span
         aria-hidden
         data-glass-slide="thumb"
-        style={{ width: thumb, height: thumb, top: inset, left: inset }}
-        className={`absolute top-1 left-1 z-40 flex items-center justify-center text-neutral-900 transition-colors duration-150 ${fill ? '[[data-glass-traveling]_&]:text-[color:var(--glass-slide-ink)]' : 'dark:[[data-glass-traveling]_&]:text-white'} [[data-glass-moving][data-state=idle][data-glass-tone=dark]:not([data-glass-traveling])_&]:text-white [&_svg]:shrink-0 ${s.thumb}`}
+        style={{ width: thumb, height: thumb, top: inset, insetInlineStart: inset }}
+        className={`absolute z-40 flex items-center justify-center text-neutral-900 transition-colors duration-150 ${fill ? '[[data-glass-traveling]_&]:text-[color:var(--glass-slide-ink)]' : 'dark:[[data-glass-traveling]_&]:text-white'} [[data-glass-moving][data-state=idle][data-glass-tone=dark]:not([data-glass-traveling])_&]:text-white [&_svg]:shrink-0 ${s.thumb}`}
       >
         <span
           data-glass-slide="disc"
@@ -1224,9 +1259,9 @@ export function GlassSlideToConfirm({
         />
         <span data-glass-slide="mark" className={`relative flex ${mirror ? MARK_GLOW : ''}`}>
           <span data-glass-slide="glyph" className="flex">
-            {icon ?? (
-              <svg {...svg} strokeWidth="2.25">
-                <path data-glass-slide="ink" d={markPath(0)} />
+            {icon != null ? <DirectionScope dir={dir}>{icon}</DirectionScope> : (
+              <svg {...svg} strokeWidth="2.25" className="[[data-glass-value]:not([data-glass-moving])_&]:text-[#171717]">
+                <path data-glass-slide="ink" d={markPath(0, isRTL)} />
               </svg>
             )}
           </span>
@@ -1236,7 +1271,7 @@ export function GlassSlideToConfirm({
         </span>
         <span data-glass-slide="check" className={`${stacked} text-[color:var(--glass-slide-ink)]`}>
           <svg {...svg} strokeWidth={icon ? 2.5 : 2.25}>
-            <path d={markPath(1)} />
+            <path d={markPath(1, isRTL)} />
           </svg>
         </span>
       </span>

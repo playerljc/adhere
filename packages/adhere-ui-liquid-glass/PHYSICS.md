@@ -338,6 +338,10 @@ export function Sample() {
 
 ## 页面转场
 
+`SweepFrom` 支持逻辑边 `start` 和 `end`。RTL 下起点在右侧，终点在左侧。`left`、`right`、`top`、`bottom` 和传入的物理坐标 `at` 不随方向变化。滑动确认的 `center` 以把手完成时所在的一端为中心。
+
+在局部 Provider 中，从同一次 `useLiquidGlass()` 取得 `warmSweep`、`pullPage`、`sweepFrom` 和 `sweepPage`。把相同的起点传给前三个函数，例如 `sweepFrom(button, 'start')`，将结果展开传给 `sweepPage`。只提供坐标的全局调用可以直接传 `dir: 'rtl'`，省略时按语言、文档方向依次判断。启动后的转场按启动时的方向完成。
+
 组件内通过 `useLiquidGlass()` 获取当前作用域的 `sweepPage`。转场开始时读取参数，进行中的转场保持当次设置。单次调用的 `tune` 覆盖主题字段，顶层 `from`、`colors` 再覆盖 `tune` 中的同名值。
 
 ```tsx
@@ -380,7 +384,7 @@ function Next({ change }: { change: () => void }) {
 
 | 字段 | 默认值 | 单位与用途 |
 | --- | --- | --- |
-| `look`、`from`、`colors` | wave、top、null | `look` 可选 `wave` 或 `band`，起点可选 `top`、`bottom`、`left`、`right`、`center`。颜色可指定从深到浅的四个十六进制色值 |
+| `look`、`from`、`colors` | wave、top、null | `look` 可选 `wave` 或 `band`，起点可选 `top`、`bottom`、`left`、`right`、`center`、`start`、`end`。颜色可指定从深到浅的四个十六进制色值 |
 | `warm`、`gather`、`beat`、`snap`、`letGo` | 3000、1500、0、700、240 | 预热等待、聚拢、成功后等待、冲击、波形释放的毫秒数，各为 0–60000 ms |
 | `hold`、`strike`、`sink` | 1.35、1.8、0 | 等待期聚拢量、冲击聚拢量、触发器随页面缩小的份额，范围 0–10 |
 | `drag`、`dragCurve`、`dragHaze` | 0.2、3、1 | 滑动聚拢量 0–5、跟随曲线指数 0.05–20、模糊倍率 0–5 |

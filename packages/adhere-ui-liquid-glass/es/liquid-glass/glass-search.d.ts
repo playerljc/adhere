@@ -29,6 +29,7 @@ export type GlassSearchLayer = {
     search?: (query: string, signal: AbortSignal) => Promise<GlassSearchItem[]>;
 };
 export type GlassSearchProps = {
+    dir?: 'ltr' | 'rtl';
     layers: GlassSearchLayer[];
     /** The field's accessible name. */
     label: string;
@@ -128,5 +129,5 @@ export declare const SEARCH: {
     arriveMs: number;
     arriveScale: number;
 };
-export declare function GlassSearch({ layers, label, placeholder, onAction, onQueryChange, defaultLayer, onLayerChange, layersAfter, arrive, empty: ownEmpty, limit, material: ownMaterial, surface, tint: ownTint, blur: ownBlur, optics, tempo, className, }: GlassSearchProps): import("react").JSX.Element;
+export declare function GlassSearch(props: GlassSearchProps): import("react").JSX.Element;
 export default GlassSearch;

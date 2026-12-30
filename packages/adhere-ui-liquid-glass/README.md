@@ -67,6 +67,33 @@ async function renderPage(app) {
 
 新增内置文案时，在 `packages/adhere-util-intl/src/locales` 下的四个语言包中补齐相同 key 和具名参数，再依次构建公共词库与本包。`npm test` 会直接核对四份源码中的词条、非空译文及参数。
 
+## RTL 与方向继承
+
+使用宿主已初始化的 Adhere Intl 时，切换到 `ar_EG` 会自动启用 RTL。独立入口无需安装 Ant Design。要读取 Ant Design 的 `ConfigProvider.direction`，请选择 `/antd` 或 `/integrations` 入口。方向配置与主题、rem 分开继承。
+
+```tsx
+import { LiquidGlassProvider, RangeSlider, Switch, useDirection } from '@baifendian/adhere-ui-liquid-glass';
+
+function Volume() {
+  const { isRTL } = useDirection();
+  return <RangeSlider label={isRTL ? 'الصوت' : '音量'} />;
+}
+
+export function Settings() {
+  return (
+    <LiquidGlassProvider direction="ltr" rem={{ designWidth: 1920 }}>
+      <Switch label="接收提醒" labelSide="end" />
+      <LiquidGlassProvider direction="auto" wrapper>
+        <Volume />
+        <RangeSlider dir="ltr" label="固定向右增大" />
+      </LiquidGlassProvider>
+    </LiquidGlassProvider>
+  );
+}
+```
+
+省略方向会沿用外层策略。显式 `auto` 会重新按照当前语言判断，适合在固定方向的页面里嵌入多语言内容。默认不增加容器。希望普通 HTML 子节点也继承方向时，可以开启 `wrapper`。详见[方向优先级和交互规则](./THEME.md#rtl-与方向优先级)。
+
 ## 主题与 Token
 
 在已有 Ant Design 和 Adhere 的两个 ConfigProvider 内层使用下面的入口。默认优先读取 Adhere，再由 Ant Design 逐项补充。独立使用时，改从包主入口导入同名 `LiquidGlassProvider` 即可。
@@ -195,8 +222,10 @@ npm run e2e
 | `#GlassDialogTitle` | 在对话框中根据稿件数量更新标题 |
 | `#GlassCarouselPlay` | 轮播播放、暂停和手动切换 |
 | `#GlassMenuSubContent` | 调整子菜单间距并选择播放速度 |
-| `#LiquidGlassProvider` 或 `#theme` | 宿主优先级、局部明暗、玻璃参数、尺寸断点和四语切换，含轮播及通知的读屏名称 |
-| `#sweepPage` | 整页波纹转场与降级行为 |
+| `#LiquidGlassProvider` 或 `#theme` | 宿主优先级、局部明暗、尺寸断点、四语切换和 RTL 方向对比 |
+| `#sweepPage` | 逻辑起点、终点、固定左右边、中心转场与降级行为 |
+
+每页上方都有“示例方向”选择器。切换组件时保留选择。验证自动跟随语言时，先选“跟随宿主和语言”，再到 `#theme` 的“RTL 与方向继承”选择阿拉伯语和 Antd LTR。勾选“语言优先”，观察继承区的清除按钮、滑块填充和确认箭头换边。
 
 新增组件时，在 `e2e/catalog.json` 对应分组中登记导出名和中文名，再在同名目录内提供默认导出的示例页面。子组件在父组件的分组下登记，目录与父组件平级。`npm test` 会核对组件导出、目录和 JSX 用法。
 

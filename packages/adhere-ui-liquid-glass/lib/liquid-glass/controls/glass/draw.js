@@ -18,19 +18,20 @@ function fontFamily() {
         cachedFont = getComputedStyle(document.body).fontFamily;
     return cachedFont || 'system-ui, sans-serif';
 }
-/** Slider-style track: flat inactive pill plus a flat accent fill ending at `fillEnd`. Returns the box it is in. */
+/** The fill advances from inline start. The dirty box always uses physical canvas coordinates. */
 function drawTrack(ctx, o) {
-    const { x, y, length, height, fillEnd } = o;
+    const { x, y, length, height, fillLength } = o;
     roundRect(ctx, x, y - height / 2, length, height, height / 2);
     ctx.fillStyle = o.track;
     ctx.fill();
-    const end = Math.max(x + height, fillEnd);
-    const box = [x, y - height / 2, Math.max(x + length, end), y + height / 2];
-    if (fillEnd <= x || (o.fillOpacity ?? 1) <= 0)
+    const width = Math.max(height, fillLength);
+    const left = o.rtl ? x + length - width : x;
+    const box = [Math.min(x, left), y - height / 2, Math.max(x + length, left + width), y + height / 2];
+    if (fillLength <= 0 || (o.fillOpacity ?? 1) <= 0)
         return box;
     ctx.save();
     ctx.globalAlpha = o.fillOpacity ?? 1;
-    roundRect(ctx, x, y - height / 2, end - x, height, height / 2);
+    roundRect(ctx, left, y - height / 2, width, height, height / 2);
     if (o.accentDeep) {
         const fill = ctx.createLinearGradient(x, y - height / 2, x, y + height / 2);
         fill.addColorStop(0, o.accent);

@@ -98,6 +98,7 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 // Needs @ui-sdk/core and @ui-sdk/react. COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
 const engine_1 = require("../theme/engine");
 const context_1 = require("../theme/context");
+const direction_1 = require("../theme/direction");
 const intl_1 = require("../intl");
 const carousel_1 = require("@ui-sdk/react/carousel");
 Object.defineProperty(exports, "createCarouselController", { enumerable: true, get: function () { return carousel_1.createCarouselController; } });
@@ -205,7 +206,8 @@ const CAROUSEL_CSS = `
 [data-glass-carousel-dot][data-selected]>span{width:var(--lg-indicator-bar,calc(var(--lg-unit, 1px) * ${exports.CAROUSEL.bar}))}
 [data-glass-carousel-tight] [data-glass-carousel-dot]>span{width:var(--lg-indicator-size,calc(var(--lg-unit, 1px) * ${exports.CAROUSEL.small.dot}))}[data-glass-carousel-tight] [data-glass-carousel-dot][data-selected]>span{width:var(--lg-indicator-bar,calc(var(--lg-unit, 1px) * ${exports.CAROUSEL.small.bar}))}
 [data-glass-carousel-fill]{transform:scaleX(0);transform-origin:0 50%}
-[dir=rtl] [data-glass-carousel-fill]{transform-origin:100% 50%}
+[data-glass-carousel-fill]:dir(rtl){transform-origin:100% 50%}
+[data-glass-carousel-chevron]:dir(rtl){transform:scaleX(-1)}
 [data-glass-carousel-dot][data-selected] [data-glass-carousel-fill]{transform:scaleX(1)}
 @keyframes glass-carousel-fill{from{transform:scaleX(0)}}
 [data-glass-carousel][data-playing] [data-glass-carousel-dot][data-selected] [data-glass-carousel-fill]{animation:glass-carousel-fill var(--carousel-interval,5000ms) linear both}
@@ -219,6 +221,7 @@ const ROOM_UPRIGHT = 'py-[calc((100cqh-var(--glass-carousel-slide))/2)]';
 function GlassCarousel({ children, className = '', orientation = 'horizontal', slideSize, height, controller, style, ...rest }) {
     const Intl = (0, intl_1.useIntl)();
     const tokens = (0, context_1.useGlassTokens)('GlassCarousel');
+    const { dir } = (0, direction_1.useDirection)(rest.dir);
     const limit = tokens.cssLength(`${tokens.dimensions.slideMaxSize}px`);
     // (A controller of its own unless you bring one: a tap on a neighbour goes through it.)
     const [own] = (0, react_2.useState)(carousel_1.createCarouselController);
@@ -228,7 +231,7 @@ function GlassCarousel({ children, className = '', orientation = 'horizontal', s
                     ...(vertical ? { height: tokens.cssLength(height ?? tokens.dimensions.height) } : null),
                     ...style,
                     ['--glass-carousel-slide']: slideSize ? tokens.cssLength(slideSize) : `min(${vertical ? '60cqh' : '72cqw'}, ${limit})`,
-                }, ...rest, children: children })] }));
+                }, ...rest, dir: dir, children: (0, jsx_runtime_1.jsx)(direction_1.DirectionScope, { dir: rest.dir, children: children }) })] }));
 }
 /**
  * The window onto the slides, and the row inside it. It reads where the slides are while they
@@ -704,6 +707,7 @@ function GlassCarouselSlides({ children, className = '', contentClassName = '', 
     const bend = ownBend ?? tokens.bend ?? false;
     const glideSpeed = (0, engine_1.finite)(tokens.glide, exports.CAROUSEL.glide, 0.1, 200);
     const viewportRef = (0, react_2.useRef)(null);
+    const { dir, direction } = (0, direction_1.useDirection)(rest.dir, viewportRef);
     const contentRef = (0, react_2.useRef)(null);
     const frameRef = (0, react_2.useRef)(null);
     const startRef = (0, react_2.useRef)(null);
@@ -723,6 +727,15 @@ function GlassCarouselSlides({ children, className = '', contentClassName = '', 
     // How wide an end is and how blurred at its very edge: the kit's, or what `fade` says in their place.
     const ends = fade && typeof fade === 'object' ? fade : null;
     const { controller, vertical } = (0, react_2.useContext)(Shared);
+    // UI SDK checks the inline axis before comparing pages. Re-selecting the same page
+    // remeasures the track on a direction change, even when its size stays the same.
+    const previousDirection = (0, react_2.useRef)(direction);
+    (0, react_2.useLayoutEffect)(() => {
+        const changed = previousDirection.current !== direction;
+        previousDirection.current = direction;
+        if (changed && !vertical)
+            controller.setPage(controller.getPage());
+    }, [controller, direction, vertical]);
     // (A vertical carousel's ends are a share of its height.)
     const edge = ends?.edge ? tokens.cssLength(ends.edge) : `min(${vertical ? '20cqh' : '20cqw'}, ${tokens.cssLength(`${tokens.dimensions.edgeMaxSize}px`)})`;
     const blur = tokens.pixels(typeof ends?.blur === 'number' ? Math.max(0, ends.blur) : tokens.edgeBlur ?? exports.CAROUSEL.blur);
@@ -1013,7 +1026,7 @@ function GlassCarouselSlides({ children, className = '', contentClassName = '', 
             written.disconnect();
             glass?.remove();
         };
-    }, [controller, bent, drawn, vertical, glideSpeed, tokens.motion]);
+    }, [controller, bent, drawn, vertical, glideSpeed, tokens.motion, direction]);
     // (The blur is inside what the mask fades: the blurred picture fades with the slides, and no edge of it shows.
     // A blur spreads what it blurs: the frame is taller than the window, above and below, by the
     // room written under here, so the spread is not cut off along the slides' top and bottom. That room takes no pointer.)
@@ -1032,9 +1045,9 @@ function GlassCarouselSlides({ children, className = '', contentClassName = '', 
     // room is taken out of the frame's margin, so it moves nothing, and the controls lie over it.
     const room = fade && blur > 0 ? `max(${pad}, ${Math.ceil(blur * 2.5)}px)` : pad;
     const roomy = !!fade || bent;
-    return ((0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: frameRef, "data-glass-carousel-frame": "", className: `relative min-w-0 ${vertical ? 'h-full flex-1' : ''} ${roomy ? 'pointer-events-none' : ''}`, style: roomy
+    return ((0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: frameRef, dir: dir, "data-glass-carousel-frame": "", className: `relative min-w-0 ${vertical ? 'h-full flex-1' : ''} ${roomy ? 'pointer-events-none' : ''}`, style: roomy
             ? { ...(fade ? { maskImage: fadeOf(edge, vertical), WebkitMaskImage: fadeOf(edge, vertical) } : null), ...(vertical ? { marginInline: `calc(${room} * -1)`, paddingInline: room } : { marginBlock: `calc(${room} * -1)`, paddingBlock: room }) }
-            : undefined, children: [(0, jsx_runtime_1.jsx)(carousel_1.CarouselViewport, { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: viewportRef, "data-glass-carousel-window": drawn ? '' : undefined, className: `pointer-events-auto relative min-w-0 cursor-grab rounded-[20px] [scrollbar-width:none] data-dragging:cursor-grabbing [&::-webkit-scrollbar]:hidden ${vertical ? 'h-full' : ''} ${className}`, ...rest, children: (0, jsx_runtime_1.jsx)(carousel_1.CarouselContent, { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: contentRef, className: `flex gap-4 select-none ${vertical ? `w-full flex-col ${ROOM_UPRIGHT}` : `w-max ${ROOM}`} ${contentClassName}`, children: (0, jsx_runtime_1.jsx)(SlideCount.Provider, { value: slideCount, children: children }) }) }), drawn && (0, jsx_runtime_1.jsx)("canvas", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: startRef, "aria-hidden": true, "data-glass-carousel-glass": "", className: "pointer-events-none absolute" }), drawn && (0, jsx_runtime_1.jsx)("canvas", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: endRef, "aria-hidden": true, "data-glass-carousel-glass": "", className: "pointer-events-none absolute" }), soft && (0, jsx_runtime_1.jsx)(Blur, { ref: blurRef, side: vertical ? 'top' : 'left', edge: edge, blur: blur }), soft && (0, jsx_runtime_1.jsx)(Blur, { side: vertical ? 'bottom' : 'right', edge: edge, blur: blur })] }));
+            : undefined, children: [(0, jsx_runtime_1.jsx)(carousel_1.CarouselViewport, { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: viewportRef, "data-glass-carousel-window": drawn ? '' : undefined, className: `pointer-events-auto relative min-w-0 cursor-grab rounded-[20px] [scrollbar-width:none] data-dragging:cursor-grabbing [&::-webkit-scrollbar]:hidden ${vertical ? 'h-full' : ''} ${className}`, ...rest, children: (0, jsx_runtime_1.jsx)(carousel_1.CarouselContent, { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: contentRef, className: `flex gap-4 select-none ${vertical ? `w-full flex-col ${ROOM_UPRIGHT}` : `w-max ${ROOM}`} ${contentClassName}`, children: (0, jsx_runtime_1.jsx)(SlideCount.Provider, { value: slideCount, children: (0, jsx_runtime_1.jsx)(direction_1.DirectionScope, { dir: rest.dir, children: children }) }) }) }), drawn && (0, jsx_runtime_1.jsx)("canvas", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: startRef, "aria-hidden": true, "data-glass-carousel-glass": "", className: "pointer-events-none absolute" }), drawn && (0, jsx_runtime_1.jsx)("canvas", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: endRef, "aria-hidden": true, "data-glass-carousel-glass": "", className: "pointer-events-none absolute" }), soft && (0, jsx_runtime_1.jsx)(Blur, { ref: blurRef, side: vertical ? 'top' : 'left', edge: edge, blur: blur }), soft && (0, jsx_runtime_1.jsx)(Blur, { side: vertical ? 'bottom' : 'right', edge: edge, blur: blur })] }));
 }
 /** One slide. What it shows is its children, held in the one face that shrinks and dims. */
 function GlassCarouselItem({ children, className = '', ...rest }) {
@@ -1048,7 +1061,7 @@ function GlassCarouselItem({ children, className = '', ...rest }) {
             const label = props['aria-label'] ?? (props['aria-labelledby'] ? undefined :
                 index < 0 || !total ? '' : Intl.get('slide_position', { index: index + 1, total }));
             return ((0, jsx_runtime_1.jsx)("div", { ...props, "aria-roledescription": rest['aria-roledescription'] ?? Intl.get('carousel_slide'), "aria-label": label }));
-        }, className: `${vertical ? 'h-(--glass-carousel-slide) min-h-0' : 'w-(--glass-carousel-slide) min-w-0'} shrink-0 grow-0 basis-(--glass-carousel-slide) ${className}`, ...rest, children: (state) => ((0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ..._tokens.attributes, "data-glass-carousel-face": "", className: "size-full", children: typeof children === 'function' ? children(state) : children })) }));
+        }, className: `${vertical ? 'h-(--glass-carousel-slide) min-h-0' : 'w-(--glass-carousel-slide) min-w-0'} shrink-0 grow-0 basis-(--glass-carousel-slide) ${className}`, ...rest, children: (state) => ((0, jsx_runtime_1.jsx)("div", { "data-adhere-liquid-glass": '', ..._tokens.attributes, "data-glass-carousel-face": "", className: "size-full", children: (0, jsx_runtime_1.jsx)(direction_1.DirectionScope, { dir: rest.dir, children: typeof children === 'function' ? children(state) : children }) })) }));
 }
 // ── Controls ────────────────────────────────────────────────────────────────
 /**
@@ -1101,7 +1114,10 @@ function Fit() {
     }, []);
     return (0, jsx_runtime_1.jsx)("span", { ref: ref, hidden: true });
 }
-function GlassCarouselControls({ children, className = '', ...rest }) {
+function GlassCarouselControls(props) {
+    return ((0, jsx_runtime_1.jsx)(direction_1.DirectionScope, { dir: props.dir, children: (0, jsx_runtime_1.jsx)(Controls, { ...props }) }));
+}
+function Controls({ children, className = '', ...rest }) {
     const _tokens = (0, context_1.useGlassTokens)('GlassCarousel', 'GlassCarouselControls');
     const { rotates, vertical } = (0, react_2.useContext)(Shared);
     // (A column lies over the slides' frame, which reaches out to its sides for the blur and the glass.)
@@ -1135,6 +1151,7 @@ function GlassCarouselControls({ children, className = '', ...rest }) {
 function Arrives({ vertical = false, steps = false, children, ...rest }) {
     const tokens = (0, context_1.useGlassTokens)('GlassCarousel', 'GlassCarouselControls');
     const ref = (0, react_2.useRef)(null);
+    const { direction } = (0, direction_1.useDirection)(rest.dir, ref);
     const [stage, setStage] = (0, react_2.useState)('merged');
     // The body whose glass draws the droplet: the pill of dots, or the steps' own (Twin).
     const BODY = steps ? '[data-glass-carousel-twin]' : '[role=tablist][data-glass-host]';
@@ -1292,7 +1309,7 @@ function Arrives({ vertical = false, steps = false, children, ...rest }) {
             drop.style.height = `${at.height}px`;
         }
         pill?.dispatchEvent(new Event('glass-measure'));
-    }, [stage, buds, BODY, steps]);
+    }, [stage, buds, BODY, steps, direction]);
     const budsNow = buds && stage !== 'done';
     return ((0, jsx_runtime_1.jsxs)("div", { ref: ref, "data-glass-carousel-arriving": stage === 'done' ? undefined : '', "data-glass-carousel-buds": budsNow ? (steps ? 'steps' : 'dots') : undefined, ...rest, children: [(0, jsx_runtime_1.jsx)(Arrival.Provider, { value: budsNow && !steps ? stage : 'none', children: children }), budsNow && steps && (0, jsx_runtime_1.jsx)(Twin, { vertical: vertical, droplet: stage })] }));
 }
@@ -1316,6 +1333,7 @@ const PILL = 'border border-black/10 bg-white/60 text-neutral-900 shadow-sm back
 function GlassCarouselIndicators({ className = '', material: ownMaterial, tint, count, label, ...rest }) {
     const Intl = (0, intl_1.useIntl)();
     const tokens = (0, context_1.useGlassTokens)('GlassCarousel', 'GlassCarouselIndicators');
+    const { dir } = (0, direction_1.useDirection)(rest.dir);
     const material = ownMaterial ?? tokens.glassMaterial ?? 'clear';
     const { vertical } = (0, react_2.useContext)(Shared);
     // A pill that stands up is still the glass of the 48 px buttons beside it: the same rim, bend
@@ -1337,7 +1355,7 @@ function GlassCarouselIndicators({ className = '', material: ownMaterial, tint, 
     // (In a vertical carousel the pill stands up: what was said of its width is said of its height.)
     const pill = vertical ? 'w-12 flex-col py-3 [@container_(max-height:420px)_or_(max-width:340px)]:w-8 [@container_(max-height:420px)_or_(max-width:340px)]:py-2 [@container(max-height:340px)]:py-1.5' : 'h-12 px-3 [[data-glass-carousel-tight]_&]:h-8 [[data-glass-carousel-tight]_&]:px-2 @max-[340px]:px-1.5';
     const dot = vertical ? 'w-12 py-2 [@container_(max-height:420px)_or_(max-width:340px)]:w-8 [@container_(max-height:420px)_or_(max-width:340px)]:py-1.5 [@container(max-height:340px)]:py-1' : 'h-12 px-2 [[data-glass-carousel-tight]_&]:h-8 [[data-glass-carousel-tight]_&]:px-1.5 @max-[340px]:px-1';
-    return ((0, jsx_runtime_1.jsx)(carousel_1.CarouselIndicatorGroup, { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: pillRef, "data-glass-host": "", "aria-orientation": vertical ? 'vertical' : undefined, className: `flex shrink-0 items-center rounded-full ${pill} ${material === 'clear' ? PILL : ''} ${className}`, ...rest, children: (state) => ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassLayer, { glassTokens: tokens, material: material, tint: tint, swell: false, droplet: arrival, restHeight: vertical ? wide : undefined }), Array.from({ length: state.pageCount ?? count ?? 0 }, (_, i) => ((0, react_1.createElement)(carousel_1.CarouselIndicator, { "data-adhere-liquid-glass": '', ...tokens.attributes, key: i, page: i + 1, "aria-label": label ? label(i + 1) : Intl.get('slide_number', { index: i + 1 }), "data-glass-carousel-dot": "", style: {
+    return ((0, jsx_runtime_1.jsx)(carousel_1.CarouselIndicatorGroup, { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: pillRef, "data-glass-host": "", "aria-orientation": vertical ? 'vertical' : undefined, className: `flex shrink-0 items-center rounded-full ${pill} ${material === 'clear' ? PILL : ''} ${className}`, ...rest, children: (state) => ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassLayer, { glassTokens: tokens, dir: dir, material: material, tint: tint, swell: false, droplet: arrival, restHeight: vertical ? wide : undefined }), Array.from({ length: state.pageCount ?? count ?? 0 }, (_, i) => ((0, react_1.createElement)(carousel_1.CarouselIndicator, { "data-adhere-liquid-glass": '', ...tokens.attributes, key: i, page: i + 1, "aria-label": label ? label(i + 1) : Intl.get('slide_number', { index: i + 1 }), "data-glass-carousel-dot": "", style: {
                         color: tokens.controlColor,
                         ...(tokens.indicatorSize !== undefined && {
                             '--lg-indicator-size': tokens.cssLength(`${tokens.indicatorSize}px`),
@@ -1352,7 +1370,7 @@ const DISC = 'size-12! px-0! [[data-glass-carousel-tight]_&]:size-8! [[data-glas
 const DISC_UPRIGHT = 'size-12! px-0! [@container_(max-height:420px)_or_(max-width:340px)]:size-8! [@container_(max-height:420px)_or_(max-width:340px)]:[&_svg]:size-3.5 [-webkit-tap-highlight-color:transparent]';
 const icon = (path, size) => ((0, jsx_runtime_1.jsx)("svg", { "data-adhere-liquid-glass": '', "aria-hidden": true, viewBox: "0 0 24 24", width: size, height: size, fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round", style: { width: size, height: size }, className: "pointer-events-none", children: (0, jsx_runtime_1.jsx)("path", { d: path }) }));
 /** The arrow of a step: to the slide before or the one after, up and down in a vertical carousel. */
-const chevron = (vertical, after, size) => vertical ? icon(after ? 'm6 9 6 6 6-6' : 'm18 15-6-6-6 6', size) : (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', className: "inline-flex rtl:-scale-x-100", children: icon(after ? 'm9 18 6-6-6-6' : 'm15 18-6-6 6-6', size) });
+const chevron = (vertical, after, size) => vertical ? icon(after ? 'm6 9 6 6 6-6' : 'm18 15-6-6-6 6', size) : (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', "data-glass-carousel-chevron": "", className: "inline-flex", children: icon(after ? 'm9 18 6-6-6-6' : 'm15 18-6-6 6-6', size) });
 // In a column, glass casts its shadow on the glass under it: the one above is drawn over the one
 // below (left as written, the lower button's glass lay over the upper one's shadow and cut it off).
 const OVER = 'z-[1]';

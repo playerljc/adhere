@@ -1,6 +1,6 @@
 'use client';
 import { createElement as _createElement } from "react";
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 // GlassTabBar — a floating tab bar: a capsule of glass with the main sections of an
 // app on it, an icon over a word each.
 //
@@ -37,6 +37,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 // the pill simply moves to the chosen tab. Colours: `--tab-bar-accent` is the chosen tab's.
 // COPY VERBATIM. MIT.
 import { useGlassTokens } from "../theme/context.js";
+import { DirectionScope, useDirection } from "../theme/direction.js";
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { useEffect, useMemo, useRef } from 'react';
 import { drawAround, drawDom } from "./dom-snapshot.js";
@@ -62,6 +63,8 @@ const COVERS = 0.25;
 /** Runs the lens and the bar's stretch on the host (the tab list). */
 function useTabBar(hostRef, pillRef, canvasRef, index, count, live, lensGlass) {
     const tokens = useGlassTokens('GlassTabBar');
+    // Slots are physical offsets. Re-read them when they swap sides without a resize.
+    const { direction } = useDirection(undefined, hostRef);
     const pillInset = tokens.pixels(tokens.dimensions.pillInset);
     const rowInset = tokens.pixels(tokens.dimensions.rowInset);
     const viewConfig = useMemo(() => ({ physics: resolvePhysics(tokens.glassPhysics), faces: resolveFace(tokens.glassFace) }), [tokens]);
@@ -78,7 +81,7 @@ function useTabBar(hostRef, pillRef, canvasRef, index, count, live, lensGlass) {
         const canvas = canvasRef.current;
         const ctx = canvas?.getContext('2d');
         const engine = getGlassEngine();
-        if (!host || !pill || !canvas || !ctx || !engine)
+        if (!host || !pill || !canvas || !ctx)
             return;
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
         const tabs = () => [...host.querySelectorAll('[role="tab"]')];
@@ -114,6 +117,8 @@ function useTabBar(hostRef, pillRef, canvasRef, index, count, live, lensGlass) {
             return { left: r.left + r.width / 2 - (now?.bar.x ?? 0) - size.w / 2, top: r.top + r.height / 2 - (now?.bar.y ?? 0) - size.h / 2 };
         };
         const takePage = () => {
+            if (!engine)
+                return;
             page.stale = false;
             const s = engine.resolveColor(surfaceColorOf(host.parentElement));
             surface = [s[0], s[1], s[2]];
@@ -151,7 +156,7 @@ function useTabBar(hostRef, pillRef, canvasRef, index, count, live, lensGlass) {
         };
         const again = () => {
             view.repaint = true;
-            engine.wake();
+            engine?.wake();
         };
         const clearPill = () => {
             for (const name of ['left', 'right', 'top', 'bottom', 'width', 'height', 'opacity'])
@@ -167,7 +172,7 @@ function useTabBar(hostRef, pillRef, canvasRef, index, count, live, lensGlass) {
             canvas.style.opacity = '0';
             stretchGlass(host, 1, 1, STRETCH);
             view.dirty = true;
-            engine.wake();
+            engine?.wake();
         };
         /** One frame of the motion, before any glass is measured or drawn. */
         const step = (dt) => {
@@ -197,7 +202,11 @@ function useTabBar(hostRef, pillRef, canvasRef, index, count, live, lensGlass) {
             return true;
         };
         const pillHeight = (f) => (size.h - 2 * pillInset + f.lens.grow) * f.lens.sy;
+        // The same physical hit testing works with a static pill, including CSS fallback.
+        const canAnimate = () => !!engine && !lost && latestTokens.current.motion !== false && !reduced.matches && view.visible;
         const run = () => {
+            if (!engine || !canAnimate())
+                return;
             stopDriving ??= engine.drive(step);
             engine.wake();
         };
@@ -316,7 +325,7 @@ function useTabBar(hostRef, pillRef, canvasRef, index, count, live, lensGlass) {
         selectRef.current = (i) => {
             if (i < 0 || motion.held || i === motion.selected)
                 return;
-            if (lost || latestTokens.current.motion === false || reduced.matches || !view.visible) {
+            if (!canAnimate()) {
                 motion.rest(i);
                 if (now)
                     stop();
@@ -370,7 +379,7 @@ function useTabBar(hostRef, pillRef, canvasRef, index, count, live, lensGlass) {
         const onDown = (e) => {
             // The tab is focused as the finger lifts, before the browser knows it was a finger: the ring is for the keyboard.
             host.dataset.glassPointed = '';
-            if (e.button !== 0 || finger !== -1 || lost || latestTokens.current.motion === false || reduced.matches || !view.visible)
+            if (e.button !== 0 || finger !== -1)
                 return;
             if (!now) {
                 size = measure();
@@ -427,14 +436,14 @@ function useTabBar(hostRef, pillRef, canvasRef, index, count, live, lensGlass) {
                 motion.rest(motion.selected);
         });
         ro.observe(host);
-        engine.add(view);
+        engine?.add(view);
         // (At rest the lens is not drawn, and says so itself: a press on another tab may come at any time.)
-        engine.prepare(['tab', 'lit']);
+        engine?.prepare(['tab', 'lit']);
         stretchGlass(host, 1, 1, STRETCH);
         return () => {
             letGo();
             stop();
-            engine.remove(view);
+            engine?.remove(view);
             io.disconnect();
             ro.disconnect();
             host.removeEventListener('pointerdown', onDown);
@@ -444,7 +453,7 @@ function useTabBar(hostRef, pillRef, canvasRef, index, count, live, lensGlass) {
             removeEventListener('scroll', onScroll, { capture: true });
             selectRef.current = null;
         };
-    }, [hostRef, pillRef, canvasRef, count, lensGlass, pillInset, rowInset]);
+    }, [hostRef, pillRef, canvasRef, count, lensGlass, pillInset, rowInset, direction]);
     useEffect(() => {
         selectRef.current?.(index);
     }, [index]);
@@ -464,16 +473,17 @@ function Bar({ items, value, surface, lens, tint, blur, optics, live = false, 'a
                 _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "grid size-7 shrink-0 place-items-center [&>*]:size-full", children: item.icon }),
                 _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "max-w-full truncate", children: item.label })))), _jsx("canvas", { ref: canvas, "aria-hidden": true, style: { position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0, opacity: 0 } })] }));
 }
-export function GlassTabBar({ items, value, defaultValue, onValueChange, className = '', style, children, ...bar }) {
+export function GlassTabBar({ items, value, defaultValue, onValueChange, className = '', style, children, dir, ...bar }) {
     const _tokens = useGlassTokens('GlassTabBar');
-    return (_jsx(Tabs, { "data-adhere-liquid-glass": '', ..._tokens.attributes, value: value, defaultValue: defaultValue ?? items[0]?.value, onValueChange: (next) => {
+    const { dir: effectiveDir } = useDirection(dir);
+    return (_jsx(Tabs, { "data-adhere-liquid-glass": '', ..._tokens.attributes, dir: effectiveDir, value: value, defaultValue: defaultValue ?? items[0]?.value, onValueChange: (next) => {
             if (next !== null)
                 onValueChange?.(next);
-        }, className: "contents", children: ({ value: chosen }) => (_jsxs(_Fragment, { children: [children, _jsx("div", { "data-adhere-liquid-glass": '', ..._tokens.attributes, className: `max-w-full ${className}`, style: { width: _tokens.cssLength(items.length * _tokens.dimensions.tabWidth + 2 * _tokens.dimensions.rowInset), ...style }, children: _jsx(Bar, { items: items, value: chosen, ...bar }) })] })) }));
+        }, className: "contents", children: ({ value: chosen }) => (_jsxs(DirectionScope, { dir: dir, children: [children, _jsx("div", { "data-adhere-liquid-glass": '', ..._tokens.attributes, className: `max-w-full ${className}`, style: { width: _tokens.cssLength(items.length * _tokens.dimensions.tabWidth + 2 * _tokens.dimensions.rowInset), ...style }, children: _jsx(Bar, { items: items, value: chosen, ...bar }) })] })) }));
 }
 /** What a tab shows. It stays mounted while another is chosen (`keepMounted`), and keeps its state. */
 export function GlassTabBarPanel({ keepMounted = true, ...rest }) {
     const tokens = useGlassTokens('GlassTabBar', 'GlassTabBarPanel');
-    return _jsx(TabsPanel, { "data-adhere-liquid-glass": '', ...tokens.attributes, keepMounted: keepMounted, className: "", ...rest, style: { backgroundColor: tokens.panelBg, ...rest.style } });
+    return (_jsx(DirectionScope, { dir: rest.dir, children: _jsx(TabsPanel, { "data-adhere-liquid-glass": '', ...tokens.attributes, keepMounted: keepMounted, className: "", ...rest, style: { backgroundColor: tokens.panelBg, ...rest.style } }) }));
 }
 export default GlassTabBar;

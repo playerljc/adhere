@@ -9,6 +9,9 @@ import type { GlassDimensions } from "./dimensions.js";
 import type { GlassFaceTokens, GlassPhysics } from "./engine.js";
 import type { AdhereMedia, GlassRemConfig } from "./rem.js";
 export type ThemeSource = 'adhere' | 'antd';
+export type GlassDirection = 'ltr' | 'rtl';
+export type GlassDirectionMode = GlassDirection | 'auto';
+export type GlassDirectionPriority = readonly ['host', 'locale'] | readonly ['locale', 'host'];
 export type ThemeMode = 'light' | 'dark';
 export type GlassLength = number | string;
 export interface SeedToken {
@@ -128,6 +131,12 @@ export interface LiquidGlassThemeConfig {
 export type ThemeConfig = LiquidGlassThemeConfig;
 export interface LiquidGlassProviderProps {
     children?: ReactNode;
+    /** 省略时继承上层配置，auto 从当前语言重新判断。 */
+    direction?: GlassDirectionMode;
+    /** 只控制方向来源，默认宿主显式方向优先。 */
+    directionPriority?: GlassDirectionPriority;
+    /** 可选的方向容器，默认不改变 DOM 层级。 */
+    wrapper?: boolean;
     theme?: LiquidGlassThemeConfig;
     /** 传入设计稿宽度或具名断点开启换算，false 显式使用 px。 */
     rem?: false | GlassRemConfig;

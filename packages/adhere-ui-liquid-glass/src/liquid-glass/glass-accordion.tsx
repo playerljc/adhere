@@ -44,6 +44,7 @@
 import { finite, tune } from '../theme/engine'
 import { componentOptics } from '../theme/components'
 import { useGlassTokens } from '../theme/context'
+import { DirectionScope, useDirection } from '../theme/direction'
 import { useIntl } from '../intl'
 import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger, createAccordionController } from '@ui-sdk/react/accordion'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
@@ -196,9 +197,9 @@ const FROST =
 const HEADING = 'flex rounded-[inherit] group-data-[open]/item:absolute group-data-[open]/item:start-0 group-data-[open]/item:top-0'
 /** The label gets out of the way at once (and out of the tab order as it has gone), and returns only after the card has mostly shrunk back, so it never spills over the card. */
 const LABEL =
-  'flex w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-left text-base font-medium whitespace-nowrap outline-none transition-[opacity,scale,visibility] delay-[200ms,200ms,0s] duration-[300ms,300ms,0s] ease-out focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] group-data-[open]/item:invisible group-data-[open]/item:scale-90 group-data-[open]/item:opacity-0 group-data-[open]/item:delay-[0s,0s,150ms] group-data-[open]/item:duration-[150ms,150ms,0s] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 motion-reduce:group-data-[open]/item:scale-100 rtl:origin-right'
+  'flex w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-start text-base font-medium whitespace-nowrap outline-none transition-[opacity,scale,visibility] delay-[200ms,200ms,0s] duration-[300ms,300ms,0s] ease-out focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] group-data-[open]/item:invisible group-data-[open]/item:scale-90 group-data-[open]/item:opacity-0 group-data-[open]/item:delay-[0s,0s,150ms] group-data-[open]/item:duration-[150ms,150ms,0s] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 motion-reduce:group-data-[open]/item:scale-100 [&:dir(rtl)]:origin-right'
 const LABEL_QUICK =
-  'flex w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-left text-base font-medium whitespace-nowrap outline-none transition-[opacity,scale,visibility] delay-[150ms,150ms,0s] duration-[150ms,150ms,0s] ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] group-data-[open]/item:invisible group-data-[open]/item:scale-90 group-data-[open]/item:opacity-0 group-data-[open]/item:delay-[0s,0s,150ms] group-data-[open]/item:duration-[150ms,150ms,0s] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 motion-reduce:group-data-[open]/item:scale-100 rtl:origin-right'
+  'flex w-max origin-left cursor-pointer items-center gap-3 rounded-[inherit] ps-3.5 pe-8 text-start text-base font-medium whitespace-nowrap outline-none transition-[opacity,scale,visibility] delay-[150ms,150ms,0s] duration-[150ms,150ms,0s] ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] group-data-[open]/item:invisible group-data-[open]/item:scale-90 group-data-[open]/item:opacity-0 group-data-[open]/item:delay-[0s,0s,150ms] group-data-[open]/item:duration-[150ms,150ms,0s] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 motion-reduce:group-data-[open]/item:scale-100 [&:dir(rtl)]:origin-right'
 /** The card's content is sized by its own text, not by the pill it grows out of. (It stays to be seen until the card has shrunk back: 450 ms, 250 when quick.) */
 const CARD =
   'group/panel absolute start-0 top-0 w-max rounded-[inherit] outline-none transition-[visibility] duration-[450ms] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-[#3291FF] data-[open]:relative data-[closed]:not-[[hidden=until-found]]:invisible motion-reduce:transition-none'
@@ -622,6 +623,7 @@ function bindTiles(root: HTMLElement, feel: () => { k: number; c: number }, gap:
 export function GlassAccordion({ children, className = '', variant = 'pills', bounce = true, tint: ownTint, blur: ownBlur, optics: ownOptics, tempo, controller: given, onKeyDown, ...options }: GlassAccordionProps) {
   const tokens = useGlassTokens('GlassAccordion')
   const root = useRef<HTMLDivElement>(null)
+  const { dir, direction } = useDirection(options.dir, root)
   const quick = useGlassTempo(tempo ?? tokens.glassTempo) === 'quick'
   const motion = tokens.motion !== false
   const gap = tokens.pixels(tokens.itemGap ?? tokens.dimensions.tileGap)
@@ -642,7 +644,7 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
   useEffect(() => {
     if (!root.current) return
     return variant === 'tiles' ? bindTiles(root.current, () => feel.current, gap, radius, seam, motion) : bindPills(root.current, setEntries, () => time.current, motion)
-  }, [variant, gap, radius, seam, motion])
+  }, [variant, gap, radius, seam, motion, direction])
   // The up, down and close buttons open and close through a controller: yours, or the accordion's own.
   const own = useMemo(() => createAccordionController(), [])
   const controller = given ?? own
@@ -668,8 +670,8 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
   if (variant === 'tiles')
     return (
       <GlassContext.Provider value={glass}>
-        <Accordion ref={root} className={`flex w-full flex-col ${className}`} controller={given} onKeyDown={onKeyDown} {...options}>
-          {children}
+        <Accordion ref={root} className={`flex w-full flex-col ${className}`} controller={given} onKeyDown={onKeyDown} {...options} dir={dir}>
+          <DirectionScope dir={options.dir}>{children}</DirectionScope>
         </Accordion>
       </GlassContext.Provider>
     )
@@ -696,6 +698,7 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
           if (controller.closeAll()) event.preventDefault()
         }}
         {...options}
+        dir={dir}
       >
         {(state: { value: string[] }) => (
           <StepsContext.Provider value={{ open: state.value.length > 0, next: (offset) => next(state.value, offset), // (From what is open as the button is pressed, not as it was last drawn.)
@@ -704,7 +707,7 @@ export function GlassAccordion({ children, className = '', variant = 'pills', bo
               if (to) controller.setValue([to.value])
             },
             close: () => void controller.closeAll() }}>
-            {children}
+            <DirectionScope dir={options.dir}>{children}</DirectionScope>
           </StepsContext.Provider>
         )}
       </Accordion>
@@ -717,7 +720,7 @@ export function GlassAccordionList({ children, className = '', ...rest }: GlassA
   const tokens = useGlassTokens('GlassAccordion', 'GlassAccordionList')
   return (
     <div role="list" style={{ gap: tokens.cssLength(tokens.itemGap) }} className={`flex flex-col items-start gap-3 ${className}`} {...rest}>
-      {children}
+      <DirectionScope dir={rest.dir}>{children}</DirectionScope>
     </div>
   )
 }
@@ -725,6 +728,7 @@ export function GlassAccordionList({ children, className = '', ...rest }: GlassA
 /** One item: a trigger and the content it opens. `value` names it in the accordion's `value`. */
 export function GlassAccordionItem({ children, className = '', style, value, ...rest }: GlassAccordionItemProps) {
   const tokens = useGlassTokens('GlassAccordion', 'GlassAccordionItem')
+  const { dir } = useDirection(rest.dir)
   const glass = useContext(GlassContext)
   if (glass?.variant === 'tiles')
     return (
@@ -735,21 +739,21 @@ export function GlassAccordionItem({ children, className = '', style, value, ...
         ...(style as CSSProperties),
       }} value={value} {...rest}>
         {/* The glass layer must be the host's first child. */}
-        <GlassLayer material="clear" tint={glass?.tint ?? TINT} blur={glass?.blur ?? BLUR} swell={false} slack={SLACK} except={TILES} optics={glass?.optics ?? OPTICS} />
+        <GlassLayer dir={dir} material="clear" tint={glass?.tint ?? TINT} blur={glass?.blur ?? BLUR} swell={false} slack={SLACK} except={TILES} optics={glass?.optics ?? OPTICS} />
         {/* A slight shadow, under the glass: an outer box-shadow never paints inside its own box. */}
         <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]" style={{ zIndex: -2 }} />
-        {children}
+        <DirectionScope dir={rest.dir}>{children}</DirectionScope>
       </AccordionItem>
     )
   return (
     <AccordionItem role="listitem" data-glass-host="" data-glass-accordion-item={value ?? ''} className={`${PILL} ${FROST} ${className}`} style={{ ...glass?.look, borderRadius: tokens.cssLength(tokens.itemRadius ?? tokens.dimensions.pillRadius), ...(style as CSSProperties) }} value={value} {...rest}>
       {/* The glass layer must be the host's first child. */}
-      <GlassLayer material="clear" tint={glass?.tint ?? TINT} blur={glass?.blur ?? BLUR} swell={false} slack={ROOM} except={PILLS} optics={glass?.optics ?? OPTICS} />
+      <GlassLayer dir={dir} material="clear" tint={glass?.tint ?? TINT} blur={glass?.blur ?? BLUR} swell={false} slack={ROOM} except={PILLS} optics={glass?.optics ?? OPTICS} />
       {/* A slight shadow, under the glass: an outer box-shadow never paints inside its own box. */}
       <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[0_1px_2px_rgb(0_0_0/0.05)]" style={{ zIndex: -2 }} />
       {/* What the pill shows is cut to its shape while it grows. (Not the pill itself: its glass reaches past its edge.) */}
       <div data-glass-accordion-clip="" className="relative size-full overflow-hidden rounded-[inherit]">
-        {children}
+        <DirectionScope dir={rest.dir}>{children}</DirectionScope>
       </div>
     </AccordionItem>
   )
@@ -767,10 +771,10 @@ export function GlassAccordionTrigger({ children, className = '', ...rest }: Gla
       <AccordionHeader className="flex">
         <AccordionTrigger
           style={{ padding: tokens.cssLength(tokens.triggerPadding) }}
-          className={`group/trigger flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-lg py-2.5 text-left text-base font-semibold outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] data-[disabled]:cursor-not-allowed data-[disabled]:no-underline data-[disabled]:opacity-40 ${className}`}
+          className={`group/trigger flex flex-1 cursor-pointer items-start justify-between gap-4 rounded-lg py-2.5 text-start text-base font-semibold outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] data-[disabled]:cursor-not-allowed data-[disabled]:no-underline data-[disabled]:opacity-40 ${className}`}
           {...rest}
         >
-          {children}
+          <DirectionScope dir={rest.dir}>{children}</DirectionScope>
           <svg
             aria-hidden
             viewBox="0 0 24 24"
@@ -793,7 +797,7 @@ export function GlassAccordionTrigger({ children, className = '', ...rest }: Gla
           <circle cx="12" cy="12" r="10" />
           <path d="M8 12h8M12 8v8" />
         </svg>
-        {children}
+        <DirectionScope dir={rest.dir}>{children}</DirectionScope>
       </AccordionTrigger>
     </AccordionHeader>
   )
@@ -811,12 +815,12 @@ export function GlassAccordionContent({ children, className = '', ...rest }: Gla
     return (
       // (It stays to be seen until the spring has closed it: 0.7 s covers the bounce, 0.4 s when quick.)
       <AccordionPanel data-glass-accordion-panel="" className={`group/panel overflow-hidden transition-[visibility] ${glass.quick ? 'duration-400' : 'duration-700'} data-[closed]:not-[[hidden=until-found]]:invisible motion-reduce:transition-none`} {...rest}>
-        <div style={{ padding: tokens.cssLength(tokens.contentPadding) }} className={`pb-2.5 text-base leading-relaxed text-current/70 ${ANSWER} ${className}`}>{children}</div>
+        <div style={{ padding: tokens.cssLength(tokens.contentPadding) }} className={`pb-2.5 text-base leading-relaxed text-current/70 ${ANSWER} ${className}`}><DirectionScope dir={rest.dir}>{children}</DirectionScope></div>
       </AccordionPanel>
     )
   return (
     <AccordionPanel data-glass-accordion-panel="" tabIndex={-1} style={{ maxWidth: `min(${tokens.cssLength(`${tokens.dimensions.panelWidth}px`)}, 100cqw - ${tokens.cssLength(`${tokens.dimensions.controlsWidth}px`)})` }} className={glass?.quick ? CARD_QUICK : CARD} {...rest}>
-      <div style={{ padding: tokens.cssLength(tokens.contentPadding) }} className={`${glass?.quick ? CONTENT_QUICK : CONTENT} ${className}`}>{children}</div>
+      <div style={{ padding: tokens.cssLength(tokens.contentPadding) }} className={`${glass?.quick ? CONTENT_QUICK : CONTENT} ${className}`}><DirectionScope dir={rest.dir}>{children}</DirectionScope></div>
     </AccordionPanel>
   )
 }

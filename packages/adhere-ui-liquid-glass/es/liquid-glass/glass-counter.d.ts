@@ -44,6 +44,7 @@ export declare const REEL: {
     landPeak: number;
 };
 export type GlassCounterProps = {
+    dir?: 'ltr' | 'rtl';
     value: number;
     /** The drum turns the way the value went (a slider). Without it, always onward (a counter). */
     follow?: boolean;
@@ -52,5 +53,5 @@ export type GlassCounterProps = {
     format?: Intl.NumberFormatOptions;
     className?: string;
 };
-export declare function GlassCounter({ value, follow, locales, format, className }: GlassCounterProps): import("react").JSX.Element;
+export declare function GlassCounter({ value, follow, locales, format, className, dir }: GlassCounterProps): import("react").JSX.Element;
 export default GlassCounter;

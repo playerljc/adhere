@@ -31,6 +31,7 @@
 // glass. Needs @ui-sdk/core and @ui-sdk/react. COPY VERBATIM. MIT.
 
 import { useGlassTokens } from '../theme/context'
+import { DirectionScope, useDirection } from '../theme/direction'
 import { sizeSuffix } from '../theme/formSizes'
 import { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from '@ui-sdk/react/toolbar'
 import {
@@ -103,18 +104,21 @@ const Bar = createContext(false)
 type FrameProps = Pick<GlassButtonGroupProps, 'children' | 'orientation' | 'disabled' | 'loop' | 'className'> & Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'className'>
 
 /** The group's element: the toolbar itself, or a group of the toolbar it is nested in. */
-function Frame({ children, orientation, disabled, loop, ...rest }: FrameProps) {
+function Frame({ children, orientation, disabled, loop, dir, ...rest }: FrameProps) {
   const nested = useContext(Bar)
+  const { dir: effectiveDir } = useDirection(dir)
   if (nested) {
     return (
-      <ToolbarGroup disabled={disabled} {...rest}>
-        {children}
+      <ToolbarGroup dir={effectiveDir} disabled={disabled} {...rest}>
+        <DirectionScope dir={dir}>{children}</DirectionScope>
       </ToolbarGroup>
     )
   }
   return (
-    <Toolbar orientation={orientation} disabled={disabled} loop={loop} {...rest}>
-      <Bar.Provider value>{children}</Bar.Provider>
+    <Toolbar dir={effectiveDir} orientation={orientation} disabled={disabled} loop={loop} {...rest}>
+      <Bar.Provider value>
+        <DirectionScope dir={dir}>{children}</DirectionScope>
+      </Bar.Provider>
     </Toolbar>
   )
 }
@@ -208,8 +212,9 @@ export function GlassButtonGroup({
 }
 
 /** One action of the group: a plain button that lies in the group's glass. */
-export function GlassButtonGroupItem({ children, asChild = false, reveal, className = '', type = 'button', ...rest }: GlassButtonGroupItemProps) {
+export function GlassButtonGroupItem({ children, asChild = false, reveal, className = '', type = 'button', dir, ...rest }: GlassButtonGroupItemProps) {
   const tokens = useGlassTokens('GlassButtonGroup', 'GlassButtonGroupItem')
+  const { dir: effectiveDir } = useDirection(dir)
   const { size } = useContext(GroupContext)
   const suffix = sizeSuffix[size]
   const height = tokens.cssLength(tokens.dimensionOverrides?.[`itemHeight${suffix}`])
@@ -253,42 +258,48 @@ export function GlassButtonGroupItem({ children, asChild = false, reveal, classN
       }
     : { ...rest, style: { height, minWidth: height, gap, paddingInline: tokens.cssLength(pad), ...style } }
   const shape = opening ? `transition-[padding] ${GLASS_REVEAL}` : ''
-  const face = opening ? (
-    <GlassReveal word={reveal} shown={open} keep>
-      {children}
-    </GlassReveal>
-  ) : (
-    <GlassSwap>{children}</GlassSwap>
+  const face = (
+    <DirectionScope dir={dir}>
+      {opening ? (
+        <GlassReveal word={reveal} shown={open} keep>
+          {children}
+        </GlassReveal>
+      ) : (
+        <GlassSwap>{children}</GlassSwap>
+      )}
+    </DirectionScope>
   )
   // In a group it is an item of the toolbar: the arrow keys reach it, and it holds the tab stop
   // when it was focused last. A link stays a link. (The child's own classes are merged in.)
   if (bar) {
     return (
-      <ToolbarButton render={asChild ? (Children.only(children) as ReactElement) : undefined} type={type} className={`${classes} ${shape} ${className}`} {...reach}>
+      <ToolbarButton dir={effectiveDir} render={asChild ? (Children.only(children) as ReactElement) : undefined} type={type} className={`${classes} ${shape} ${className}`} {...reach}>
         {asChild ? undefined : face}
       </ToolbarButton>
     )
   }
   // On its own, outside any group: a plain button.
   if (asChild) {
-    const child = Children.only(children) as ReactElement<{ className?: string }>
-    return cloneElement(child, { ...reach, className: `${classes} ${child.props.className ?? ''} ${className}` } as Record<string, unknown>)
+    const child = Children.only(children) as ReactElement<{ className?: string; dir?: string }>
+    return cloneElement(child, { ...reach, dir: child.props.dir ?? effectiveDir, className: `${classes} ${child.props.className ?? ''} ${className}` } as Record<string, unknown>)
   }
   return (
-    <button type={type} className={`${classes} ${shape} ${className}`} {...reach}>
+    <button dir={effectiveDir} type={type} className={`${classes} ${shape} ${className}`} {...reach}>
       {face}
     </button>
   )
 }
 
 /** A hairline between two items. It turns with the group. */
-export function GlassButtonGroupSeparator({ className = '' }: { className?: string }) {
+export function GlassButtonGroupSeparator({ className = '', dir }: { className?: string; dir?: 'ltr' | 'rtl' }) {
   const tokens = useGlassTokens('GlassButtonGroup', 'GlassButtonGroupSeparator')
+  const { dir: effectiveDir } = useDirection(dir)
   const { size, vertical } = useContext(GroupContext)
   const bar = useContext(Bar)
   const line = (
     <span
       role="separator"
+      dir={effectiveDir}
       style={{ backgroundColor: tokens.separatorColor ?? tokens.colorSplit, height: vertical ? undefined : tokens.cssLength(tokens.dimensions[`itemHeight${sizeSuffix[size]}`] / 2), [vertical ? 'height' : 'width']: tokens.cssLength(tokens.separatorWidth ?? tokens.dimensions.separatorWidth) }}
       aria-orientation={vertical ? 'horizontal' : 'vertical'}
       className={`shrink-0 bg-current opacity-20 ${vertical ? 'mx-2.5 my-0.5 h-px' : `mx-0.5 ${rules[size]} w-px`} ${className}`}
@@ -300,14 +311,15 @@ export function GlassButtonGroupSeparator({ className = '' }: { className?: stri
 /** Text that is not a button: a unit, a count, a label for the items next to it. */
 export function GlassButtonGroupText({ children, className = '', ...rest }: { children?: ReactNode; className?: string } & Omit<HTMLAttributes<HTMLSpanElement>, 'children' | 'className'>) {
   const tokens = useGlassTokens('GlassButtonGroup', 'GlassButtonGroupText')
+  const { dir } = useDirection(rest.dir)
   const { size } = useContext(GroupContext)
   const suffix = sizeSuffix[size]
   const height = tokens.cssLength(tokens.dimensionOverrides?.[`itemHeight${suffix}`])
   const pad = tokens.itemPadding ?? tokens.dimensionOverrides?.[`itemPadding${suffix}`]
   const gap = tokens.cssLength(tokens.dimensionOverrides?.[`gap${suffix}`])
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center ${items[size]} font-medium opacity-70 ${className}`} {...rest} style={{ color: tokens.textColor, height, minWidth: height, gap, paddingInline: tokens.cssLength(pad), ...rest.style }}>
-      {children}
+    <span dir={dir} className={`inline-flex shrink-0 items-center justify-center ${items[size]} font-medium opacity-70 ${className}`} {...rest} style={{ color: tokens.textColor, height, minWidth: height, gap, paddingInline: tokens.cssLength(pad), ...rest.style }}>
+      <DirectionScope dir={rest.dir}>{children}</DirectionScope>
     </span>
   )
 }

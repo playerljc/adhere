@@ -1,4 +1,5 @@
 import type { GlassTokenValues } from "../theme/context.js";
+import type { GlassDirection } from "../theme/types.js";
 import { type WaveStyle } from "./glass-wave-model.js";
 /**
  * The turn. Times in ms: `gather` is how long the page takes to lean in while the work runs (and
@@ -48,7 +49,8 @@ import { type WaveStyle } from "./glass-wave-model.js";
  * its type (a ring for `center`, a front for a side; see glass-wave-model.ts), and `letGo` how long
  * the page takes to let go of its lean as the wave leaves (ms).
  */
-export type SweepFrom = 'top' | 'bottom' | 'left' | 'right' | 'center';
+type PhysicalEdge = 'top' | 'bottom' | 'left' | 'right' | 'center';
+export type SweepFrom = PhysicalEdge | 'start' | 'end';
 /** What crosses the screen once the page has been struck: the wave. `band` is the band that plays where there is no WebGL2, not a look to choose. */
 export type SweepLook = 'wave' | 'band';
 /** Any of the wave's own numbers (`glass-wave-model.ts`), over the defaults of its type. Lengths are in points: they grow with the screen. */
@@ -98,6 +100,8 @@ export declare const SWEEP: {
 };
 export declare const SWEEP_CSS = "\nhtml[data-sweep] { view-transition-name: root !important; }\nhtml[data-sweep] [data-sweep-unnamed] { view-transition-name: none !important; }\nhtml[data-sweep] [data-glass-gather] { view-transition-name: sweep-lean !important; }\nhtml[data-sweep] [data-sweep-band] { view-transition-name: sweep-band !important; }\nhtml[data-sweep] [data-sweep-kept] { view-transition-name: sweep-keep !important; }\n@keyframes sweep-hold { from { opacity: 1; } to { opacity: 1; } }\nhtml[data-sweep]::view-transition { pointer-events: none; }\nhtml[data-sweep]::view-transition-group(*) { animation: sweep-hold 86400s linear both; }\nhtml[data-sweep]::view-transition-image-pair(*) { isolation: auto; }\nhtml[data-sweep]::view-transition-old(*),\nhtml[data-sweep]::view-transition-new(*) { animation: none; mix-blend-mode: normal; opacity: 1; }\nhtml[data-sweep]::view-transition-old(root) { z-index: 2; }\nhtml[data-sweep]::view-transition-new(root) { z-index: 1; }\nhtml[data-sweep]::view-transition-group(sweep-lean) { z-index: 2147483645; }\nhtml[data-sweep]::view-transition-group(sweep-band) { z-index: 2147483646; }\nhtml[data-sweep]::view-transition-group(sweep-keep) { z-index: 2147483647; }\nhtml[data-sweep]::view-transition-old(sweep-lean),\nhtml[data-sweep]::view-transition-old(sweep-band),\nhtml[data-sweep]::view-transition-old(sweep-keep) { display: none; }\nhtml[data-sweep]::view-transition-old(sweep-keep):only-child { display: block; }\n";
 export type SweepOptions = {
+    /** Direction of logical start/end for a coordinate-only transition. */
+    dir?: GlassDirection;
     /** What the page leans in towards: a point of the viewport, CSS px. */
     at: {
         x: number;
@@ -181,3 +185,4 @@ export declare function warmSweep(control?: Element, from?: SweepFrom, tokens?: 
  * has been there for `SWEEP.warm` ms (see `warmSweep`): a press before that makes it as it goes.
  */
 export declare function pullPage(slide: Element, from?: SweepFrom, tokens?: GlassTokenValues): () => void;
+export {};

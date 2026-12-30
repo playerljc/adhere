@@ -10,11 +10,13 @@ export { createDialogController } from '@ui-sdk/react/dialog';
  * `alert` makes it an alert dialog: always modal, a press outside does not close it, and its
  * controller is `createAlertDialogController()` or the `controller` of a `createConfirm()`.
  */
-export type GlassDialogProps = (Omit<DialogProps, 'presentation'> & {
+export type GlassDialogProps = ((Omit<DialogProps, 'presentation'> & {
     alert?: false;
 }) | (AlertDialogProps & {
     alert: true;
-});
+})) & {
+    dir?: 'ltr' | 'rtl';
+};
 export type GlassDialogTriggerProps = {
     children?: ReactNode;
     /** Render the trigger on the single child element (your own button, a GlassButtonGroupItem) instead of a GlassButton. */
@@ -43,13 +45,13 @@ export type GlassDialogCloseProps = {
 } & Omit<ComponentProps<typeof DialogClose>, 'className' | 'render'>;
 export declare function GlassDialog(props: GlassDialogProps): import("react").JSX.Element;
 /** The button that opens the dialog: a GlassButton, with its props. Outside the dialog, connect it with `controller`. */
-export declare function GlassDialogTrigger({ children, asChild, className, material, size, icon, iconPosition, tint, pull, ...rest }: GlassDialogTriggerProps): import("react").JSX.Element;
+export declare function GlassDialogTrigger({ children, asChild, className, material, size, icon, iconPosition, tint, pull, ...triggerProps }: GlassDialogTriggerProps): import("react").JSX.Element;
 /**
  * The pane, in the middle of the page (of its frame with `inline`), and the dim behind it.
  * 448 design px wide at most (320 design px for an alert); it is never a scroll box itself (the glass is drawn a little past its
  * edge), so long content scrolls in an element of its own inside (`min-h-0 overflow-y-auto`).
  */
-export declare function GlassDialogContent({ children, className, dim: ownDim, tint: ownTint, blur: ownBlur, optics: ownOptics, inline, onKeyDown, ...rest }: GlassDialogContentProps): import("react").JSX.Element;
+export declare function GlassDialogContent({ children, className, dim: ownDim, tint: ownTint, blur: ownBlur, optics: ownOptics, inline, onKeyDown, dir, ...rest }: GlassDialogContentProps): import("react").JSX.Element;
 /**
  * An icon over the title, at its leading edge, as a Mac shows the app's icon in an alert: your
  * app's mark, or a symbol of what the alert is about. A caution sign is for the rare alert that

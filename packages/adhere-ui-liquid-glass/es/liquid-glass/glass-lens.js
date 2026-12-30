@@ -31,6 +31,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
 //   data-glass-traveling  — paint the selected label as unselected, so it reads under clear glass
 // Without WebGL2 or with reduced motion the highlight simply jumps. COPY VERBATIM. MIT.
 import { useGlassTokens } from "../theme/context.js";
+import { useDirection } from "../theme/direction.js";
 import { tune } from "../theme/engine.js";
 import { useEffect, useRef, useMemo } from 'react';
 import { drawAround, drawDom, textBehind } from "./dom-snapshot.js";
@@ -158,7 +159,7 @@ export function paintOptions(back, front, root, selectedColor, through, redraw) 
     };
     walk(root);
 }
-export function GlassLens({ glassTokens, value, orientation, disabled = false, surface: ownSurface }) {
+export function GlassLens({ dir, glassTokens, value, orientation, disabled = false, surface: ownSurface }) {
     const theme = useGlassTokens('GlassLens', undefined, glassTokens);
     const glass = useGlassSurface(ownSurface, theme.glassSurface);
     const config = useMemo(() => {
@@ -180,6 +181,7 @@ export function GlassLens({ glassTokens, value, orientation, disabled = false, s
     /** The lens is frosted glass too. (On `hybrid` it is the kit's own clear lens.) */
     const frosted = glass === 'frosted';
     const canvasRef = useRef(null);
+    const { direction, dir: effectiveDir } = useDirection(dir, canvasRef);
     const syncRef = useRef(null);
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -733,8 +735,11 @@ export function GlassLens({ glassTokens, value, orientation, disabled = false, s
         root.addEventListener('dragstart', onDragStart);
         const touchAction = root.style.touchAction;
         syncOrientation();
-        const mo = new MutationObserver(() => syncOrientation());
-        mo.observe(root, { attributes: true, attributeFilter: ['aria-orientation', 'data-orientation'] });
+        const mo = new MutationObserver(() => {
+            syncOrientation();
+            sync(false);
+        });
+        mo.observe(root, { attributes: true, attributeFilter: ['dir', 'aria-orientation', 'data-orientation'] });
         // Text behind the track gets in the way of the options' own: the container says so (`data-glass-over-text`), and its owner's CSS covers more there.
         let looked = '';
         let looking = 0;
@@ -796,13 +801,13 @@ export function GlassLens({ glassTokens, value, orientation, disabled = false, s
             delete root.dataset.glassMoving;
             delete root.dataset.glassTraveling;
         };
-    }, [disabled, orientation, glass, frosted, overGlass]);
+    }, [disabled, orientation, glass, frosted, overGlass, direction]);
     useEffect(() => {
         syncRef.current?.(false);
     }, [config]);
     useEffect(() => {
         syncRef.current?.(true);
     }, [value]);
-    return (_jsxs(_Fragment, { children: [_jsx(GlassStyles, {}), _jsx("canvas", { ref: canvasRef, "aria-hidden": true, style: { position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 } })] }));
+    return (_jsxs(_Fragment, { children: [_jsx(GlassStyles, {}), _jsx("canvas", { ref: canvasRef, dir: effectiveDir, "aria-hidden": true, style: { position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 } })] }));
 }
 export default GlassLens;

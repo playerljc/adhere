@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 
+import { LiquidGlassProvider } from '../es';
 import catalog from './catalog.json';
 
 function page(id, title, group, parent) {
@@ -132,7 +133,7 @@ function Navigation({ current, onChoose }) {
 // 组合组件的独立页会复用父目录内的演示外壳或样式。
 const extraSources = {
   Basic: ['index.less'],
-  LiquidGlassProvider: ['RemPreview.jsx', 'IntlPreview.jsx', 'index.less'],
+  LiquidGlassProvider: ['RemPreview.jsx', 'IntlPreview.jsx', 'DirectionPreview.jsx', 'index.less'],
   GlassAccordion: ['Guide.jsx'],
   GlassCarousel: ['Gallery.jsx', 'posters.less'],
   GlassMenu: ['ActionMenu.jsx'],
@@ -191,6 +192,7 @@ export default function Gallery() {
   const [current, setCurrent] = useState(currentPage);
   const [menu, setMenu] = useState(false);
   const [source, setSource] = useState(false);
+  const [direction, setDirection] = useState('');
   const { Demo, id, title, group, parent } = current;
   const position = pages.indexOf(current);
   const menuButton = useRef(null);
@@ -247,6 +249,16 @@ export default function Gallery() {
               </>
             )}
           </div>
+          <select
+            className="lg-gallery-direction"
+            aria-label="示例方向"
+            value={direction}
+            onChange={(event) => setDirection(event.target.value)}
+          >
+            <option value="">跟随宿主和语言</option>
+            <option value="rtl">RTL · 从右到左</option>
+            <option value="ltr">LTR · 从左到右</option>
+          </select>
           <button
             className="lg-action"
             type="button"
@@ -261,7 +273,11 @@ export default function Gallery() {
         </h1>
         {source && <Source id={id} group={parent ?? id} />}
         <Suspense key={id} fallback={<p role="status">加载示例…</p>}>
-          <Demo />
+          <LiquidGlassProvider
+            direction={direction === 'rtl' || direction === 'ltr' ? direction : undefined}
+          >
+            <Demo />
+          </LiquidGlassProvider>
         </Suspense>
         <footer className="lg-pagination">
           {position > 0 && <a href={'#' + pages[position - 1].id}>← {pages[position - 1].title}</a>}

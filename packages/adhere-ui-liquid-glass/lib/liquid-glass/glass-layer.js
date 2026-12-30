@@ -52,6 +52,7 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 // and bends what really lies behind it. COPY VERBATIM.
 // MIT — https://github.com/bilalgursen/liquid-glass
 const context_1 = require("../theme/context");
+const direction_1 = require("../theme/direction");
 const engine_1 = require("../theme/engine");
 const react_1 = require("react");
 const dom_snapshot_1 = require("./dom-snapshot");
@@ -165,7 +166,8 @@ ${engine_2.TEMPO_CSS}
 [data-glass-host][data-glass-ready]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* Focus as an outline: the reset above clears box-shadow, focus rings included, and forced colors draws no shadows. Unlayered, so it beats a host's outline-none. */
 [data-glass-host]:focus-visible{outline:var(--lg-control-outline-width,calc(2 * var(--lg-unit,1px))) solid var(--lg-control-outline,#3291FF);outline-offset:calc(2 * var(--lg-unit,1px))}
-@keyframes glass-marquee{to{transform:translateX(-50%)}}
+@keyframes glass-marquee{to{transform:translateX(var(--glass-marquee-shift,-50%))}}
+[data-glass-marquee]:dir(rtl){--glass-marquee-shift:50%}
 [data-glass-marquee]{animation:glass-marquee var(--glass-marquee-duration,5s) linear infinite}
 /* Swapped labels and icons rise from a soft blur; a check draws itself in. */
 @keyframes glass-in{from{opacity:0;filter:blur(calc(3 * var(--lg-unit,1px)));transform:translateY(calc(4 * var(--lg-unit,1px)))}}
@@ -230,7 +232,8 @@ function useGlassTempo(own) {
     own ??= theme.glassTempo;
     return (0, react_1.useSyncExternalStore)(engine_2.onGlassTempo, () => (0, engine_2.tempoOf)(own), () => own ?? 'default');
 }
-function GlassSwap({ children }) {
+function GlassSwap({ children, dir }) {
+    const { dir: effective, isRTL } = (0, direction_1.useDirection)(dir);
     const theme = (0, context_1.useGlassTokens)('GlassSwap');
     const layer = theme.glassPhysics?.layer;
     const [shown, setShown] = (0, react_1.useState)({ look: children, turn: 0 });
@@ -239,21 +242,26 @@ function GlassSwap({ children }) {
     // (Derived during render: the new look is on the screen in the same paint as the change.)
     if (!many && !sameLook(shown.look, children))
         setShown({ look: children, turn: shown.turn + 1 });
+    const textOnly = typeof children === 'string' || typeof children === 'number';
+    const initial = dir || (effective && textOnly) ? (0, jsx_runtime_1.jsx)("span", { dir: effective, children: children }) : children;
     if (theme.motion === false)
-        return children;
+        return initial;
     if (many)
-        return (0, jsx_runtime_1.jsx)(jsx_runtime_1.Fragment, { children: children.map((child, i) => (0, jsx_runtime_1.jsx)(GlassSwap, { children: child }, i)) });
+        return (0, jsx_runtime_1.jsx)(jsx_runtime_1.Fragment, { children: children.map((child, i) => (0, jsx_runtime_1.jsx)(GlassSwap, { dir: dir, children: child }, i)) });
     if (shown.turn === 0 || children === null || children === undefined || typeof children === 'boolean')
-        return children;
-    if (typeof children === 'string' || typeof children === 'number') {
+        return initial;
+    if (textOnly) {
         const text = String(children);
-        return ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)("span", { "aria-hidden": true, children: Array.from(text, (char, i) => ((0, jsx_runtime_1.jsx)("span", { "data-glass-letter": "", style: {
+        // Keep joined letters in a single shaping run.
+        if (isRTL || /\p{Script=Arabic}/u.test(text))
+            return (0, jsx_runtime_1.jsx)("span", { dir: effective, "data-glass-in": "", children: text }, shown.turn);
+        return ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)("span", { dir: effective, "aria-hidden": true, children: Array.from(text, (char, i) => ((0, jsx_runtime_1.jsx)("span", { "data-glass-letter": "", style: {
                             '--glass-c': i,
                             '--glass-letter-time': layer?.letterMs == null ? undefined : `${(0, engine_1.finite)(layer.letterMs, 400)}ms`,
                             animationDelay: layer?.letterGapMs == null ? undefined : `${i * (0, engine_1.finite)(layer.letterGapMs, 10)}ms`,
                         }, children: char }, i))) }, shown.turn), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, className: "sr-only", children: text })] }));
     }
-    return ((0, jsx_runtime_1.jsx)("span", { "data-glass-in": "", style: { display: 'inline-flex', '--glass-swap-time': layer?.swapMs == null ? undefined : `${(0, engine_1.finite)(layer.swapMs, 380)}ms` }, children: children }, shown.turn));
+    return ((0, jsx_runtime_1.jsx)("span", { dir: effective, "data-glass-in": "", style: { display: 'inline-flex', '--glass-swap-time': layer?.swapMs == null ? undefined : `${(0, engine_1.finite)(layer.swapMs, 380)}ms` }, children: children }, shown.turn));
 }
 /**
  * How a button changes between its icon and its word (GlassReveal): 320 ms that begin as gently
@@ -276,8 +284,9 @@ exports.GLASS_REVEAL = 'duration-[320ms] ease-[cubic-bezier(0.4,0,0.6,1)] motion
  * context): a GlassSwap builds what it holds anew when that is given something else, and a face
  * built anew has nothing to change from.
  */
-function GlassReveal({ word, shown, keep = false, children }) {
+function GlassReveal({ word, shown, keep = false, children, dir }) {
     const theme = (0, context_1.useGlassTokens)('GlassReveal');
+    const { dir: effective } = (0, direction_1.useDirection)(dir);
     const duration = theme.motion === false ? 0 : theme.glassPhysics?.layer?.revealMs;
     const transitionDuration = duration == null ? undefined : `${(0, engine_1.finite)(duration, 320)}ms`;
     const text = (0, react_1.useRef)(null);
@@ -305,12 +314,12 @@ function GlassReveal({ word, shown, keep = false, children }) {
     if (keep) {
         // How open it is: 1 when shown, or when the page says so (`--glass-open`).
         const open = `max(var(--glass-open, 0), ${shown ? 1 : 0})`;
-        return ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, className: "inline-flex items-center", children: [children, (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, "aria-hidden": !shown, className: `block overflow-hidden [interpolate-size:numeric-only] transition-[width,opacity] ${exports.GLASS_REVEAL}`, style: wide ? { transitionDuration, width: `calc(${wide.word}px * ${open})`, opacity: open } : { transitionDuration, maxWidth: `calc(999px * ${open})`, opacity: open }, children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, ref: text, className: "block w-max ps-[var(--glass-gap,0.5em)] whitespace-nowrap", children: word }) })] }));
+        return ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, dir: effective, className: "inline-flex items-center", children: [children, (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, "aria-hidden": !shown, className: `block overflow-hidden [interpolate-size:numeric-only] transition-[width,opacity] ${exports.GLASS_REVEAL}`, style: wide ? { transitionDuration, width: `calc(${wide.word}px * ${open})`, opacity: open } : { transitionDuration, maxWidth: `calc(999px * ${open})`, opacity: open }, children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, ref: text, className: "block w-max ps-[var(--glass-gap,0.5em)] whitespace-nowrap", children: word }) })] }));
     }
     // (Until it is measured, a word that is not shown takes no room: the button is its icon's size from the first paint.)
     const unseen = wide || shown ? '' : 'w-0';
     const fade = `col-start-1 row-start-1 transition-opacity ${exports.GLASS_REVEAL}`;
-    return ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, className: `relative grid items-center overflow-hidden [interpolate-size:numeric-only] transition-[width] ${exports.GLASS_REVEAL}`, style: { transitionDuration, width: wide && (shown ? wide.word : wide.icon) }, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, "aria-hidden": !shown, className: `block ${fade} ${unseen}`, style: { transitionDuration, opacity: shown ? 1 : 0 }, children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, ref: text, className: "block w-max whitespace-nowrap", children: word }) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, ref: mark, "aria-hidden": shown, className: `flex w-max items-center justify-self-start ${fade}`, style: { transitionDuration, opacity: shown ? 0 : 1 }, children: children })] }));
+    return ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, dir: effective, className: `relative grid items-center overflow-hidden [interpolate-size:numeric-only] transition-[width] ${exports.GLASS_REVEAL}`, style: { transitionDuration, width: wide && (shown ? wide.word : wide.icon) }, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, "aria-hidden": !shown, className: `block ${fade} ${unseen}`, style: { transitionDuration, opacity: shown ? 1 : 0 }, children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, ref: text, className: "block w-max whitespace-nowrap", children: word }) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...theme.attributes, ref: mark, "aria-hidden": shown, className: `flex w-max items-center justify-self-start ${fade}`, style: { transitionDuration, opacity: shown ? 0 : 1 }, children: children })] }));
 }
 /** The roots whose glass is being followed. */
 const followed = new WeakSet();
@@ -351,7 +360,7 @@ function followGlass(root) {
 function GlassStyles() {
     return ((0, jsx_runtime_1.jsx)("style", { href: "liquid-glass", precedence: "default", children: exports.GLASS_CSS }));
 }
-function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint: ownTint, blur: ownBlur, backdrop, live = false, slack = 0, except, trigger, disabled = false, swell = true, flash = 0, pulse, pulseHold, pull = true, restHeight, optics: ownOptics, surface: ownSurface, darkSurface, look, floating = false, }) {
+function GlassLayer({ dir, glassTokens, material: ownMaterial, droplet = 'none', tint: ownTint, blur: ownBlur, backdrop, live = false, slack = 0, except, trigger, disabled = false, swell = true, flash = 0, pulse, pulseHold, pull = true, restHeight, optics: ownOptics, surface: ownSurface, darkSurface, look, floating = false, }) {
     const theme = (0, context_1.useGlassTokens)('GlassLayer', undefined, glassTokens);
     const material = ownMaterial ?? theme.glassMaterial ?? 'clear';
     const optics = (0, react_1.useMemo)(() => (0, glass_surface_1.resolveOptics)(theme, ownOptics), [theme, ownOptics]);
@@ -386,6 +395,7 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
     // Over text the glass covers more, unless its owner says how much (see OVER_TEXT).
     const covers = !surfaced && ownTint === undefined && theme.glassTint === undefined && config.blur === undefined && optics?.dark?.tint === undefined;
     const canvasRef = (0, react_1.useRef)(null);
+    const { direction, dir: effectiveDir } = (0, direction_1.useDirection)(dir, canvasRef);
     // The host keeps its original classes while WebGL loads, is absent, or loses its context.
     // Limit these fallbacks to configured values and release them when a token is removed.
     (0, react_1.useEffect)(() => {
@@ -427,6 +437,7 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
     const tuneRef = (0, react_1.useRef)({ tint, blur, covers, optics, restHeight, surfaced, surfacedDark, floating, amount, dye, adaptive, squircle });
     tuneRef.current = { tint, blur, covers, optics, restHeight, surfaced, surfacedDark, floating, amount, dye, adaptive, squircle };
     const pokeRef = (0, react_1.useRef)(null);
+    (0, react_1.useLayoutEffect)(() => pokeRef.current?.(true), [direction]);
     (0, react_1.useEffect)(() => pokeRef.current?.(), [config, droplet, tint, blur, covers, optics, restHeight, surfaced, surfacedDark, floating, amount, dye, adaptive, squircle]);
     // A pulse plays when the value changes, never for the one the glass was mounted with.
     const pulseRef = (0, react_1.useRef)(null);
@@ -549,6 +560,8 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
             style.setProperty('--glass-drop-size', size.toFixed(3));
             style.setProperty('--glass-drop-out', out.toFixed(3));
         };
+        // Simulate in inline coordinates. Convert to physical offsets only for drawing.
+        let inlineSign = 1;
         let budPull = 0;
         /** A droplet above the host (`data-glass-drop="above"`): how far over the host's top the body reaches while they are one. */
         let budRise = 0;
@@ -767,10 +780,11 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
                     // (Or the one that stands outside the host, over it or beside it: a row of one, let out of that end of the body.)
                     const lone = marked.length === 1 ? marked[0].dataset.glassDrop : '';
                     const over = lone === 'above' || lone === 'beside';
+                    inlineSign = !over && (canvas.dir || style.direction) === 'rtl' ? -1 : 1;
                     buds =
                         marked.length > 1 || over
                             ? marked
-                                .map((el) => ({ x: el.offsetLeft + host.clientLeft + el.offsetWidth / 2 - w / 2, y: el.offsetTop + host.clientTop + el.offsetHeight / 2 - h / 2, r: el.offsetWidth / 2, el }))
+                                .map((el) => ({ x: inlineSign * (el.offsetLeft + host.clientLeft + el.offsetWidth / 2 - w / 2), y: el.offsetTop + host.clientTop + el.offsetHeight / 2 - h / 2, r: el.offsetWidth / 2, el }))
                                 .sort((a, b) => a.x - b.x)
                                 .slice(0, 4)
                             : [];
@@ -974,12 +988,12 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
                         const d = Math.min(budSprings[i]?.x ?? 0, 1 + settings.current.physics.bud.overshoot);
                         const size = (0, engine_2.lerp)(settings.current.physics.bud.seed, 1, (0, engine_2.smooth)(0, Math.min(1, settings.current.physics.bud.grown + i * settings.current.physics.bud.grownStep), d));
                         const x = (0, engine_2.lerp)((0, engine_2.lerp)(buds[0].x, b.x, (0, engine_2.clamp)(settings.current.physics.bud.from)), b.x, d);
-                        ride(i, x - b.x, size, (0, engine_2.clamp)(d));
+                        ride(i, inlineSign * (x - b.x), size, (0, engine_2.clamp)(d));
                         if (d <= 0.001)
                             return [];
                         const soft = sh * settings.current.physics.bud.softness * (0, engine_2.smooth)(0, 0.15, d) * (1 - (0, engine_2.smooth)(0.8, 1, d));
                         // On its way in a droplet is let go of sooner: its bridge would swell the body's end.
-                        return [{ x, y: b.y + rise / 2, r: b.r * size, k: soft * (1 - 0.6 * closing) }];
+                        return [{ x: inlineSign * x, y: b.y + rise / 2, r: b.r * size, k: soft * (1 - 0.6 * closing) }];
                     });
                 // Glass whose sizes and colours are read again (the first time too) may take both its pictures in
                 // one draw, what lies behind it and then what surrounds it: the second walk of the page is told
@@ -999,11 +1013,11 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
                     hy: hy * py + rise / 2,
                     radius,
                     corners: each,
-                    bodyX: (-pull / 2) * k * px + (sideways * aside) / 2,
+                    bodyX: inlineSign * (-pull / 2) * k * px + (sideways * aside) / 2,
                     droplets,
                     droplet: !row && t > 0.001
                         ? {
-                            x: dropX * px,
+                            x: inlineSign * dropX * px,
                             r: hy * py,
                             k: (0, engine_2.lerp)(bridge, Math.min(bridge, 4 * dip), closing),
                         }
@@ -1271,8 +1285,8 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
             engine.wake();
         };
         let shownTheme = settings.current.theme;
-        pokeRef.current = () => {
-            if (shownTheme !== settings.current.theme) {
+        pokeRef.current = (directionChanged) => {
+            if (directionChanged || shownTheme !== settings.current.theme) {
                 shownTheme = settings.current.theme;
                 page.stale = true;
                 view.around = 'changed';
@@ -1371,7 +1385,7 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
         mo.observe(host, {
             childList: true,
             attributes: true,
-            attributeFilter: ['class', 'disabled', 'aria-pressed', 'aria-checked', 'aria-selected', 'aria-expanded', 'data-state'],
+            attributeFilter: ['dir', 'class', 'disabled', 'aria-pressed', 'aria-checked', 'aria-selected', 'aria-expanded', 'data-state'],
         });
         // A scroll never changes the glass: sizes and colours are not read again. When it is the page
         // that scrolls, the glass and what lies behind it go by together (`scrolled`). A box that
@@ -1457,6 +1471,6 @@ function GlassLayer({ glassTokens, material: ownMaterial, droplet = 'none', tint
             unlit();
         };
     }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, flash, pull]);
-    return ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(GlassStyles, {}), (0, jsx_runtime_1.jsx)("canvas", { ref: canvasRef, "aria-hidden": true, style: { position: 'absolute', zIndex: -1, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 } })] }));
+    return ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(GlassStyles, {}), (0, jsx_runtime_1.jsx)("canvas", { ref: canvasRef, dir: effectiveDir, "aria-hidden": true, style: { position: 'absolute', zIndex: -1, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 } })] }));
 }
 exports.default = GlassLayer;

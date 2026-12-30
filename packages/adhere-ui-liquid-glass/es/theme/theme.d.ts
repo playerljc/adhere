@@ -1,8 +1,10 @@
 import { useRem, useToken } from "./context.js";
+import { useDirection } from "./direction.js";
 import { getDesignToken } from "./resolve.js";
 export declare const theme: {
     useToken: typeof useToken;
     useRem: typeof useRem;
+    useDirection: typeof useDirection;
     defaultDimensions: Readonly<{
         GlassAccordion: {
             readonly tileGap: 10;

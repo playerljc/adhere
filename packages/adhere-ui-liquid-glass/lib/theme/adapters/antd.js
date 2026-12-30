@@ -1,10 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.useAntdDirection = useAntdDirection;
 exports.useAntdTokens = useAntdTokens;
 const antd_1 = require("antd");
 const react_1 = require("react");
 const mode_1 = require("./mode");
 const defaults = antd_1.theme.getDesignToken();
+function useAntdDirection() {
+    return (0, react_1.useContext)(antd_1.ConfigProvider.ConfigContext).direction;
+}
 // 不复制已按宿主主色生成的色阶。由最终生效的 Liquid Glass 主色重新派生。
 const shared = [
     'colorPrimary',

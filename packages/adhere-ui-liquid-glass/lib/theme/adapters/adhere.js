@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.useAdhereTokens = useAdhereTokens;
 exports.useAdhereMedia = useAdhereMedia;
+exports.useAdhereLanguage = useAdhereLanguage;
 const _adhere_context_1 = require("#adhere-context");
 const react_1 = require("react");
 const mode_1 = require("./mode");
@@ -33,4 +34,7 @@ function useAdhereTokens(context = _adhere_context_1.Context) {
 }
 function useAdhereMedia(context = _adhere_context_1.Context) {
     return (0, react_1.useContext)(context).media;
+}
+function useAdhereLanguage(context = _adhere_context_1.Context) {
+    return (0, react_1.useContext)(context).intl?.lang;
 }

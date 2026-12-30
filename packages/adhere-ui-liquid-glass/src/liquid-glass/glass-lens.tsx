@@ -32,6 +32,7 @@
 // Without WebGL2 or with reduced motion the highlight simply jumps. COPY VERBATIM. MIT.
 
 import { useGlassTokens, type GlassTokenValues } from '../theme/context'
+import { useDirection } from '../theme/direction'
 import { tune, type GlassPhysics } from '../theme/engine'
 import { useEffect, useRef, useMemo } from 'react'
 
@@ -166,6 +167,7 @@ export function paintOptions(
 }
 
 export type GlassLensProps = {
+  dir?: 'ltr' | 'rtl'
   /** @internal */
   glassTokens?: GlassTokenValues & { lensMotion?: GlassPhysics['lens'] }
   /** The selected value (any change slides the lens). `null` = nothing selected. */
@@ -177,7 +179,7 @@ export type GlassLensProps = {
   surface?: GlassSurface
 }
 
-export function GlassLens({ glassTokens, value, orientation, disabled = false, surface: ownSurface }: GlassLensProps) {
+export function GlassLens({ dir, glassTokens, value, orientation, disabled = false, surface: ownSurface }: GlassLensProps) {
   const theme = useGlassTokens('GlassLens', undefined, glassTokens)
   const glass = useGlassSurface(ownSurface, theme.glassSurface)
   const config = useMemo(() => {
@@ -199,6 +201,7 @@ export function GlassLens({ glassTokens, value, orientation, disabled = false, s
   /** The lens is frosted glass too. (On `hybrid` it is the kit's own clear lens.) */
   const frosted = glass === 'frosted'
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const { direction, dir: effectiveDir } = useDirection(dir, canvasRef)
   const syncRef = useRef<((slide: boolean) => void) | null>(null)
 
   useEffect(() => {
@@ -719,8 +722,11 @@ export function GlassLens({ glassTokens, value, orientation, disabled = false, s
     root.addEventListener('dragstart', onDragStart)
     const touchAction = root.style.touchAction
     syncOrientation()
-    const mo = new MutationObserver(() => syncOrientation())
-    mo.observe(root, { attributes: true, attributeFilter: ['aria-orientation', 'data-orientation'] })
+    const mo = new MutationObserver(() => {
+      syncOrientation()
+      sync(false)
+    })
+    mo.observe(root, { attributes: true, attributeFilter: ['dir', 'aria-orientation', 'data-orientation'] })
     // Text behind the track gets in the way of the options' own: the container says so (`data-glass-over-text`), and its owner's CSS covers more there.
     let looked = ''
     let looking = 0
@@ -779,7 +785,7 @@ export function GlassLens({ glassTokens, value, orientation, disabled = false, s
       delete root.dataset.glassMoving
       delete root.dataset.glassTraveling
     }
-  }, [disabled, orientation, glass, frosted, overGlass])
+  }, [disabled, orientation, glass, frosted, overGlass, direction])
 
   useEffect(() => {
     syncRef.current?.(false)
@@ -794,6 +800,7 @@ export function GlassLens({ glassTokens, value, orientation, disabled = false, s
       <GlassStyles />
       <canvas
         ref={canvasRef}
+        dir={effectiveDir}
         aria-hidden
         style={{ position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }}
       />

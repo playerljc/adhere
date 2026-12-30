@@ -7,3 +7,4 @@ export interface AdhereBridgeProps {
 }
 export declare function useAdhereTokens(context?: typeof Context): Partial<LiquidGlassToken>;
 export declare function useAdhereMedia(context?: typeof Context): AdhereMedia | undefined;
+export declare function useAdhereLanguage(context?: typeof Context): string | undefined;

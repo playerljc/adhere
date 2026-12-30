@@ -14,6 +14,7 @@
 // Without WebGL2 a CSS marquee runs instead. COPY VERBATIM. MIT.
 
 import { useGlassTokens } from '../theme/context'
+import { useDirection } from '../theme/direction'
 import { useEffect, useRef } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
@@ -21,6 +22,7 @@ import { GlassStyles } from './glass-layer'
 import { getGlassEngine, resolvePhysics, rgbCss, surfaceColorOf, type GlassView, type Rgb } from './engine'
 
 export type GlassBadgeProps = {
+  dir?: 'ltr' | 'rtl'
   children: string
   /** Separator colour (CSS). Default: the text colour. */
   dotColor?: string
@@ -36,7 +38,7 @@ const OPTICS = (OPTION_UNITS * 1.35) / 120
 const HOVER_SPEED = 3.5
 const HOVER_ACCEL = 1.6
 
-export function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: ownTint, className = '' }: GlassBadgeProps) {
+export function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: ownTint, className = '', dir }: GlassBadgeProps) {
   const tokens = useGlassTokens('GlassBadge')
   const dotColor = ownDot ?? tokens.dotColor
   const speed = tokens.motion === false ? 0 : ownSpeed ?? Math.max(0, tokens.speed ?? 0.4)
@@ -44,6 +46,7 @@ export function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: 
   const hoverSpeed = tokens.hoverSpeed ?? HOVER_SPEED
   const acceleration = tokens.hoverAcceleration ?? HOVER_ACCEL
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const { dir: effectiveDir, direction, isRTL } = useDirection(dir, canvasRef)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -167,6 +170,7 @@ export function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: 
               back.fillRect(-padX, -padTop, w + 2 * padX, h + padTop + padBottom)
               back.globalAlpha = 1
               back.font = font
+              back.direction = direction
               back.textBaseline = 'middle'
               back.fillStyle = ink
               const mid = h / 2 + 0.5
@@ -176,13 +180,15 @@ export function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: 
                 return
               }
               const dotSize = tokens.pixels(tokens.dimensions.dotSize)
-              const tw = Math.max(1, back.measureText(children).width + 2 * tokens.pixels(tokens.dimensions.textPadding) + dotSize)
-              back.textAlign = 'left'
+              const padding = tokens.pixels(tokens.dimensions.textPadding) + dotSize / 2
+              const tw = Math.max(1, back.measureText(children).width + 2 * padding)
+              back.textAlign = 'start'
               for (let x = -((offset % 1) * tw) - tw; x < w + tw; x += tw) {
+                const dotX = isRTL ? w - x : x
                 back.fillStyle = ink
-                back.fillText(children, x + tokens.pixels(tokens.dimensions.textPadding) + dotSize / 2, mid)
+                back.fillText(children, dotX + (isRTL ? -padding : padding), mid)
                 back.fillStyle = dot
-                back.fillRect(x - dotSize / 2, mid - dotSize / 2, dotSize, dotSize)
+                back.fillRect(dotX - dotSize / 2, mid - dotSize / 2, dotSize, dotSize)
               }
             },
             refract: 22 * OPTICS * (tokens.glassRefraction ?? 1),
@@ -253,10 +259,11 @@ export function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: 
       parent?.removeEventListener('pointerleave', leave)
       delete host.dataset.glassReady
     }
-  }, [children, dotColor, speed, tint, hoverSpeed, acceleration, tokens])
+  }, [children, dotColor, speed, tint, hoverSpeed, acceleration, tokens, direction, isRTL])
 
   return (
     <span
+      dir={effectiveDir}
       data-glass-host=""
       style={{ backgroundColor: tokens.colorPrimary, color: tokens.colorTextLightSolid, ['--glass-badge-height' as string]: tokens.cssLength(`${tokens.dimensions.height}px`), ['--glass-badge-width' as string]: tokens.cssLength(`${tokens.dimensions.width}px`) }}
       className={`pointer-events-none inline-flex h-(--glass-badge-height) w-(--glass-badge-width) items-center overflow-visible rounded-full bg-[#3291FF] text-xs leading-none font-semibold tracking-[-0.01em] [:where(&)]:text-white ${className}`}

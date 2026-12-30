@@ -1,6 +1,7 @@
 import { useGlassTokens, type GlassTokenValues } from "../theme/context.js";
+import type { GlassDirection } from "../theme/types.js";
 import { type GlassPhysics } from "../theme/engine.js";
-import { type ReactNode } from 'react';
+import { type ReactNode, type RefObject } from 'react';
 import { type GlassTempo } from "./engine.js";
 import { type GlassOptics } from "./glass-layer.js";
 import { type GlassPanelDark, type GlassSurface } from "./glass-surface.js";
@@ -62,6 +63,21 @@ export declare const GlassPopupContext: import("react").Context<{
     setSurface: (next: GlassSurface) => void;
     setTokens: (tokens: PopupSizing, panel: PopupSizing) => void;
 } | null>;
+export declare function PopupDirectionScope({ dir, children }: {
+    dir?: string;
+    children?: ReactNode;
+}): import("react").JSX.Element;
+export declare function usePopupTriggerProps<T extends {
+    dir?: string;
+}>(props: T): T & {
+    dir: string | undefined;
+    ref: any;
+};
+export declare function usePopupDirection(own?: string, anchor?: RefObject<Element | null>): GlassDirection;
+export declare function usePopupPlacement(own?: string, padding?: number, anchor?: RefObject<Element | null>): {
+    dir: GlassDirection;
+    arrowPadding?: number;
+};
 /** The surface's share of the glass: the first child of the popup's content. */
 export declare function GlassPopupSurface({ popup: morph }: {
     popup: GlassPopup;
@@ -74,10 +90,11 @@ export declare function GlassPopupAnchor({ popup }: {
  * The label of a morphing control, coming back letter by letter the moment the surface is back in,
  * with the control's swell. `delay` (seconds) starts it that much later. Read aloud as one string.
  */
-export declare function GlassPopupText({ children, delay, className }: {
+export declare function GlassPopupText({ children, delay, className, dir }: {
     children: string;
     delay?: number;
     className?: string;
+    dir?: 'ltr' | 'rtl';
 }): import("react").JSX.Element;
 /** A control's children, each plain text among them in GlassPopupText: its label comes back letter by letter. */
 export declare const spellLabel: (children: ReactNode) => (string | number | bigint | Iterable<ReactNode> | Promise<string | number | bigint | boolean | import("react").ReactPortal | import("react").ReactElement<unknown, string | import("react").JSXElementConstructor<any>> | Iterable<ReactNode> | null | undefined> | import("react").JSX.Element)[] | null | undefined;

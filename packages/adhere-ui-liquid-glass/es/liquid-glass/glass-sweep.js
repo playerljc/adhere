@@ -94,12 +94,20 @@
 // browser without view transitions: the caller turns the page as it did before.
 // COPY THIS FILE VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
 import { finite, tune as tuneValues } from "../theme/engine.js";
+import { currentLocale, domDirection, fixedDirection, localeDirection } from "../theme/resolveDirection.js";
 import { drawDom } from "./dom-snapshot.js";
 import { clamp, getGlassEngine, surfaceColorOf } from "./engine.js";
 import { resolveGather, REST, holdLean, leanCompiled, leanPage, primeLean, warmLean, whileIdle } from "./glass-gather.js";
 import { COVER_ZONE, defaultStyle, tunedWave, duration, lightStyle, makeParticles, newFront, particleAt, rimLumps, waveFront } from "./glass-wave-model.js";
 import { WaveRenderer } from "./glass-wave-renderer.js";
+// These indices are also used by the shader. Resolve logical edges before choosing the renderer.
 const FROM = ['top', 'bottom', 'left', 'right', 'center'];
+function physicalEdge(from, dir) {
+    if (from !== 'start' && from !== 'end')
+        return from;
+    const rtl = (dir ?? localeDirection(currentLocale()) ?? domDirection()) === 'rtl';
+    return (from === 'start') === rtl ? 'right' : 'left';
+}
 export const SWEEP = {
     look: 'wave',
     wave: {},
@@ -1118,7 +1126,7 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
     /** The numbers of this turn: `SWEEP`'s, with what this call brings of its own. */
     const S = resolveSweep(tokens, tune);
     const GATHER = resolveGather(tokens);
-    const from = own.from ?? S.from;
+    const from = physicalEdge(own.from ?? S.from, own.dir ?? tokens?.direction);
     const given = own.colors !== undefined ? own.colors : S.colors;
     // A slide may have the page leaning already: that lean is this sweep's from here on.
     const taken = pulled?.scopeId === tokens?.scopeId ? pulled : null;
@@ -1525,11 +1533,13 @@ const slideOf = (el) => el.closest('[data-glass-value]') ?? el;
  */
 export function sweepFrom(pressed, from, tokens) {
     const GATHER = resolveGather(tokens);
-    from ??= resolveSweep(tokens).from;
     const control = slideOf(pressed);
+    const direction = fixedDirection(control.getAttribute('dir')) ?? tokens?.direction ?? domDirection(control);
+    from = physicalEdge(from ?? resolveSweep(tokens).from, direction);
     const box = control.getBoundingClientRect();
     const ended = from === 'center' && control.matches('[data-glass-value], [role="slider"]');
-    const middle = { x: ended ? box.right - box.height / 2 : box.left + box.width / 2, y: box.top + box.height / 2 };
+    const finishX = direction === 'rtl' ? box.left + box.height / 2 : box.right - box.height / 2;
+    const middle = { x: ended ? finishX : box.left + box.width / 2, y: box.top + box.height / 2 };
     let above = 0;
     for (const marked of document.querySelectorAll('[data-sweep-above]'))
         above = Math.max(above, marked.getBoundingClientRect().bottom);

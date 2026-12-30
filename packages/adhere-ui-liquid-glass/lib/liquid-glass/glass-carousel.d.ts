@@ -156,7 +156,7 @@ export declare function GlassCarousel({ children, className, orientation, slideS
 export declare function GlassCarouselSlides({ children, className, contentClassName, fade: ownFade, bend: ownBend, ...rest }: GlassCarouselSlidesProps): import("react").JSX.Element;
 /** One slide. What it shows is its children, held in the one face that shrinks and dims. */
 export declare function GlassCarouselItem({ children, className, ...rest }: GlassCarouselItemProps): import("react").JSX.Element;
-export declare function GlassCarouselControls({ children, className, ...rest }: GlassCarouselControlsProps): import("react").JSX.Element;
+export declare function GlassCarouselControls(props: GlassCarouselControlsProps): import("react").JSX.Element;
 /**
  * The pill of dots, one for each slide: a tablist with one tab stop, arrows between the dots, Home
  * and End for the ends. The pill is the glass of the buttons beside it, as a surface: it does not

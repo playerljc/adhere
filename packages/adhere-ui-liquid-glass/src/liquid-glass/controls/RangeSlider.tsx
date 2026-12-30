@@ -7,12 +7,14 @@
 import { scrubTo } from '@ui-sdk/core/number'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Slider, SliderThumb, SliderTrack } from '@ui-sdk/react/slider'
-import { useRef, type PointerEvent } from 'react'
+import { useLayoutEffect, useRef, type PointerEvent } from 'react'
 
 import { GlassCounter } from '../glass-counter'
 import { drawTrack, scaleOptics } from './glass/draw'
 import { controlOptics, pressedLens, stepSpring, saturate, type Spring } from './glass/physics'
 import { useGlassTokens } from '../../theme/context'
+import { useDirection } from '../../theme/direction'
+import type { GlassDirection } from '../../theme/types'
 import { useIntl } from '../../intl'
 import { sizeSuffix } from '../../theme/formSizes'
 import { finite } from '../../theme/engine'
@@ -21,6 +23,7 @@ import { Icon, type IconName } from './Icon'
 import { controlTheme, useElementSize, useSyncedState, type Theme } from './shared'
 
 export type RangeSliderProps = {
+  dir?: GlassDirection
   value?: number
   onChange?: (value: number) => void
   min?: number
@@ -61,6 +64,7 @@ const MIN_LENS = REST.h / LENS.h
 const MARGIN = { x: 80, top: 80, bottom: 220 }
 
 export function RangeSlider({
+  dir,
   value = 50,
   onChange,
   min = 0,
@@ -102,6 +106,7 @@ export function RangeSlider({
   const pressBounce = finite(ownBounce, finite(tk.pressBounce, 1 - view.press.zeta, 0, 0.95), 0, 0.95)
   const [current, setCurrent] = useSyncedState(value, onChange)
   const [areaRef, { width: areaW }] = useElementSize<HTMLDivElement>()
+  const { dir: effectiveDir, isRTL } = useDirection(dir, areaRef)
 
   const trackHeight = Math.max(1, tk.dimensions[`track${sizeSuffix[size]}`])
   const iconSize = Math.max(tk.dimensions.minIconSize, trackHeight + tk.dimensions.iconOffset)
@@ -114,6 +119,16 @@ export function RangeSlider({
   const sim = useRef({ value: { x: fraction, v: 0 } as Spring, press: { x: 0, v: 0 } as Spring, stretch: 0, pressed: false })
   // One pointer at a time (a second finger changes nothing). `before`: the value the press found, put back if the browser takes the touch for a scroll before it has moved the thumb.
   const drag = useRef<{ id: number; startX: number; startFraction: number; before: number; moved: boolean } | null>(null)
+  useLayoutEffect(() => {
+    const active = drag.current
+    if (!active) return
+    const track = areaRef.current
+    if (track?.hasPointerCapture(active.id)) track.releasePointerCapture(active.id)
+    drag.current = null
+    sim.current.pressed = false
+    sim.current.value.v = 0
+    sim.current.stretch = 0
+  }, [isRTL, areaRef])
   const scale = finite(lensScale, finite(tk.lensScale, 1, MIN_LENS, 1), MIN_LENS, 1)
   const base = controlOptics(tk)
   const full = {
@@ -168,7 +183,8 @@ export function RangeSlider({
         y: MARGIN.top * unit,
         length: areaW,
         height: TRACK * unit,
-        fillEnd: (MARGIN.x + s.value.x * length) * unit,
+        fillLength: s.value.x * length * unit,
+        rtl: isRTL,
         track: tokens.track,
         accent: tokens.accent,
         accentDeep: view.palette.accentDeep ? tokens.accentDeep : undefined,
@@ -176,11 +192,11 @@ export function RangeSlider({
       const { lens, x } = glassCenter()
       return {
         ...lens,
-        x: MARGIN.x + x,
+        x: MARGIN.x + (isRTL ? length - x : x),
         y: MARGIN.top,
         stretchX: 1 + Math.abs(s.stretch),
         stretchY: 1 - Math.abs(s.stretch) * 0.45,
-        shiftX: s.stretch * -60,
+        shiftX: s.stretch * (isRTL ? 60 : -60),
       }
     },
   })
@@ -189,7 +205,10 @@ export function RangeSlider({
     const raw = min + saturate(f) * (max - min)
     setCurrent(scrubTo(raw, { min, max, step }).value)
   }
-  const localX = (e: PointerEvent<HTMLDivElement>) => e.clientX - e.currentTarget.getBoundingClientRect().left
+  const localX = (e: PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect()
+    return isRTL ? box.right - e.clientX : e.clientX - box.left
+  }
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (disabled || !areaW || e.button !== 0 || drag.current) return
@@ -223,11 +242,11 @@ export function RangeSlider({
   }
 
   return (
-    <Field data-theme={view.mode} className="flex w-full max-w-md flex-col gap-2">
+    <Field dir={effectiveDir} data-theme={view.mode} className="flex w-full max-w-md flex-col gap-2">
       {(label || showValue) && (
         <div className="flex items-center justify-between px-1 text-[13px] font-medium" style={{ color: view.palette.textMuted }}>
           <FieldLabel className="text-neutral-900 dark:text-white" style={{ color: view.palette.text }}>{label}</FieldLabel>
-          {showValue && <GlassCounter value={current} format={{ maximumFractionDigits: 20 }} follow className={view.palette.textMuted ? '' : 'text-neutral-500'} />}
+          {showValue && <GlassCounter dir={effectiveDir} value={current} format={{ maximumFractionDigits: 20 }} follow className={view.palette.textMuted ? '' : 'text-neutral-500'} />}
         </div>
       )}
       <Slider
@@ -242,7 +261,7 @@ export function RangeSlider({
         className="flex items-center gap-4 text-neutral-500 data-disabled:opacity-40"
         style={{ color: view.palette.textMuted }}
       >
-        {startIcon !== 'none' && <Icon name={startIcon} size={iconSize} className="relative z-10" />}
+        {startIcon !== 'none' && <Icon dir={effectiveDir} name={startIcon} size={iconSize} className="relative z-10" />}
         <SliderTrack
           ref={areaRef}
           onPointerDown={onPointerDown}
@@ -268,18 +287,18 @@ export function RangeSlider({
           {failed && (
             <span aria-hidden="true" className="pointer-events-none absolute inset-0">
               <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-[#c6c5c9] dark:bg-[#34353b]" style={{ height: TRACK * unit, backgroundColor: view.palette.track }}>
-                <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${fraction * 100}%`, background: view.fill }} />
+                <span className="absolute inset-y-0 rounded-full" style={{ insetInlineStart: 0, width: `${fraction * 100}%`, background: view.fill }} />
               </span>
               <span
-                className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/10 bg-white"
-                style={{ ...view.fallback, left: `clamp(${(REST.w * unit) / 2}px, ${fraction * 100}%, calc(100% - ${(REST.w * unit) / 2}px))`, width: REST.w * unit, height: REST.h * unit, background: view.knob }}
+                className="absolute top-1/2 rounded-full border border-black/10 bg-white"
+                style={{ ...view.fallback, insetInlineStart: `clamp(${(REST.w * unit) / 2}px, ${fraction * 100}%, calc(100% - ${(REST.w * unit) / 2}px))`, translate: isRTL ? '50% -50%' : '-50% -50%', width: REST.w * unit, height: REST.h * unit, background: view.knob }}
               />
             </span>
           )}
           {/* The thumb carries the input that takes focus; the canvas draws the glass. */}
           <SliderThumb className="pointer-events-none size-px" />
         </SliderTrack>
-        {endIcon !== 'none' && <Icon name={endIcon} size={iconSize} className="relative z-10" />}
+        {endIcon !== 'none' && <Icon dir={effectiveDir} name={endIcon} size={iconSize} className="relative z-10" />}
       </Slider>
     </Field>
   )

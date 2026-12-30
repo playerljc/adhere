@@ -14,6 +14,7 @@ const glass_counter_1 = require("../glass-counter");
 const draw_1 = require("./glass/draw");
 const physics_1 = require("./glass/physics");
 const context_1 = require("../../theme/context");
+const direction_1 = require("../../theme/direction");
 const intl_1 = require("../../intl");
 const formSizes_1 = require("../../theme/formSizes");
 const engine_1 = require("../../theme/engine");
@@ -28,7 +29,7 @@ const PRESS_LEAD = 22;
 /** The smallest `lensScale`: a held lens as tall as the thumb at rest. Above 1 it would leave the canvas. */
 const MIN_LENS = REST.h / LENS.h;
 const MARGIN = { x: 80, top: 80, bottom: 220 };
-function RangeSlider({ value = 50, onChange, min = 0, max = 100, step = 1, disabled = false, label: ownLabel, name, theme, color, size = 'md', startIcon = 'none', endIcon = 'none', showValue = true, restFrost: ownFrost, lensScale, refraction, dispersion, rimIntensity, magnification, motionStretch: ownStretch, motionSmoothing: ownSmoothing, pressSpeed: ownSpeed, pressBounce: ownBounce, }) {
+function RangeSlider({ dir, value = 50, onChange, min = 0, max = 100, step = 1, disabled = false, label: ownLabel, name, theme, color, size = 'md', startIcon = 'none', endIcon = 'none', showValue = true, restFrost: ownFrost, lensScale, refraction, dispersion, rimIntensity, magnification, motionStretch: ownStretch, motionSmoothing: ownSmoothing, pressSpeed: ownSpeed, pressBounce: ownBounce, }) {
     const Intl = (0, intl_1.useIntl)();
     const label = ownLabel === undefined ? Intl.get('volume') : ownLabel;
     const tk = (0, context_1.useGlassTokens)('RangeSlider', undefined, theme);
@@ -45,6 +46,7 @@ function RangeSlider({ value = 50, onChange, min = 0, max = 100, step = 1, disab
     const pressBounce = (0, engine_1.finite)(ownBounce, (0, engine_1.finite)(tk.pressBounce, 1 - view.press.zeta, 0, 0.95), 0, 0.95);
     const [current, setCurrent] = (0, shared_1.useSyncedState)(value, onChange);
     const [areaRef, { width: areaW }] = (0, shared_1.useElementSize)();
+    const { dir: effectiveDir, isRTL } = (0, direction_1.useDirection)(dir, areaRef);
     const trackHeight = Math.max(1, tk.dimensions[`track${formSizes_1.sizeSuffix[size]}`]);
     const iconSize = Math.max(tk.dimensions.minIconSize, trackHeight + tk.dimensions.iconOffset);
     const unit = tk.pixels(trackHeight) / TRACK;
@@ -55,6 +57,18 @@ function RangeSlider({ value = 50, onChange, min = 0, max = 100, step = 1, disab
     const sim = (0, react_1.useRef)({ value: { x: fraction, v: 0 }, press: { x: 0, v: 0 }, stretch: 0, pressed: false });
     // One pointer at a time (a second finger changes nothing). `before`: the value the press found, put back if the browser takes the touch for a scroll before it has moved the thumb.
     const drag = (0, react_1.useRef)(null);
+    (0, react_1.useLayoutEffect)(() => {
+        const active = drag.current;
+        if (!active)
+            return;
+        const track = areaRef.current;
+        if (track?.hasPointerCapture(active.id))
+            track.releasePointerCapture(active.id);
+        drag.current = null;
+        sim.current.pressed = false;
+        sim.current.value.v = 0;
+        sim.current.stretch = 0;
+    }, [isRTL, areaRef]);
     const scale = (0, engine_1.finite)(lensScale, (0, engine_1.finite)(tk.lensScale, 1, MIN_LENS, 1), MIN_LENS, 1);
     const base = (0, physics_1.controlOptics)(tk);
     const full = {
@@ -108,7 +122,8 @@ function RangeSlider({ value = 50, onChange, min = 0, max = 100, step = 1, disab
                 y: MARGIN.top * unit,
                 length: areaW,
                 height: TRACK * unit,
-                fillEnd: (MARGIN.x + s.value.x * length) * unit,
+                fillLength: s.value.x * length * unit,
+                rtl: isRTL,
                 track: tokens.track,
                 accent: tokens.accent,
                 accentDeep: view.palette.accentDeep ? tokens.accentDeep : undefined,
@@ -116,11 +131,11 @@ function RangeSlider({ value = 50, onChange, min = 0, max = 100, step = 1, disab
             const { lens, x } = glassCenter();
             return {
                 ...lens,
-                x: MARGIN.x + x,
+                x: MARGIN.x + (isRTL ? length - x : x),
                 y: MARGIN.top,
                 stretchX: 1 + Math.abs(s.stretch),
                 stretchY: 1 - Math.abs(s.stretch) * 0.45,
-                shiftX: s.stretch * -60,
+                shiftX: s.stretch * (isRTL ? 60 : -60),
             };
         },
     });
@@ -128,7 +143,10 @@ function RangeSlider({ value = 50, onChange, min = 0, max = 100, step = 1, disab
         const raw = min + (0, physics_1.saturate)(f) * (max - min);
         setCurrent((0, number_1.scrubTo)(raw, { min, max, step }).value);
     };
-    const localX = (e) => e.clientX - e.currentTarget.getBoundingClientRect().left;
+    const localX = (e) => {
+        const box = e.currentTarget.getBoundingClientRect();
+        return isRTL ? box.right - e.clientX : e.clientX - box.left;
+    };
     const onPointerDown = (e) => {
         if (disabled || !areaW || e.button !== 0 || drag.current)
             return;
@@ -164,12 +182,12 @@ function RangeSlider({ value = 50, onChange, min = 0, max = 100, step = 1, disab
         drag.current = null;
         sim.current.pressed = false;
     };
-    return ((0, jsx_runtime_1.jsxs)(field_1.Field, { "data-adhere-liquid-glass": '', ...tk.attributes, "data-theme": view.mode, className: "flex w-full max-w-md flex-col gap-2", children: [(label || showValue) && ((0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tk.attributes, className: "flex items-center justify-between px-1 text-[13px] font-medium", style: { color: view.palette.textMuted }, children: [(0, jsx_runtime_1.jsx)(field_1.FieldLabel, { "data-adhere-liquid-glass": '', ...tk.attributes, className: "text-neutral-900 dark:text-white", style: { color: view.palette.text }, children: label }), showValue && (0, jsx_runtime_1.jsx)(glass_counter_1.GlassCounter, { "data-adhere-liquid-glass": '', ...tk.attributes, value: current, format: { maximumFractionDigits: 20 }, follow: true, className: view.palette.textMuted ? '' : 'text-neutral-500' })] })), (0, jsx_runtime_1.jsxs)(slider_1.Slider, { "data-adhere-liquid-glass": '', ...tk.attributes, disabled: disabled, value: current, onValueChange: (next) => setCurrent(next), min: min, max: max, step: step, largeStep: (max - min) / 10, name: name, className: "flex items-center gap-4 text-neutral-500 data-disabled:opacity-40", style: { color: view.palette.textMuted }, children: [startIcon !== 'none' && (0, jsx_runtime_1.jsx)(Icon_1.Icon, { "data-adhere-liquid-glass": '', ...tk.attributes, name: startIcon, size: iconSize, className: "relative z-10" }), (0, jsx_runtime_1.jsxs)(slider_1.SliderTrack, { "data-adhere-liquid-glass": '', ...tk.attributes, ref: areaRef, onPointerDown: onPointerDown, onPointerMove: onPointerMove, onPointerUp: onPointerUp, onPointerCancel: onPointerUp, className: "relative flex-1 cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full select-none active:cursor-grabbing has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[#3291FF]", style: { height: tk.cssLength(designHeight), cursor: disabled ? 'not-allowed' : undefined, outlineColor: tk.controlOutline ?? tk.colorPrimary, outlineWidth: tk.cssLength(tk.controlOutlineWidth) }, children: [(0, jsx_runtime_1.jsx)("canvas", { "data-adhere-liquid-glass": '', ...tk.attributes, ref: canvasRef, "aria-hidden": "true", className: "pointer-events-none absolute", style: {
+    return ((0, jsx_runtime_1.jsxs)(field_1.Field, { "data-adhere-liquid-glass": '', ...tk.attributes, dir: effectiveDir, "data-theme": view.mode, className: "flex w-full max-w-md flex-col gap-2", children: [(label || showValue) && ((0, jsx_runtime_1.jsxs)("div", { "data-adhere-liquid-glass": '', ...tk.attributes, className: "flex items-center justify-between px-1 text-[13px] font-medium", style: { color: view.palette.textMuted }, children: [(0, jsx_runtime_1.jsx)(field_1.FieldLabel, { "data-adhere-liquid-glass": '', ...tk.attributes, className: "text-neutral-900 dark:text-white", style: { color: view.palette.text }, children: label }), showValue && (0, jsx_runtime_1.jsx)(glass_counter_1.GlassCounter, { "data-adhere-liquid-glass": '', ...tk.attributes, dir: effectiveDir, value: current, format: { maximumFractionDigits: 20 }, follow: true, className: view.palette.textMuted ? '' : 'text-neutral-500' })] })), (0, jsx_runtime_1.jsxs)(slider_1.Slider, { "data-adhere-liquid-glass": '', ...tk.attributes, disabled: disabled, value: current, onValueChange: (next) => setCurrent(next), min: min, max: max, step: step, largeStep: (max - min) / 10, name: name, className: "flex items-center gap-4 text-neutral-500 data-disabled:opacity-40", style: { color: view.palette.textMuted }, children: [startIcon !== 'none' && (0, jsx_runtime_1.jsx)(Icon_1.Icon, { "data-adhere-liquid-glass": '', ...tk.attributes, dir: effectiveDir, name: startIcon, size: iconSize, className: "relative z-10" }), (0, jsx_runtime_1.jsxs)(slider_1.SliderTrack, { "data-adhere-liquid-glass": '', ...tk.attributes, ref: areaRef, onPointerDown: onPointerDown, onPointerMove: onPointerMove, onPointerUp: onPointerUp, onPointerCancel: onPointerUp, className: "relative flex-1 cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full select-none active:cursor-grabbing has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-[#3291FF]", style: { height: tk.cssLength(designHeight), cursor: disabled ? 'not-allowed' : undefined, outlineColor: tk.controlOutline ?? tk.colorPrimary, outlineWidth: tk.cssLength(tk.controlOutlineWidth) }, children: [(0, jsx_runtime_1.jsx)("canvas", { "data-adhere-liquid-glass": '', ...tk.attributes, ref: canvasRef, "aria-hidden": "true", className: "pointer-events-none absolute", style: {
                                     left: -MARGIN.x * unit,
                                     top: areaH / 2 - MARGIN.top * unit,
                                     width: areaW + MARGIN.x * 2 * unit,
                                     height: (MARGIN.top + MARGIN.bottom) * unit,
                                     visibility: failed ? 'hidden' : undefined,
-                                } }), failed && ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tk.attributes, "aria-hidden": "true", className: "pointer-events-none absolute inset-0", children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tk.attributes, className: "absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-[#c6c5c9] dark:bg-[#34353b]", style: { height: TRACK * unit, backgroundColor: view.palette.track }, children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tk.attributes, className: "absolute inset-y-0 left-0 rounded-full", style: { width: `${fraction * 100}%`, background: view.fill } }) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tk.attributes, className: "absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/10 bg-white", style: { ...view.fallback, left: `clamp(${(REST.w * unit) / 2}px, ${fraction * 100}%, calc(100% - ${(REST.w * unit) / 2}px))`, width: REST.w * unit, height: REST.h * unit, background: view.knob } })] })), (0, jsx_runtime_1.jsx)(slider_1.SliderThumb, { "data-adhere-liquid-glass": '', ...tk.attributes, className: "pointer-events-none size-px" })] }), endIcon !== 'none' && (0, jsx_runtime_1.jsx)(Icon_1.Icon, { "data-adhere-liquid-glass": '', ...tk.attributes, name: endIcon, size: iconSize, className: "relative z-10" })] })] }));
+                                } }), failed && ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tk.attributes, "aria-hidden": "true", className: "pointer-events-none absolute inset-0", children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tk.attributes, className: "absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-[#c6c5c9] dark:bg-[#34353b]", style: { height: TRACK * unit, backgroundColor: view.palette.track }, children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tk.attributes, className: "absolute inset-y-0 rounded-full", style: { insetInlineStart: 0, width: `${fraction * 100}%`, background: view.fill } }) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tk.attributes, className: "absolute top-1/2 rounded-full border border-black/10 bg-white", style: { ...view.fallback, insetInlineStart: `clamp(${(REST.w * unit) / 2}px, ${fraction * 100}%, calc(100% - ${(REST.w * unit) / 2}px))`, translate: isRTL ? '50% -50%' : '-50% -50%', width: REST.w * unit, height: REST.h * unit, background: view.knob } })] })), (0, jsx_runtime_1.jsx)(slider_1.SliderThumb, { "data-adhere-liquid-glass": '', ...tk.attributes, className: "pointer-events-none size-px" })] }), endIcon !== 'none' && (0, jsx_runtime_1.jsx)(Icon_1.Icon, { "data-adhere-liquid-glass": '', ...tk.attributes, dir: effectiveDir, name: endIcon, size: iconSize, className: "relative z-10" })] })] }));
 }
 exports.default = RangeSlider;

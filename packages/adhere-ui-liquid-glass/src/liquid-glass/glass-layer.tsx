@@ -43,6 +43,7 @@
 // MIT — https://github.com/bilalgursen/liquid-glass
 
 import { useGlassTokens, type GlassTokenValues } from '../theme/context'
+import { useDirection } from '../theme/direction'
 import { finite, tune } from '../theme/engine'
 import { isValidElement, useMemo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 
@@ -156,6 +157,7 @@ export type GlassOptics = {
 }
 
 export type GlassLayerProps = {
+  dir?: 'ltr' | 'rtl'
   /** @internal Tokens of the element owning this canvas. */
   glassTokens?: GlassTokenValues
   /** Which glass (see glass-surface.tsx): `liquid`, `frosted`, `hybrid` or `clear`. Default: the nearest GlassSurfaceProvider's, else `liquid`. Only clear glass has a face of its own, and `tint`, `blur` and `optics` are then the face's own. */
@@ -340,7 +342,8 @@ ${TEMPO_CSS}
 [data-glass-host][data-glass-ready]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* Focus as an outline: the reset above clears box-shadow, focus rings included, and forced colors draws no shadows. Unlayered, so it beats a host's outline-none. */
 [data-glass-host]:focus-visible{outline:var(--lg-control-outline-width,calc(2 * var(--lg-unit,1px))) solid var(--lg-control-outline,#3291FF);outline-offset:calc(2 * var(--lg-unit,1px))}
-@keyframes glass-marquee{to{transform:translateX(-50%)}}
+@keyframes glass-marquee{to{transform:translateX(var(--glass-marquee-shift,-50%))}}
+[data-glass-marquee]:dir(rtl){--glass-marquee-shift:50%}
 [data-glass-marquee]{animation:glass-marquee var(--glass-marquee-duration,5s) linear infinite}
 /* Swapped labels and icons rise from a soft blur; a check draws itself in. */
 @keyframes glass-in{from{opacity:0;filter:blur(calc(3 * var(--lg-unit,1px)));transform:translateY(calc(4 * var(--lg-unit,1px)))}}
@@ -401,7 +404,8 @@ export function useGlassTempo(own?: GlassTempo): GlassTempo {
   return useSyncExternalStore(onGlassTempo, () => tempoOf(own), () => own ?? 'default')
 }
 
-export function GlassSwap({ children }: { children?: ReactNode }): ReactNode {
+export function GlassSwap({ children, dir }: { children?: ReactNode; dir?: 'ltr' | 'rtl' }): ReactNode {
+  const { dir: effective, isRTL } = useDirection(dir)
   const theme = useGlassTokens('GlassSwap')
   const layer = theme.glassPhysics?.layer
   const [shown, setShown] = useState({ look: children, turn: 0 })
@@ -409,14 +413,18 @@ export function GlassSwap({ children }: { children?: ReactNode }): ReactNode {
   const many = Array.isArray(children)
   // (Derived during render: the new look is on the screen in the same paint as the change.)
   if (!many && !sameLook(shown.look, children)) setShown({ look: children, turn: shown.turn + 1 })
-  if (theme.motion === false) return children
-  if (many) return <>{children.map((child, i) => <GlassSwap key={i}>{child}</GlassSwap>)}</>
-  if (shown.turn === 0 || children === null || children === undefined || typeof children === 'boolean') return children
-  if (typeof children === 'string' || typeof children === 'number') {
+  const textOnly = typeof children === 'string' || typeof children === 'number'
+  const initial = dir || (effective && textOnly) ? <span dir={effective}>{children}</span> : children
+  if (theme.motion === false) return initial
+  if (many) return <>{children.map((child, i) => <GlassSwap key={i} dir={dir}>{child}</GlassSwap>)}</>
+  if (shown.turn === 0 || children === null || children === undefined || typeof children === 'boolean') return initial
+  if (textOnly) {
     const text = String(children)
+    // Keep joined letters in a single shaping run.
+    if (isRTL || /\p{Script=Arabic}/u.test(text)) return <span key={shown.turn} dir={effective} data-glass-in="">{text}</span>
     return (
       <>
-        <span key={shown.turn} aria-hidden>
+        <span key={shown.turn} dir={effective} aria-hidden>
           {Array.from(text, (char, i) => (
             <span key={i} data-glass-letter="" style={{
               '--glass-c': i,
@@ -432,7 +440,7 @@ export function GlassSwap({ children }: { children?: ReactNode }): ReactNode {
     )
   }
   return (
-    <span key={shown.turn} data-glass-in="" style={{ display: 'inline-flex', '--glass-swap-time': layer?.swapMs == null ? undefined : `${finite(layer.swapMs, 380)}ms` } as CSSProperties}>
+    <span key={shown.turn} dir={effective} data-glass-in="" style={{ display: 'inline-flex', '--glass-swap-time': layer?.swapMs == null ? undefined : `${finite(layer.swapMs, 380)}ms` } as CSSProperties}>
       {children}
     </span>
   )
@@ -460,8 +468,9 @@ export const GLASS_REVEAL = 'duration-[320ms] ease-[cubic-bezier(0.4,0,0.6,1)] m
  * context): a GlassSwap builds what it holds anew when that is given something else, and a face
  * built anew has nothing to change from.
  */
-export function GlassReveal({ word, shown, keep = false, children }: { word: ReactNode; shown: boolean; keep?: boolean; children?: ReactNode }) {
+export function GlassReveal({ word, shown, keep = false, children, dir }: { dir?: 'ltr' | 'rtl'; word: ReactNode; shown: boolean; keep?: boolean; children?: ReactNode }) {
   const theme = useGlassTokens('GlassReveal')
+  const { dir: effective } = useDirection(dir)
   const duration = theme.motion === false ? 0 : theme.glassPhysics?.layer?.revealMs
   const transitionDuration = duration == null ? undefined : `${finite(duration, 320)}ms`
   const text = useRef<HTMLSpanElement>(null)
@@ -487,7 +496,7 @@ export function GlassReveal({ word, shown, keep = false, children }: { word: Rea
     // How open it is: 1 when shown, or when the page says so (`--glass-open`).
     const open = `max(var(--glass-open, 0), ${shown ? 1 : 0})`
     return (
-      <span className="inline-flex items-center">
+      <span dir={effective} className="inline-flex items-center">
         {children}
         {/* (Until the word is measured it is as wide as it is, or not there: right from the first paint.) */}
         {/* (`interpolate-size: numeric-only`: once measured, the width goes from `auto` to a number. On a page that sets `interpolate-size: allow-keywords` that is a transition, from the whole word to none: a closed button opened and shut by itself as the page loaded.) */}
@@ -508,7 +517,7 @@ export function GlassReveal({ word, shown, keep = false, children }: { word: Rea
   const unseen = wide || shown ? '' : 'w-0'
   const fade = `col-start-1 row-start-1 transition-opacity ${GLASS_REVEAL}`
   return (
-    <span className={`relative grid items-center overflow-hidden [interpolate-size:numeric-only] transition-[width] ${GLASS_REVEAL}`} style={{ transitionDuration, width: wide && (shown ? wide.word : wide.icon) }}>
+    <span dir={effective} className={`relative grid items-center overflow-hidden [interpolate-size:numeric-only] transition-[width] ${GLASS_REVEAL}`} style={{ transitionDuration, width: wide && (shown ? wide.word : wide.icon) }}>
       <span aria-hidden={!shown} className={`block ${fade} ${unseen}`} style={{ transitionDuration, opacity: shown ? 1 : 0 }}>
         <span ref={text} className="block w-max whitespace-nowrap">
           {word}
@@ -564,6 +573,7 @@ export function GlassStyles() {
 }
 
 export function GlassLayer({
+  dir,
   glassTokens,
   material: ownMaterial,
   droplet = 'none',
@@ -621,6 +631,7 @@ export function GlassLayer({
   // Over text the glass covers more, unless its owner says how much (see OVER_TEXT).
   const covers = !surfaced && ownTint === undefined && theme.glassTint === undefined && config.blur === undefined && optics?.dark?.tint === undefined
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const { direction, dir: effectiveDir } = useDirection(dir, canvasRef)
   // The host keeps its original classes while WebGL loads, is absent, or loses its context.
   // Limit these fallbacks to configured values and release them when a token is removed.
   useEffect(() => {
@@ -659,7 +670,8 @@ export function GlassLayer({
   // Tint, frost and optics are read on every frame: changing them redraws, never rebuilds.
   const tuneRef = useRef({ tint, blur, covers, optics, restHeight, surfaced, surfacedDark, floating, amount, dye, adaptive, squircle })
   tuneRef.current = { tint, blur, covers, optics, restHeight, surfaced, surfacedDark, floating, amount, dye, adaptive, squircle }
-  const pokeRef = useRef<(() => void) | null>(null)
+  const pokeRef = useRef<((directionChanged?: boolean) => void) | null>(null)
+  useLayoutEffect(() => pokeRef.current?.(true), [direction])
   useEffect(() => pokeRef.current?.(), [config, droplet, tint, blur, covers, optics, restHeight, surfaced, surfacedDark, floating, amount, dye, adaptive, squircle])
   // A pulse plays when the value changes, never for the one the glass was mounted with.
   const pulseRef = useRef<(() => void) | null>(null)
@@ -780,6 +792,8 @@ export function GlassLayer({
       style.setProperty('--glass-drop-size', size.toFixed(3))
       style.setProperty('--glass-drop-out', out.toFixed(3))
     }
+    // Simulate in inline coordinates. Convert to physical offsets only for drawing.
+    let inlineSign = 1
     let budPull = 0
     /** A droplet above the host (`data-glass-drop="above"`): how far over the host's top the body reaches while they are one. */
     let budRise = 0
@@ -983,10 +997,11 @@ export function GlassLayer({
           // (Or the one that stands outside the host, over it or beside it: a row of one, let out of that end of the body.)
           const lone = marked.length === 1 ? marked[0].dataset.glassDrop : ''
           const over = lone === 'above' || lone === 'beside'
+          inlineSign = !over && (canvas.dir || style.direction) === 'rtl' ? -1 : 1
           buds =
             marked.length > 1 || over
               ? marked
-                  .map((el) => ({ x: el.offsetLeft + host.clientLeft + el.offsetWidth / 2 - w / 2, y: el.offsetTop + host.clientTop + el.offsetHeight / 2 - h / 2, r: el.offsetWidth / 2, el }))
+                  .map((el) => ({ x: inlineSign * (el.offsetLeft + host.clientLeft + el.offsetWidth / 2 - w / 2), y: el.offsetTop + host.clientTop + el.offsetHeight / 2 - h / 2, r: el.offsetWidth / 2, el }))
                   .sort((a, b) => a.x - b.x)
                   .slice(0, 4)
               : []
@@ -1182,11 +1197,11 @@ export function GlassLayer({
               const d = Math.min(budSprings[i]?.x ?? 0, 1 + settings.current.physics.bud.overshoot)
               const size = lerp(settings.current.physics.bud.seed, 1, smooth(0, Math.min(1, settings.current.physics.bud.grown + i * settings.current.physics.bud.grownStep), d))
               const x = lerp(lerp(buds[0].x, b.x, clamp(settings.current.physics.bud.from)), b.x, d)
-              ride(i, x - b.x, size, clamp(d))
+              ride(i, inlineSign * (x - b.x), size, clamp(d))
               if (d <= 0.001) return []
               const soft = sh * settings.current.physics.bud.softness * smooth(0, 0.15, d) * (1 - smooth(0.8, 1, d))
               // On its way in a droplet is let go of sooner: its bridge would swell the body's end.
-              return [{ x, y: b.y + rise / 2, r: b.r * size, k: soft * (1 - 0.6 * closing) }]
+              return [{ x: inlineSign * x, y: b.y + rise / 2, r: b.r * size, k: soft * (1 - 0.6 * closing) }]
             })
         // Glass whose sizes and colours are read again (the first time too) may take both its pictures in
         // one draw, what lies behind it and then what surrounds it: the second walk of the page is told
@@ -1206,12 +1221,12 @@ export function GlassLayer({
           hy: hy * py + rise / 2,
           radius,
           corners: each,
-          bodyX: (-pull / 2) * k * px + (sideways * aside) / 2,
+          bodyX: inlineSign * (-pull / 2) * k * px + (sideways * aside) / 2,
           droplets,
           droplet:
             !row && t > 0.001
               ? {
-                  x: dropX * px,
+                  x: inlineSign * dropX * px,
                   r: hy * py,
                   k: lerp(bridge, Math.min(bridge, 4 * dip), closing),
                 }
@@ -1475,8 +1490,8 @@ export function GlassLayer({
       engine.wake()
     }
     let shownTheme = settings.current.theme
-    pokeRef.current = () => {
-      if (shownTheme !== settings.current.theme) {
+    pokeRef.current = (directionChanged) => {
+      if (directionChanged || shownTheme !== settings.current.theme) {
         shownTheme = settings.current.theme
         page.stale = true
         view.around = 'changed'
@@ -1566,7 +1581,7 @@ export function GlassLayer({
     mo.observe(host, {
       childList: true,
       attributes: true,
-      attributeFilter: ['class', 'disabled', 'aria-pressed', 'aria-checked', 'aria-selected', 'aria-expanded', 'data-state'],
+      attributeFilter: ['dir', 'class', 'disabled', 'aria-pressed', 'aria-checked', 'aria-selected', 'aria-expanded', 'data-state'],
     })
     // A scroll never changes the glass: sizes and colours are not read again. When it is the page
     // that scrolls, the glass and what lies behind it go by together (`scrolled`). A box that
@@ -1647,6 +1662,7 @@ export function GlassLayer({
       <GlassStyles />
       <canvas
         ref={canvasRef}
+        dir={effectiveDir}
         aria-hidden
         style={{ position: 'absolute', zIndex: -1, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }}
       />

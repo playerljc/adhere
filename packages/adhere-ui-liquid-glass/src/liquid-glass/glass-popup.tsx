@@ -59,8 +59,11 @@
 // COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
 
 import { useGlassTokens, type GlassTokenValues } from '../theme/context'
+import { DirectionScope, useDirection } from '../theme/direction'
+import type { GlassDirection } from '../theme/types'
 import { finite, tune, type GlassPhysics } from '../theme/engine'
-import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
+import { mergeProps } from '@ui-sdk/react/primitive'
+import { Children, createContext, useContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
 
 import { drawAround, drawDom, isSame, noting } from './dom-snapshot'
 import { resolvePhysics, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
@@ -1801,7 +1804,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
       if (isOpen()) view.visible = true
       dirty()
     })
-    mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-open', 'data-closed', 'data-ending-style', 'data-side', 'style'] })
+    mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-open', 'data-closed', 'data-ending-style', 'data-side', 'dir', 'style'] })
     const ro = new ResizeObserver(dirty)
     ro.observe(el)
     const io = new IntersectionObserver((entries) => {
@@ -1898,6 +1901,40 @@ export const OVER_EDGE = 'data-[side=bottom]:[transform:translateY(calc(var(--an
 
 export const GlassPopupContext = createContext<GlassPopup | null>(null)
 
+// An SDK popup can move to a Portal. Read inherited DOM direction at the trigger's
+// parent, not at the destination or from text-specific dir on the trigger itself.
+const PopupTriggerRef = createContext<RefObject<HTMLElement | null> | undefined>(undefined)
+
+export function PopupDirectionScope({ dir, children }: { dir?: string; children?: ReactNode }) {
+  const trigger = useRef<HTMLElement>(null)
+  return (
+    <DirectionScope dir={dir}>
+      <PopupTriggerRef.Provider value={trigger}>{children}</PopupTriggerRef.Provider>
+    </DirectionScope>
+  )
+}
+
+export function usePopupTriggerProps<T extends { dir?: string }>(props: T) {
+  const trigger = useContext(PopupTriggerRef)
+  const { dir } = useDirection(props.dir)
+  return { ...props, dir: props.dir ?? dir, ref: mergeProps({ ref: trigger }, props).ref }
+}
+
+export function usePopupDirection(own?: string, anchor?: RefObject<Element | null>): GlassDirection {
+  const trigger = useContext(PopupTriggerRef)
+  const parent = useMemo(() => ({ get current() { return trigger?.current?.parentElement ?? null } }), [trigger])
+  return useDirection(own, anchor ?? parent).direction
+}
+
+export function usePopupPlacement(own?: string, padding?: number, anchor?: RefObject<Element | null>): { dir: GlassDirection; arrowPadding?: number } {
+  const dir = usePopupDirection(own, anchor)
+  // UI SDK 0.1.0-beta.13 omits direction from its placement cache. These panels
+  // have no arrow, so switch between default and zero arrow clearance to refresh
+  // an open panel without moving focus or re-mounting its content.
+  const arrowPadding = dir === 'ltr' ? padding : padding === 0 ? undefined : 0
+  return { dir, arrowPadding }
+}
+
 const canvasStyle = { position: 'absolute', zIndex: -1, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 } as const
 
 /** The surface's share of the glass: the first child of the popup's content. */
@@ -1934,11 +1971,12 @@ export function GlassPopupAnchor({ popup }: { popup: GlassPopup }) {
  * The label of a morphing control, coming back letter by letter the moment the surface is back in,
  * with the control's swell. `delay` (seconds) starts it that much later. Read aloud as one string.
  */
-export function GlassPopupText({ children, delay = 0, className }: { children: string; delay?: number; className?: string }) {
+export function GlassPopupText({ children, delay = 0, className, dir }: { children: string; delay?: number; className?: string; dir?: 'ltr' | 'rtl' }) {
+  const { dir: textDir, isRTL } = useDirection(dir)
   const tokens = useGlassTokens('GlassPopupText')
   const letter = tokens.glassPhysics?.popup?.letter
   return (
-    <span className={className} style={{
+    <span dir={textDir} className={className} style={{
       color: tokens.colorText, fontSize: tokens.cssLength(tokens.fontSize),
       '--lg-char-duration': tokens.motion === false ? '0s' : letter?.duration == null ? undefined : `${finite(letter.duration, LETTER.duration, 0, 10)}s`,
       '--lg-char-gap': tokens.motion === false ? '0s' : letter?.gap == null ? undefined : `${finite(letter.gap, LETTER.gap, 0, 10)}s`,
@@ -1946,7 +1984,7 @@ export function GlassPopupText({ children, delay = 0, className }: { children: s
     } as CSSProperties}>
       <span className="sr-only">{children}</span>
       <span aria-hidden style={{ '--glass-at': `${delay}s` } as CSSProperties}>
-        {Array.from(children, (char, i) => (
+        {(isRTL || /\p{Script=Arabic}|\p{Mark}/u.test(children) ? [children] : Array.from(children)).map((char, i) => (
           <span key={i} data-glass-char="" style={{ '--glass-c': i } as CSSProperties}>
             {char}
           </span>

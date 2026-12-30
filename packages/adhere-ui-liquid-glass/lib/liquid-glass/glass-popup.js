@@ -2,6 +2,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.spellLabel = exports.GlassPopupContext = exports.OVER_EDGE = exports.OVER_CENTER = exports.surfaceCard = void 0;
+exports.PopupDirectionScope = PopupDirectionScope;
+exports.usePopupTriggerProps = usePopupTriggerProps;
+exports.usePopupDirection = usePopupDirection;
+exports.usePopupPlacement = usePopupPlacement;
 exports.GlassPopupSurface = GlassPopupSurface;
 exports.GlassPopupAnchor = GlassPopupAnchor;
 exports.GlassPopupText = GlassPopupText;
@@ -65,7 +69,9 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 // Without WebGL2 the surface is a plain frosted panel and the anchor keeps its CSS look.
 // COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
 const context_1 = require("../theme/context");
+const direction_1 = require("../theme/direction");
 const engine_1 = require("../theme/engine");
+const primitive_1 = require("@ui-sdk/react/primitive");
 const react_1 = require("react");
 const dom_snapshot_1 = require("./dom-snapshot");
 const engine_2 = require("./engine");
@@ -1864,7 +1870,7 @@ function createMorph(matchWidth, opening, from, initial, initialSurface) {
                 view.visible = true;
             dirty();
         });
-        mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-open', 'data-closed', 'data-ending-style', 'data-side', 'style'] });
+        mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-open', 'data-closed', 'data-ending-style', 'data-side', 'dir', 'style'] });
         const ro = new ResizeObserver(dirty);
         ro.observe(el);
         const io = new IntersectionObserver((entries) => {
@@ -1949,6 +1955,31 @@ exports.OVER_CENTER = '[position-try-fallbacks:none]! data-[side=bottom]:-transl
  */
 exports.OVER_EDGE = 'data-[side=bottom]:[transform:translateY(calc(var(--anchor-height)*-1))] data-[side=top]:[transform:translateY(var(--anchor-height))]';
 exports.GlassPopupContext = (0, react_1.createContext)(null);
+// An SDK popup can move to a Portal. Read inherited DOM direction at the trigger's
+// parent, not at the destination or from text-specific dir on the trigger itself.
+const PopupTriggerRef = (0, react_1.createContext)(undefined);
+function PopupDirectionScope({ dir, children }) {
+    const trigger = (0, react_1.useRef)(null);
+    return ((0, jsx_runtime_1.jsx)(direction_1.DirectionScope, { dir: dir, children: (0, jsx_runtime_1.jsx)(PopupTriggerRef.Provider, { value: trigger, children: children }) }));
+}
+function usePopupTriggerProps(props) {
+    const trigger = (0, react_1.useContext)(PopupTriggerRef);
+    const { dir } = (0, direction_1.useDirection)(props.dir);
+    return { ...props, dir: props.dir ?? dir, ref: (0, primitive_1.mergeProps)({ ref: trigger }, props).ref };
+}
+function usePopupDirection(own, anchor) {
+    const trigger = (0, react_1.useContext)(PopupTriggerRef);
+    const parent = (0, react_1.useMemo)(() => ({ get current() { return trigger?.current?.parentElement ?? null; } }), [trigger]);
+    return (0, direction_1.useDirection)(own, anchor ?? parent).direction;
+}
+function usePopupPlacement(own, padding, anchor) {
+    const dir = usePopupDirection(own, anchor);
+    // UI SDK 0.1.0-beta.13 omits direction from its placement cache. These panels
+    // have no arrow, so switch between default and zero arrow clearance to refresh
+    // an open panel without moving focus or re-mounting its content.
+    const arrowPadding = dir === 'ltr' ? padding : padding === 0 ? undefined : 0;
+    return { dir, arrowPadding };
+}
 const canvasStyle = { position: 'absolute', zIndex: -1, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 };
 /** The surface's share of the glass: the first child of the popup's content. */
 function GlassPopupSurface({ popup: morph }) {
@@ -1968,15 +1999,16 @@ function GlassPopupAnchor({ popup }) {
  * The label of a morphing control, coming back letter by letter the moment the surface is back in,
  * with the control's swell. `delay` (seconds) starts it that much later. Read aloud as one string.
  */
-function GlassPopupText({ children, delay = 0, className }) {
+function GlassPopupText({ children, delay = 0, className, dir }) {
+    const { dir: textDir, isRTL } = (0, direction_1.useDirection)(dir);
     const tokens = (0, context_1.useGlassTokens)('GlassPopupText');
     const letter = tokens.glassPhysics?.popup?.letter;
-    return ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: className, style: {
+    return ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, dir: textDir, className: className, style: {
             color: tokens.colorText, fontSize: tokens.cssLength(tokens.fontSize),
             '--lg-char-duration': tokens.motion === false ? '0s' : letter?.duration == null ? undefined : `${(0, engine_1.finite)(letter.duration, LETTER.duration, 0, 10)}s`,
             '--lg-char-gap': tokens.motion === false ? '0s' : letter?.gap == null ? undefined : `${(0, engine_1.finite)(letter.gap, LETTER.gap, 0, 10)}s`,
             '--lg-char-blur': letter?.blur == null ? undefined : tokens.cssLength(`${(0, engine_1.finite)(letter.blur, LETTER.blur, 0, 128)}px`),
-        }, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "sr-only", children: children }), (0, jsx_runtime_1.jsx)("span", { "aria-hidden": true, style: { '--glass-at': `${delay}s` }, children: Array.from(children, (char, i) => ((0, jsx_runtime_1.jsx)("span", { "data-glass-char": "", style: { '--glass-c': i }, children: char }, i))) })] }));
+        }, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "sr-only", children: children }), (0, jsx_runtime_1.jsx)("span", { "aria-hidden": true, style: { '--glass-at': `${delay}s` }, children: (isRTL || /\p{Script=Arabic}|\p{Mark}/u.test(children) ? [children] : Array.from(children)).map((char, i) => ((0, jsx_runtime_1.jsx)("span", { "data-glass-char": "", style: { '--glass-c': i }, children: char }, i))) })] }));
 }
 /** A control's children, each plain text among them in GlassPopupText: its label comes back letter by letter. */
 const spellLabel = (children) => react_1.Children.map(children, (child) => (typeof child === 'string' && child.trim() ? (0, jsx_runtime_1.jsx)(GlassPopupText, { children: child }) : child));

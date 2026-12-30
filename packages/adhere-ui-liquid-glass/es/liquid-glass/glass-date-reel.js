@@ -31,6 +31,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
 // code is the kit's own (DATE_REEL).
 import { tune } from "../theme/engine.js";
 import { useGlassTokens } from "../theme/context.js";
+import { useDirection } from "../theme/direction.js";
 import { useIntl } from "../intl.js";
 import { formSizes } from "../theme/formSizes.js";
 import { DateInput, DateInputSegment, createDateInputController } from '@ui-sdk/react/date-input';
@@ -295,7 +296,7 @@ function specOf(segment, locale, step, years, am, pm) {
         label: (v) => (twoDigits ? pad2(v) : String(v)),
     };
 }
-export function GlassDateReel({ mode = 'datetime', value, defaultValue, onValueChange, min, max, hourCycle, locale, unavailable, minuteStep = 1, intro = true, controller, className = '', ...rest }) {
+export function GlassDateReel({ mode = 'datetime', dir, value, defaultValue, onValueChange, min, max, hourCycle, locale, unavailable, minuteStep = 1, intro = true, controller, className = '', ...rest }) {
     const own = useMemo(() => (mode === 'time' ? createTimeInputController() : createDateInputController()), [mode]);
     const ctl = controller ?? own;
     const tokens = useGlassTokens('GlassDateReel');
@@ -315,6 +316,7 @@ export function GlassDateReel({ mode = 'datetime', value, defaultValue, onValueC
     const segmentsRef = useRef([]);
     const invalidRef = useRef(false);
     const root = useRef(null);
+    const { dir: effectiveDir } = useDirection(dir);
     const [introState, setIntro] = useState(intro ? 'wait' : 'done');
     reels.commit = (type, v) => {
         const next = compose(segmentsRef.current, mode, { [type]: v });
@@ -399,7 +401,7 @@ export function GlassDateReel({ mode = 'datetime', value, defaultValue, onValueC
         invalidRef.current = invalid;
         return _jsx(ReelRow, { segments: segments, disabled: disabled, readOnly: readOnly, reels: reels, locale: names, step: minuteStep, years: years, mode: mode, ctl: ctl, playing: introState === 'play' });
     };
-    return (_jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: root, "data-reel-intro": introState === 'wait' ? '' : undefined, className: `relative inline-flex select-none ${className}`, children: mode === 'time' ? (_jsx(TimeInput, { ...shared, children: render })) : (_jsx(DateInput, { ...shared, granularity: mode === 'date' ? 'day' : 'minute', unavailable: unavailable, children: render })) }));
+    return (_jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: root, dir: effectiveDir, "data-reel-intro": introState === 'wait' ? '' : undefined, className: `relative inline-flex select-none ${className}`, children: mode === 'time' ? (_jsx(TimeInput, { ...shared, children: render })) : (_jsx(DateInput, { ...shared, granularity: mode === 'date' ? 'day' : 'minute', unavailable: unavailable, children: render })) }));
 }
 function ReelRow({ segments, disabled, readOnly, reels, locale, step, years, mode, ctl, playing, }) {
     const tokens = useGlassTokens('GlassDateReel');

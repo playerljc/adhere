@@ -15,6 +15,7 @@
 // kit's engine owns the material. Needs @ui-sdk/core and @ui-sdk/react.
 // Without WebGL2 it is a plain frosted list.
 
+import { DirectionScope, useDirection } from '../theme/direction'
 import { useGlassTokens } from '../theme/context'
 import { useIntl } from '../intl'
 import {
@@ -32,10 +33,10 @@ import {
   SelectValue,
 } from '@ui-sdk/react/select'
 import { matchRanges, matchSegments } from '@ui-sdk/react/text-match'
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import type { GlassTempo } from './engine'
-import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup } from './glass-popup'
+import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup, usePopupPlacement } from './glass-popup'
 import type { GlassSurface } from './glass-surface'
 
 export type GlassSelectOption = {
@@ -47,6 +48,7 @@ export type GlassSelectOption = {
 }
 
 export type GlassSelectProps = {
+  dir?: 'ltr' | 'rtl'
   label: ReactNode
   options: GlassSelectOption[]
   value?: string | null
@@ -75,10 +77,21 @@ const matched = (text: string, query: string) => {
   return ranges.length ? matchSegments(text, ranges).map((s, i) => (s.match ? s.text : <span key={i} className="opacity-60">{s.text}</span>)) : text
 }
 
-export function GlassSelect({ label, options, value, defaultValue, onValueChange, placeholder, search, empty: ownEmpty, disabled, name, tempo, surface, className = '' }: GlassSelectProps) {
+export function GlassSelect(props: GlassSelectProps) {
+  return (
+    <DirectionScope dir={props.dir}>
+      <GlassSelectField {...props} />
+    </DirectionScope>
+  )
+}
+
+function GlassSelectField({ label, options, value, defaultValue, onValueChange, placeholder, search, empty: ownEmpty, disabled, name, tempo, surface, className = '' }: GlassSelectProps) {
   const Intl = useIntl()
   const empty = ownEmpty === undefined ? Intl.get('no_results') : ownEmpty
   const tokens = useGlassTokens('GlassSelect')
+  const host = useRef<HTMLDivElement>(null)
+  const { dir } = useDirection(undefined, host)
+  const placement = usePopupPlacement(undefined, undefined, host)
   const dims = tokens.dimensions
   const popup = useGlassPopup({ glassTokens: tokens, matchWidth: true, tempo, surface })
   const controlled = value !== undefined ? { value } : {}
@@ -147,12 +160,12 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
       disabled={disabled}
       name={name}
     >
-      <div className={`flex w-64 flex-col gap-2 ${className}`} style={{ width: /(^|\s)!?w-/.test(className) ? undefined : tokens.cssLength(tokens.dimensionOverrides?.width) }}>
+      <div ref={host} dir={dir} className={`flex w-64 flex-col gap-2 ${className}`} style={{ width: /(^|\s)!?w-/.test(className) ? undefined : tokens.cssLength(tokens.dimensionOverrides?.width) }}>
         <SelectLabel className="text-sm font-medium text-neutral-900 dark:text-white">{label}</SelectLabel>
         <SelectTrigger
           data-glass-host=""
           style={{ height: tokens.cssLength(tokens.dimensionOverrides?.height ?? tokens.controlHeight ?? dims.height), borderRadius: tokens.cssLength(tokens.borderRadius) }}
-          className="flex h-12 w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 pr-4 pl-5 text-[15px] font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
+          className="flex h-12 w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 pe-4 ps-5 text-[15px] font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
         >
           <GlassPopupAnchor popup={popup} />
           <SelectValue />
@@ -162,6 +175,7 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
         </SelectTrigger>
       </div>
       <SelectContent
+        {...placement}
         data-glass-popup=""
         data-glass-skip=""
         sideOffset={tokens.pixels(dims.popupOffset)}

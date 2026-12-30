@@ -7,6 +7,7 @@ export type GlassTabOption<T extends string> = {
     'aria-label'?: string;
 };
 export type GlassTabsProps<T extends string> = {
+    dir?: 'ltr' | 'rtl';
     options: readonly GlassTabOption<T>[];
     value: T | null;
     onValueChange: (value: T) => void;
@@ -22,5 +23,5 @@ export type GlassTabsProps<T extends string> = {
     highlightClassName?: string;
     className?: string;
 };
-export declare function GlassTabs<T extends string>({ options, value, onValueChange, orientation, name, size, surface, highlightClassName, className, ...aria }: GlassTabsProps<T>): import("react").JSX.Element;
+export declare function GlassTabs<T extends string>({ options, dir, value, onValueChange, orientation, name, size, surface, highlightClassName, className, ...aria }: GlassTabsProps<T>): import("react").JSX.Element;
 export default GlassTabs;

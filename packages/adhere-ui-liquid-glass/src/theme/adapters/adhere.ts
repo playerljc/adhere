@@ -41,3 +41,7 @@ export function useAdhereTokens(context: typeof Context = Context) {
 export function useAdhereMedia(context: typeof Context = Context): AdhereMedia | undefined {
   return useContext(context).media;
 }
+
+export function useAdhereLanguage(context: typeof Context = Context): string | undefined {
+  return useContext(context).intl?.lang;
+}

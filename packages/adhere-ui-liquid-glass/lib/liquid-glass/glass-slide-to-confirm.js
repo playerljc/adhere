@@ -40,6 +40,7 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 // per cent, is on the root as `data-glass-value` (`pullPage` of glass-sweep reads it).
 const engine_1 = require("../theme/engine");
 const context_1 = require("../theme/context");
+const direction_1 = require("../theme/direction");
 const formSizes_1 = require("../theme/formSizes");
 const react_1 = require("react");
 const slider_1 = require("@ui-sdk/react/slider");
@@ -97,8 +98,8 @@ const HOLD_SECONDS = 0.9;
 const HINT_EVERY = 4200;
 /**
  * The label's shimmer (motion-primitives' Text Shimmer, at its defaults): the label is dim, and a
- * band of light reaching `spread` px per letter to either side of its middle crosses it from left
- * to right every `seconds`, from a quarter of the label's width before it to a quarter past it.
+ * band of light reaching `spread` px per letter to either side of its middle crosses it in the
+ * reading direction every `seconds`, from a quarter of the label's width before it to a quarter past it.
  * The reference moves a gradient clipped to the text, which is painted again on every frame. Here
  * the lit label lies under a mask of the band's shape, and the mask and the label move against each
  * other by `reach` % of the label's width to either side (the `75%` in their classes, where they
@@ -142,21 +143,22 @@ const HOME = { omega: 22, zeta: 0.75 };
 // Track height, thumb (inset 4 px), the fill's box (8 px taller on both sides than the thumb),
 // and the boxes that keep both copies of the label aligned.
 const sizes = {
-    sm: { host: 'h-10 text-[13px] [&_svg]:size-4', thumb: 'size-8', fill: 'h-12 w-8', label: 'left-10', copy: 'left-9 h-10' },
-    md: { host: 'h-12 text-sm [&_svg]:size-[18px]', thumb: 'size-10', fill: 'h-14 w-10', label: 'left-12', copy: 'left-11 h-12' },
-    lg: { host: 'h-14 text-[15px] [&_svg]:size-5', thumb: 'size-12', fill: 'h-16 w-12', label: 'left-14', copy: 'left-[52px] h-14' },
-    xl: { host: 'h-24 text-[20px] [&_svg]:size-8', thumb: 'size-[88px]', fill: 'h-[104px] w-[88px]', label: 'left-24', copy: 'left-[92px] h-24' },
+    sm: { host: 'h-10 text-[13px] [&_svg]:size-4', thumb: 'size-8', fill: 'h-12 w-8' },
+    md: { host: 'h-12 text-sm [&_svg]:size-[18px]', thumb: 'size-10', fill: 'h-14 w-10' },
+    lg: { host: 'h-14 text-[15px] [&_svg]:size-5', thumb: 'size-12', fill: 'h-16 w-12' },
+    xl: { host: 'h-24 text-[20px] [&_svg]:size-8', thumb: 'size-[88px]', fill: 'h-[104px] w-[88px]' },
 };
 const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' };
 // The thumb's mark is one stroke of three points: a chevron at 0, a check at 1.
 const CHEVRON = [9.5, 5.5, 16, 12, 9.5, 18.5];
 const CHECK = [4.5, 12.75, 10.5, 18.75, 19.5, 5.25];
-const markPath = (k) => {
-    const p = CHEVRON.map((from, i) => +(0, engine_2.lerp)(from, CHECK[i], k).toFixed(2));
+const markPath = (k, rtl) => {
+    // Mirror the starting arrow only. The final check always retains its normal shape.
+    const p = CHEVRON.map((from, i) => +(0, engine_2.lerp)(rtl && i % 2 === 0 ? 24 - from : from, CHECK[i], k).toFixed(2));
     return `M${p[0]} ${p[1]}L${p[2]} ${p[3]}L${p[4]} ${p[5]}`;
 };
 const Spinner = () => ((0, jsx_runtime_1.jsx)("svg", { ...svg, strokeWidth: "2.5", "data-glass-spin": "", children: (0, jsx_runtime_1.jsx)("path", { d: "M21 12a9 9 0 1 1-6.22-8.56" }) }));
-function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel, successLabel, errorLabel, threshold = 0.9, resetAfter = 0, hint = true, shimmer = true, icon, size = 'md', fillClassName: customFill, fill = true, mirror = false, disabled = false, className = '', }) {
+function GlassSlideToConfirm({ dir, children, onConfirm, onConfirmError, pendingLabel, successLabel, errorLabel, threshold = 0.9, resetAfter = 0, hint = true, shimmer = true, icon, size = 'md', fillClassName: customFill, fill = true, mirror = false, disabled = false, className = '', }) {
     const tokens = (0, context_1.useGlassTokens)('GlassSlideToConfirm');
     const s = sizes[size];
     const dims = tokens.dimensions;
@@ -184,6 +186,7 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
     // Swaps animate only after the first slide, never on page load.
     const [touched, setTouched] = (0, react_1.useState)(false);
     const rootRef = (0, react_1.useRef)(null);
+    const { dir: effectiveDir, isRTL } = (0, direction_1.useDirection)(dir, rootRef);
     const canvasRef = (0, react_1.useRef)(null);
     const controller = (0, react_1.useRef)(null);
     const alive = (0, react_1.useRef)(true);
@@ -214,8 +217,8 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
     // What the gesture reads: always the latest props, without rebuilding the glass.
     // The glass the thumb rests as: under `<GlassSurfaceProvider surface="liquid">` it is the white one.
     const rests = (0, glass_surface_1.useGlassSurface)(undefined, tokens.glassSurface ?? glass_surface_1.DEFAULT_SURFACE);
-    const live = (0, react_1.useRef)({ run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, tokens, motion, clipPath });
-    live.current = { run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, tokens, motion, clipPath };
+    const live = (0, react_1.useRef)({ run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, tokens, motion, clipPath, isRTL });
+    live.current = { run, threshold, hint, disabled, state, fill, mirror, shimmers, rests, tokens, motion, clipPath, isRTL };
     (0, react_1.useEffect)(() => {
         alive.current = true;
         return () => {
@@ -223,7 +226,7 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
         };
     }, []);
     // The thumb's marks are driven by springs: a new state starts them. The shimmer is looked at again too.
-    (0, react_1.useLayoutEffect)(() => controller.current?.wake(), [state, shimmers, disabled, tokens]);
+    (0, react_1.useLayoutEffect)(() => controller.current?.wake(), [state, shimmers, disabled, tokens, isRTL]);
     (0, react_1.useEffect)(() => {
         if (state !== 'success' || !resetAfter)
             return;
@@ -258,6 +261,8 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
         let engine = (0, engine_2.getGlassEngine)();
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
         // Geometry (CSS px): track width and height, thumb diameter and inset, the thumb's travel.
+        // Keep progress, spring velocities and drag distances in logical inline coordinates.
+        let rtl = live.current.isRTL;
         let W = 0;
         let h = 0;
         let d = 0;
@@ -332,8 +337,9 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
             if (!on || !band || !lit)
                 return;
             // The band and the lit label under it move against each other: the label stays where it is.
-            const to = `translateX(${SHIMMER.reach}%)`;
-            const from = `translateX(${-SHIMMER.reach}%)`;
+            const reach = rtl ? -SHIMMER.reach : SHIMMER.reach;
+            const to = `translateX(${reach}%)`;
+            const from = `translateX(${-reach}%)`;
             const timing = { duration: SHIMMER.seconds * 1000, iterations: Infinity };
             bands = [band.animate({ transform: [from, to] }, timing), lit.animate({ transform: [to, from] }, timing)];
         };
@@ -409,9 +415,10 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
             pen.fillRect(0, 0, wide, tall);
             back.save();
             if (fillVeil !== 'hidden') {
-                const ahead = fill.getBoundingClientRect().right - origin.left;
+                const bounds = fill.getBoundingClientRect();
+                const ahead = (rtl ? bounds.left : bounds.right) - origin.left;
                 back.beginPath();
-                back.rect(ahead, -1e4, 2e4, 2e4);
+                back.rect(ahead, -1e4, rtl ? -2e4 : 2e4, 2e4);
                 back.clip();
             }
             back.globalAlpha = Number(label.style.opacity || 1);
@@ -474,15 +481,19 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
             // The membrane: how far the held thumb pushes the track outward, and how wide that bell is.
             const amp = Math.max(0, swell.x) * BULGE * h * (1 + BULGE_SPEED * speed);
             const reach = (BULGE_REACH * d) / 2;
-            thumb.style.translate = `${shown.toFixed(2)}px`;
-            track.style.left = `${(off - lead).toFixed(2)}px`;
-            track.style.right = `${(-stretch).toFixed(2)}px`;
-            fill.style.translate = `${(off + back).toFixed(2)}px`;
-            fill.style.width = `${(Math.max(tailAt, headAt) + d).toFixed(2)}px`;
+            const sign = rtl ? -1 : 1;
+            const fillWidth = Math.max(tailAt, headAt) + d;
+            thumb.style.translate = `${(sign * shown).toFixed(2)}px`;
+            track.style.insetInlineStart = `${(off - lead).toFixed(2)}px`;
+            track.style.insetInlineEnd = `${(-stretch).toFixed(2)}px`;
+            fill.style.translate = `${(sign * (off + back)).toFixed(2)}px`;
+            fill.style.width = `${fillWidth.toFixed(2)}px`;
             // The fill's outline: the tail's pill and the thumb's disc, joined by a bridge that thins as
             // they pull apart. Its long edges rise with the track's bell, a little less.
             const lift = amp * FILL_BULGE;
             if (gap > 0.5 || lift > 0.02) {
+                // Reflect the clip outline in its own box, never the text or the captured page.
+                const px = (offset) => rtl ? fillWidth - offset : offset;
                 const a = tailAt + r;
                 const b = headAt + r;
                 const rise = (at) => lift * Math.exp(-(((at - b) / reach) ** 2));
@@ -492,8 +503,8 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
                 for (let i = 0; i <= steps; i++) {
                     const at = r + ((a - r) * i) / steps;
                     const up = rise(at);
-                    upper += `L${at.toFixed(1)} ${(rim - up).toFixed(2)}`;
-                    lower = `L${at.toFixed(1)} ${(rim + d + up).toFixed(2)}${lower}`;
+                    upper += `L${px(at).toFixed(1)} ${(rim - up).toFixed(2)}`;
+                    lower = `L${px(at).toFixed(1)} ${(rim + d + up).toFixed(2)}${lower}`;
                 }
                 let end = a;
                 let over = '';
@@ -501,17 +512,17 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
                 if (gap > 0.5) {
                     const neck = live.current.tokens.neck;
                     const waist = Math.min((neck?.slope ?? NECK_SLOPE) * gap, (0, engine_2.clamp)(neck?.pinch ?? NECK_PINCH) * r);
-                    const mid = (a + gap / 2).toFixed(1);
+                    const mid = px(a + gap / 2).toFixed(1);
                     const top = (rim + waist).toFixed(2);
                     const low = (rim + d - waist).toFixed(2);
-                    over = `C${mid} ${top} ${mid} ${top} ${b.toFixed(1)} ${(rim - rise(b)).toFixed(2)}`;
-                    under = `C${mid} ${low} ${mid} ${low} ${a.toFixed(1)} ${(rim + d + rise(a)).toFixed(2)}`;
+                    over = `C${mid} ${top} ${mid} ${top} ${px(b).toFixed(1)} ${(rim - rise(b)).toFixed(2)}`;
+                    under = `C${mid} ${low} ${mid} ${low} ${px(a).toFixed(1)} ${(rim + d + rise(a)).toFixed(2)}`;
                     end = b;
                 }
                 const first = rise(r);
                 const last = rise(end);
-                const cap = (by) => `A${r} ${(r + by).toFixed(2)} 0 0 1 `;
-                fill.style.clipPath = `path('M${r} ${(rim - first).toFixed(2)}${upper}${over}${cap(last)}${end.toFixed(1)} ${(rim + d + last).toFixed(2)}${under}${lower}${cap(first)}${r} ${(rim - first).toFixed(2)}Z')`;
+                const cap = (by) => `A${r} ${(r + by).toFixed(2)} 0 0 ${rtl ? 0 : 1} `;
+                fill.style.clipPath = `path('M${px(r)} ${(rim - first).toFixed(2)}${upper}${over}${cap(last)}${px(end).toFixed(1)} ${(rim + d + last).toFixed(2)}${under}${lower}${cap(first)}${px(r)} ${(rim - first).toFixed(2)}Z')`;
                 shaped = true;
             }
             else if (shaped) {
@@ -534,7 +545,8 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
             const width = W - off + lead + stretch;
             if (amp > 0.02 && width - h > 1) {
                 const R = h / 2;
-                const centre = pad + shown + d / 2 - off + lead;
+                const distance = pad + shown + d / 2 - off + lead;
+                const centre = rtl ? width - distance : distance;
                 const rise = (at) => amp * Math.exp(-(((at - centre) / reach) ** 2));
                 const steps = Math.max(2, Math.round((width - h) / 6));
                 let upper = '';
@@ -555,11 +567,11 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
                 bed.style.clipPath = live.current.clipPath;
                 bulged = false;
             }
-            label.style.translate = `${shift.toFixed(2)}px`;
+            label.style.translate = `${(sign * shift).toFixed(2)}px`;
             label.style.opacity = fade;
             faded = +fade < 0.01;
             // The copy on the fill stays exactly over the label, wherever the fill starts.
-            copy.style.translate = `${(shift - off - back).toFixed(2)}px`;
+            copy.style.translate = `${(sign * (shift - off - back)).toFixed(2)}px`;
             copy.style.opacity = fade;
             status.style.opacity = String(+(0, engine_2.smooth)(0.5, 1, c).toFixed(3));
             const s = +(0, engine_2.clamp)(spin.x).toFixed(3);
@@ -567,7 +579,7 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
             const k = +(0, engine_2.clamp)(morph.x).toFixed(3);
             // How far the check has taken the icon's place.
             const v = +(0, engine_2.clamp)(swap.x).toFixed(3);
-            const next = `${s} ${u} ${k} ${v} ${lensOn}`;
+            const next = `${s} ${u} ${k} ${v} ${lensOn} ${rtl}`;
             if (next !== marks) {
                 marks = next;
                 // Without the glass the success colour comes in a little ahead of the disc's fading, and
@@ -581,7 +593,7 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
                 spinner.style.opacity = String(s);
                 check.style.opacity = String(+((1 - s) * v).toFixed(3));
                 if (ink && checkPath) {
-                    const d = markPath(k);
+                    const d = markPath(k, rtl);
                     ink.setAttribute('d', d);
                     checkPath.setAttribute('d', d);
                 }
@@ -822,7 +834,8 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
                 const padBottom = Math.round(d * 1.1 + 8) + spill;
                 const box = early ?? root.getBoundingClientRect();
                 early = null;
-                const cx = pad + shown + d / 2;
+                const centre = pad + shown + d / 2;
+                const cx = rtl ? W - centre : centre;
                 const gl = engine;
                 return {
                     left: -padX,
@@ -908,7 +921,10 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
             },
         };
         const usable = () => !locked && !root.hasAttribute('data-disabled') && live.current.state === 'idle';
-        const localX = (e) => e.clientX - root.getBoundingClientRect().left;
+        const localX = (e) => {
+            const box = root.getBoundingClientRect();
+            return rtl ? box.right - e.clientX : e.clientX - box.left;
+        };
         const onMove = (e) => {
             if (input !== 'drag' || e.pointerId !== finger)
                 return;
@@ -944,9 +960,9 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
             if (e.button !== 0 || input === 'drag' || !usable())
                 return;
             const at = localX(e);
-            const left = pad + x.x;
+            const start = pad + x.x;
             // Only the thumb starts a slide: a press elsewhere on the track does nothing.
-            if (at < left - 10 || at > left + d + 10)
+            if (at < start - 10 || at > start + d + 10)
                 return;
             nudged = true;
             // The press focuses the slider, as one on a native range does (the browser would focus what is under it).
@@ -1020,7 +1036,17 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
                 wake();
             },
             wake: () => {
-                if (live.current.disabled && !arrived && !reopening) {
+                const flipped = rtl !== live.current.isRTL;
+                if (flipped) {
+                    rtl = live.current.isRTL;
+                    bands.forEach((one) => one.cancel());
+                    bands = [];
+                    shimmering = false;
+                    early = null;
+                    forgetLit();
+                    view.dirty = true;
+                }
+                if ((live.current.disabled || flipped) && !arrived && !reopening) {
                     if (finger !== -1 && root.hasPointerCapture(finger))
                         root.releasePointerCapture(finger);
                     finger = -1;
@@ -1029,6 +1055,14 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
                     input = 'none';
                     setValue(0);
                     locked = false;
+                    if (flipped) {
+                        x.x = x.v = tail.x = tail.v = dragGoal = 0;
+                        swell.x = swell.v = press.x = press.v = 0;
+                    }
+                }
+                if (flipped) {
+                    measure();
+                    write();
                 }
                 syncShimmer();
                 wake();
@@ -1109,18 +1143,14 @@ function GlassSlideToConfirm({ children, onConfirm, onConfirmError, pendingLabel
         lastStatus.current = statusText;
     const centered = 'absolute flex items-center justify-center overflow-hidden px-2';
     const stacked = 'absolute inset-0 flex items-center justify-center opacity-0';
-    return ((0, jsx_runtime_1.jsxs)(slider_1.Slider, { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: rootRef, value: value, onValueChange: (next, details) => {
+    return ((0, jsx_runtime_1.jsxs)(slider_1.Slider, { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: rootRef, dir: effectiveDir, value: value, onValueChange: (next, details) => {
             if (controller.current?.sendTo(next))
                 setValue(next);
             else
                 details.cancel();
-        }, step: 10, largeStep: 20, 
-        // Running or done, it keeps the focus and takes no keys.
-        readOnly: state !== 'idle', disabled: disabled, format: statusText ? () => statusText : undefined, "aria-busy": state === 'pending', "data-glass-host": "", "data-glass-value": "0", style: { height }, "data-state": state, className: `relative isolate block w-full cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full font-medium whitespace-nowrap text-neutral-600 select-none not-data-[touched]:has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#3291FF] data-[readonly]:cursor-default data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 dark:text-neutral-300 ${s.host} ${className}`, children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassStyles, {}), (0, jsx_runtime_1.jsx)(slider_1.SliderThumb, { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-label": children, dir: "ltr", "data-glass-skip": "", 
-                // (`!`: the Slider writes a thumb's place on it, inline.)
-                className: "pointer-events-none inset-0! m-0! size-full [translate:none]!" }), (0, jsx_runtime_1.jsx)("canvas", { ref: canvasRef, "aria-hidden": true, style: { position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 } }), (0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-slide": "track", className: "absolute inset-y-0 right-0 left-0", children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "bed", className: "absolute inset-x-0 -inset-y-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1]", style: { clipPath, insetBlock: tokens.cssLength(-2 * pad), backgroundColor: tokens.trackColor } }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "done", style: fillStyle, className: `absolute inset-0 rounded-full opacity-0 ${fillClassName}` }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "status", className: "absolute top-0 right-full flex h-full items-center pr-3 text-neutral-900 opacity-0 dark:text-white", children: (0, jsx_runtime_1.jsx)("span", { ...swap, children: lastStatus.current }, lastStatus.current) })] }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-slide": "label", style: { left: height, color: failed ? tokens.colorError : tokens.hintColor }, className: `${centered} inset-y-0 right-0 ${s.label} ${failed ? 'text-red-600 dark:text-red-400' : ''}`, children: shimmers ? (
+        }, step: 10, largeStep: 20, readOnly: state !== 'idle', disabled: disabled, format: statusText ? () => statusText : undefined, "aria-busy": state === 'pending', "data-glass-host": "", "data-glass-value": "0", style: { height }, "data-state": state, className: `relative isolate block w-full cursor-grab touch-pan-y [-webkit-tap-highlight-color:transparent] rounded-full font-medium whitespace-nowrap text-neutral-600 select-none not-data-[touched]:has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#3291FF] data-[readonly]:cursor-default data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 dark:text-neutral-300 ${s.host} ${className}`, children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassStyles, {}), (0, jsx_runtime_1.jsx)(slider_1.SliderThumb, { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-label": children, "data-glass-skip": "", className: "pointer-events-none inset-0! m-0! size-full [translate:none]!" }), (0, jsx_runtime_1.jsx)("canvas", { ref: canvasRef, "aria-hidden": true, style: { position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 } }), (0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-slide": "track", className: "absolute inset-0", children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "bed", className: "absolute inset-x-0 -inset-y-2 rounded-full bg-black/[0.06] dark:bg-white/[0.1]", style: { clipPath, insetBlock: tokens.cssLength(-2 * pad), backgroundColor: tokens.trackColor } }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "done", style: fillStyle, className: `absolute inset-0 rounded-full opacity-0 ${fillClassName}` }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "status", style: { insetInlineEnd: '100%' }, className: "absolute top-0 flex h-full items-center pe-3 text-neutral-900 opacity-0 dark:text-white", children: (0, jsx_runtime_1.jsx)("span", { ...swap, children: lastStatus.current }, lastStatus.current) })] }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-slide": "label", style: { insetInlineStart: height, insetInlineEnd: 0, color: failed ? tokens.colorError : tokens.hintColor }, className: `${centered} inset-y-0 ${failed ? 'text-red-600 dark:text-red-400' : ''}`, children: shimmers ? (
                 // The label dim, and over it the same label lit, under a mask shaped like the band of light.
-                // Both wait a band's way off to the left until the shimmer runs (and stay there with reduced motion, where the label is plain).
-                (0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "relative", children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { color: tokens.hintColor }, className: "motion-safe:text-neutral-400 dark:motion-safe:text-neutral-500", children: text }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "band", className: "absolute inset-0 [transform:translateX(-75%)] text-black motion-reduce:hidden dark:text-white", style: bandOf(text.length, tokens.pixels(SHIMMER.spread)), children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "absolute inset-0 [transform:translateX(75%)]", children: text }) })] })) : (text) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-slide": "fill", className: `absolute -top-1 left-1 overflow-hidden rounded-full ${s.fill} ${fillClassName}`, style: { ...fillStyle, clipPath, top: tokens.cssLength(-pad), left: inset, width: thumb, height: tokens.cssLength(diameter + 4 * pad) }, children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "copy", style: { height, left: tokens.cssLength(diameter + pad), top: inset }, className: `${centered} top-1 ${s.copy}`, children: text }) }), (0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-slide": "thumb", style: { width: thumb, height: thumb, top: inset, left: inset }, className: `absolute top-1 left-1 z-40 flex items-center justify-center text-neutral-900 transition-colors duration-150 ${fill ? '[[data-glass-traveling]_&]:text-[color:var(--glass-slide-ink)]' : 'dark:[[data-glass-traveling]_&]:text-white'} [[data-glass-moving][data-state=idle][data-glass-tone=dark]:not([data-glass-traveling])_&]:text-white [&_svg]:shrink-0 ${s.thumb}`, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "disc", className: `absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.14),0_3px_8px_rgb(0_0_0/0.12)] [[data-glass-moving]_&]:opacity-0` }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "mark", className: `relative flex ${mirror ? MARK_GLOW : ''}`, children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "glyph", className: "flex", children: icon ?? ((0, jsx_runtime_1.jsx)("svg", { ...svg, strokeWidth: "2.25", children: (0, jsx_runtime_1.jsx)("path", { "data-glass-slide": "ink", d: markPath(0) }) })) }) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "spinner", className: stacked, children: (0, jsx_runtime_1.jsx)(Spinner, {}) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "check", className: `${stacked} text-[color:var(--glass-slide-ink)]`, children: (0, jsx_runtime_1.jsx)("svg", { ...svg, strokeWidth: icon ? 2.5 : 2.25, children: (0, jsx_runtime_1.jsx)("path", { d: markPath(1) }) }) })] }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "status", className: "sr-only", children: statusText || (failed ? (errorLabel ?? '') : '') })] }));
+                // Both wait off the label until the shimmer runs.
+                (0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "relative", children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, style: { color: tokens.hintColor }, className: "motion-safe:text-neutral-400 dark:motion-safe:text-neutral-500", children: text }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "band", className: "absolute inset-0 [transform:translateX(-75%)] text-black motion-reduce:hidden dark:text-white", style: bandOf(text.length, tokens.pixels(SHIMMER.spread)), children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "absolute inset-0 [transform:translateX(75%)]", children: text }) })] })) : (text) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-slide": "fill", className: `absolute overflow-hidden rounded-full ${s.fill} ${fillClassName}`, style: { ...fillStyle, clipPath, top: tokens.cssLength(-pad), insetInlineStart: inset, width: thumb, height: tokens.cssLength(diameter + 4 * pad) }, children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "copy", style: { height, insetInlineStart: tokens.cssLength(diameter + pad), top: inset }, className: centered, children: text }) }), (0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-slide": "thumb", style: { width: thumb, height: thumb, top: inset, insetInlineStart: inset }, className: `absolute z-40 flex items-center justify-center text-neutral-900 transition-colors duration-150 ${fill ? '[[data-glass-traveling]_&]:text-[color:var(--glass-slide-ink)]' : 'dark:[[data-glass-traveling]_&]:text-white'} [[data-glass-moving][data-state=idle][data-glass-tone=dark]:not([data-glass-traveling])_&]:text-white [&_svg]:shrink-0 ${s.thumb}`, children: [(0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "disc", className: `absolute inset-0 rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.14),0_3px_8px_rgb(0_0_0/0.12)] [[data-glass-moving]_&]:opacity-0` }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "mark", className: `relative flex ${mirror ? MARK_GLOW : ''}`, children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "glyph", className: "flex", children: icon != null ? (0, jsx_runtime_1.jsx)(direction_1.DirectionScope, { dir: dir, children: icon }) : ((0, jsx_runtime_1.jsx)("svg", { "data-adhere-liquid-glass": '', ...tokens.attributes, ...svg, strokeWidth: "2.25", className: "[[data-glass-value]:not([data-glass-moving])_&]:text-[#171717]", children: (0, jsx_runtime_1.jsx)("path", { "data-glass-slide": "ink", d: markPath(0, isRTL) }) })) }) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "spinner", className: stacked, children: (0, jsx_runtime_1.jsx)(Spinner, {}) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-slide": "check", className: `${stacked} text-[color:var(--glass-slide-ink)]`, children: (0, jsx_runtime_1.jsx)("svg", { ...svg, strokeWidth: icon ? 2.5 : 2.25, children: (0, jsx_runtime_1.jsx)("path", { d: markPath(1, isRTL) }) }) })] }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, role: "status", className: "sr-only", children: statusText || (failed ? (errorLabel ?? '') : '') })] }));
 }
 exports.default = GlassSlideToConfirm;

@@ -42,6 +42,7 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
 //   </Field>
 import { finite, tune } from "../theme/engine.js";
 import { componentOptics } from "../theme/components.js";
+import { DirectionScope, useDirection } from "../theme/direction.js";
 import { useGlassTokens } from "../theme/context.js";
 import { useIntl } from "../intl.js";
 import { sizeSuffix } from "../theme/formSizes.js";
@@ -129,7 +130,10 @@ function now(animation) {
     return animation;
 }
 const Cross = () => (_jsx("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.25, strokeLinecap: "round", "aria-hidden": true, children: _jsx("path", { d: "M7 7l10 10M17 7 7 17" }) }));
-export function GlassInput({ size = 'md', start, end, clearable = true, clearLabel: ownClearLabel, shake: ownShake, material: ownMaterial, surface, tint: ownTint, blur: ownBlur, optics, className = '', inputClassName = '', controller, value, defaultValue, onValueChange, disabled, readOnly, ...rest }) {
+export function GlassInput(props) {
+    return (_jsx(DirectionScope, { dir: props.dir === 'auto' ? undefined : props.dir, children: _jsx(GlassInputField, { ...props }) }));
+}
+function GlassInputField({ size = 'md', start, end, clearable = true, clearLabel: ownClearLabel, shake: ownShake, material: ownMaterial, surface, tint: ownTint, blur: ownBlur, optics, className = '', inputClassName = '', controller, value, defaultValue, onValueChange, disabled, readOnly, ...rest }) {
     const Intl = useIntl();
     const clearLabel = ownClearLabel === undefined ? Intl.get('clear') : ownClearLabel;
     const tokens = useGlassTokens('GlassInput');
@@ -171,6 +175,7 @@ export function GlassInput({ size = 'md', start, end, clearable = true, clearLab
     // Inside UI SDK's Field the whole Field shakes, its label and its message with the field, as the
     // card around Lué's field does; alone, the field.
     const host = useRef(null);
+    const { dir } = useDirection(rest.dir, host);
     useEffect(() => {
         const glass = host.current;
         const input = glass?.querySelector('input');
@@ -205,23 +210,24 @@ export function GlassInput({ size = 'md', start, end, clearable = true, clearLab
     }, [shake, tokens.motion, tokens.shake, pixels]);
     // Your width, or 288px.
     const width = /(^|\s)!?(w-|max-w-full)/.test(className) ? '' : 'w-72 max-w-full';
-    return (_jsxs(InputGroup, { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: host, "data-glass-host": "", style: { width: width ? tokens.cssLength(tokens.dimensionOverrides?.width) : undefined, height: h, paddingLeft: pad, paddingRight: pad, borderRadius: tokens.cssLength(tokens.borderRadius) }, className: `group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${fallback[material]} ${className}`, children: [_jsx(GlassLayer, { glassTokens: tokens, material: material, surface: made, tint: tint, blur: blur, swell: false, droplet: clearable ? (out ? 'apart' : 'merged') : 'none', optics: glass }), start && _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex shrink-0 items-center whitespace-nowrap opacity-60 select-none", children: start }), _jsx(Input, { "data-adhere-liquid-glass": '', ...tokens.attributes, controller: field, value: value, defaultValue: defaultValue, disabled: disabled, readOnly: readOnly, onValueChange: (next, details) => {
+    return (_jsxs(InputGroup, { "data-adhere-liquid-glass": '', ...tokens.attributes, dir: dir, ref: host, "data-glass-host": "", style: { width: width ? tokens.cssLength(tokens.dimensionOverrides?.width) : undefined, height: h, paddingInline: pad, borderRadius: tokens.cssLength(tokens.borderRadius) }, className: `group/glass relative inline-flex shrink-0 cursor-text items-center gap-2 rounded-full has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-40 ${s.text} ${s.icon} ${width} ${fallback[material]} ${className}`, children: [_jsx(GlassLayer, { glassTokens: tokens, material: material, surface: made, tint: tint, blur: blur, swell: false, droplet: clearable ? (out ? 'apart' : 'merged') : 'none', optics: glass }), start && _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex shrink-0 items-center whitespace-nowrap opacity-60 select-none", children: start }), _jsx(Input, { "data-adhere-liquid-glass": '', ...tokens.attributes, controller: field, value: value, defaultValue: defaultValue, disabled: disabled, readOnly: readOnly, onValueChange: (next, details) => {
                     onValueChange?.(next, details);
                     queueMicrotask(() => setTyped(field.getValue() !== ''));
-                }, className: `h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/50 disabled:cursor-not-allowed ${inputClassName}`, ...rest }), end && _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex shrink-0 items-center whitespace-nowrap opacity-60 select-none", children: end }), clearable && (_jsxs(_Fragment, { children: [_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `-ml-2 shrink-0 transition-[width] duration-300 ${ease}`, style: { width: out ? clearance : 0 } }), _jsx("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, type: "button", "data-glass-drop": "", "aria-label": clearLabel, "aria-hidden": !out || undefined, tabIndex: out ? 0 : -1, onClick: clear, style: { width: h, height: h }, className: `absolute top-1/2 -translate-y-1/2 ${material === 'clear' ? '-right-px' : 'right-0'} grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${out ? '' : 'pointer-events-none'}`, children: _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `grid place-items-center transition-[opacity,scale,filter] ${ease} ${out ? 'scale-100 opacity-70 blur-none delay-150 duration-300' : 'scale-[.4] opacity-0 blur-[6px] duration-150 motion-reduce:scale-100 motion-reduce:blur-none'}`, children: _jsx(Cross, {}) }) })] }))] }));
+                }, className: `h-full min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:font-normal placeholder:text-current/50 disabled:cursor-not-allowed ${inputClassName}`, ...rest }), end && _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "flex shrink-0 items-center whitespace-nowrap opacity-60 select-none", children: end }), clearable && (_jsxs(_Fragment, { children: [_jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `-ms-2 shrink-0 transition-[width] duration-300 ${ease}`, style: { width: out ? clearance : 0 } }), _jsx("button", { "data-adhere-liquid-glass": '', ...tokens.attributes, type: "button", "data-glass-drop": "", "aria-label": clearLabel, "aria-hidden": !out || undefined, tabIndex: out ? 0 : -1, onClick: clear, style: { width: h, height: h }, className: `absolute top-1/2 -translate-y-1/2 ${material === 'clear' ? '-end-px' : 'end-0'} grid cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] ${out ? '' : 'pointer-events-none'}`, children: _jsx("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: `grid place-items-center transition-[opacity,scale,filter] ${ease} ${out ? 'scale-100 opacity-70 blur-none delay-150 duration-300' : 'scale-[.4] opacity-0 blur-[6px] duration-150 motion-reduce:scale-100 motion-reduce:blur-none'}`, children: _jsx(Cross, {}) }) })] }))] }));
 }
 /**
  * The message of a GlassInput that failed its check, as a pill under the field. Put it right
  * after the GlassInput inside UI SDK's Field: it takes no room of its own (the pill floats over
  * what is below, as a tooltip does), and the Field decides when it shows.
  */
-export function GlassInputError({ children, match, hideAfter: ownHideAfter, onShownChange, className = '' }) {
+export function GlassInputError({ children, dir, match, hideAfter: ownHideAfter, onShownChange, className = '' }) {
     const tokens = useGlassTokens('GlassInput', 'GlassInputError');
     const hideAfter = ownHideAfter ?? tokens.hideAfter ?? INPUT_ERROR.hideAfter;
     // The Field's own error, out of sight: it is what describes the input to a screen reader. The
     // pill is a picture of it that comes and goes on its own time (it can go before the error does).
     const [carrier, setCarrier] = useState(null);
     const anchor = useRef(null);
+    const { dir: effectiveDir } = useDirection(dir, anchor);
     const [pills, setPills] = useState([]);
     const count = useRef(0);
     // Every pill showing goes, and, with `content`, a new one comes in its place.
@@ -281,7 +287,7 @@ export function GlassInputError({ children, match, hideAfter: ownHideAfter, onSh
         told.current = shown;
         tell.current?.(shown);
     }, [shown]);
-    return (_jsxs("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: anchor, className: "relative h-0", children: [_jsx(FieldError, { match: match, render: _jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: setCarrier, className: "sr-only" }), children: children }), _jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-x-0 top-1 z-10 grid justify-items-center", children: pills.map((p) => (_createElement(ErrorPill, { "data-adhere-liquid-glass": '', ...tokens.attributes, key: p.key, content: p.content, leaving: p.leaving, className: className, onGone: () => setPills((before) => before.filter((q) => q.key !== p.key)) }))) })] }));
+    return (_jsxs("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: anchor, dir: effectiveDir, className: "relative h-0", children: [_jsx(FieldError, { match: match, render: _jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, ref: setCarrier, className: "sr-only" }), children: children }), _jsx("div", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, className: "pointer-events-none absolute inset-x-0 top-1 z-10 grid justify-items-center", children: pills.map((p) => (_createElement(ErrorPill, { "data-adhere-liquid-glass": '', ...tokens.attributes, key: p.key, content: p.content, leaving: p.leaving, className: className, onGone: () => setPills((before) => before.filter((q) => q.key !== p.key)) }))) })] }));
 }
 function ErrorPill({ content, leaving, className, onGone }) {
     const el = useRef(null);

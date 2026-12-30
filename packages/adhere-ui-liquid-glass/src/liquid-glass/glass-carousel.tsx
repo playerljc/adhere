@@ -87,6 +87,7 @@
 
 import { finite, tune } from '../theme/engine'
 import { useGlassTokens } from '../theme/context'
+import { DirectionScope, useDirection } from '../theme/direction'
 import { useIntl } from '../intl'
 import {
   Carousel,
@@ -282,7 +283,8 @@ const CAROUSEL_CSS = `
 [data-glass-carousel-dot][data-selected]>span{width:var(--lg-indicator-bar,calc(var(--lg-unit, 1px) * ${CAROUSEL.bar}))}
 [data-glass-carousel-tight] [data-glass-carousel-dot]>span{width:var(--lg-indicator-size,calc(var(--lg-unit, 1px) * ${CAROUSEL.small.dot}))}[data-glass-carousel-tight] [data-glass-carousel-dot][data-selected]>span{width:var(--lg-indicator-bar,calc(var(--lg-unit, 1px) * ${CAROUSEL.small.bar}))}
 [data-glass-carousel-fill]{transform:scaleX(0);transform-origin:0 50%}
-[dir=rtl] [data-glass-carousel-fill]{transform-origin:100% 50%}
+[data-glass-carousel-fill]:dir(rtl){transform-origin:100% 50%}
+[data-glass-carousel-chevron]:dir(rtl){transform:scaleX(-1)}
 [data-glass-carousel-dot][data-selected] [data-glass-carousel-fill]{transform:scaleX(1)}
 @keyframes glass-carousel-fill{from{transform:scaleX(0)}}
 [data-glass-carousel][data-playing] [data-glass-carousel-dot][data-selected] [data-glass-carousel-fill]{animation:glass-carousel-fill var(--carousel-interval,5000ms) linear both}
@@ -298,6 +300,7 @@ const ROOM_UPRIGHT = 'py-[calc((100cqh-var(--glass-carousel-slide))/2)]'
 export function GlassCarousel({ children, className = '', orientation = 'horizontal', slideSize, height, controller, style, ...rest }: GlassCarouselProps) {
   const Intl = useIntl()
   const tokens = useGlassTokens('GlassCarousel')
+  const { dir } = useDirection(rest.dir)
   const limit = tokens.cssLength(`${tokens.dimensions.slideMaxSize}px`)
   // (A controller of its own unless you bring one: a tap on a neighbour goes through it.)
   const [own] = useState(createCarouselController)
@@ -322,8 +325,9 @@ export function GlassCarousel({ children, className = '', orientation = 'horizon
           ['--glass-carousel-slide' as string]: slideSize ? tokens.cssLength(slideSize) : `min(${vertical ? '60cqh' : '72cqw'}, ${limit})`,
         }}
         {...rest}
+        dir={dir}
       >
-        {children}
+        <DirectionScope dir={rest.dir}>{children}</DirectionScope>
       </Carousel>
     </Shared.Provider>
   )
@@ -804,6 +808,7 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
   const bend = ownBend ?? tokens.bend ?? false
   const glideSpeed = finite(tokens.glide, CAROUSEL.glide, 0.1, 200)
   const viewportRef = useRef<HTMLDivElement>(null)
+  const { dir, direction } = useDirection(rest.dir, viewportRef)
   const contentRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const startRef = useRef<HTMLCanvasElement>(null)
@@ -823,6 +828,14 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
   // How wide an end is and how blurred at its very edge: the kit's, or what `fade` says in their place.
   const ends = fade && typeof fade === 'object' ? fade : null
   const { controller, vertical } = useContext(Shared)
+  // UI SDK checks the inline axis before comparing pages. Re-selecting the same page
+  // remeasures the track on a direction change, even when its size stays the same.
+  const previousDirection = useRef(direction)
+  useLayoutEffect(() => {
+    const changed = previousDirection.current !== direction
+    previousDirection.current = direction
+    if (changed && !vertical) controller.setPage(controller.getPage())
+  }, [controller, direction, vertical])
   // (A vertical carousel's ends are a share of its height.)
   const edge = ends?.edge ? tokens.cssLength(ends.edge) : `min(${vertical ? '20cqh' : '20cqw'}, ${tokens.cssLength(`${tokens.dimensions.edgeMaxSize}px`)})`
   const blur = tokens.pixels(typeof ends?.blur === 'number' ? Math.max(0, ends.blur) : tokens.edgeBlur ?? CAROUSEL.blur)
@@ -1095,7 +1108,7 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
       written.disconnect()
       glass?.remove()
     }
-  }, [controller, bent, drawn, vertical, glideSpeed, tokens.motion])
+  }, [controller, bent, drawn, vertical, glideSpeed, tokens.motion, direction])
 
   // (The blur is inside what the mask fades: the blurred picture fades with the slides, and no edge of it shows.
   // A blur spreads what it blurs: the frame is taller than the window, above and below, by the
@@ -1118,6 +1131,7 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
   return (
     <div
       ref={frameRef}
+      dir={dir}
       data-glass-carousel-frame=""
       className={`relative min-w-0 ${vertical ? 'h-full flex-1' : ''} ${roomy ? 'pointer-events-none' : ''}`}
       style={
@@ -1133,7 +1147,9 @@ export function GlassCarouselSlides({ children, className = '', contentClassName
         {...rest}
       >
         <CarouselContent ref={contentRef} className={`flex gap-4 select-none ${vertical ? `w-full flex-col ${ROOM_UPRIGHT}` : `w-max ${ROOM}`} ${contentClassName}`}>
-          <SlideCount.Provider value={slideCount}>{children}</SlideCount.Provider>
+          <SlideCount.Provider value={slideCount}>
+            <DirectionScope dir={rest.dir}>{children}</DirectionScope>
+          </SlideCount.Provider>
         </CarouselContent>
       </CarouselViewport>
       {drawn && <canvas ref={startRef} aria-hidden data-glass-carousel-glass="" className="pointer-events-none absolute" />}
@@ -1168,7 +1184,9 @@ export function GlassCarouselItem({ children, className = '', ...rest }: GlassCa
       className={`${vertical ? 'h-(--glass-carousel-slide) min-h-0' : 'w-(--glass-carousel-slide) min-w-0'} shrink-0 grow-0 basis-(--glass-carousel-slide) ${className}`} {...rest}>
       {(state) => (
         <div data-glass-carousel-face="" className="size-full">
-          {typeof children === 'function' ? children(state) : children}
+          <DirectionScope dir={rest.dir}>
+            {typeof children === 'function' ? children(state) : children}
+          </DirectionScope>
         </div>
       )}
     </CarouselItem>
@@ -1228,7 +1246,15 @@ function Fit() {
   return <span ref={ref} hidden />
 }
 
-export function GlassCarouselControls({ children, className = '', ...rest }: GlassCarouselControlsProps) {
+export function GlassCarouselControls(props: GlassCarouselControlsProps) {
+  return (
+    <DirectionScope dir={props.dir}>
+      <Controls {...props} />
+    </DirectionScope>
+  )
+}
+
+function Controls({ children, className = '', ...rest }: GlassCarouselControlsProps) {
   const _tokens = useGlassTokens('GlassCarousel', 'GlassCarouselControls')
   const { rotates, vertical } = useContext(Shared)
   // (A column lies over the slides' frame, which reaches out to its sides for the blur and the glass.)
@@ -1295,6 +1321,7 @@ export function GlassCarouselControls({ children, className = '', ...rest }: Gla
 function Arrives({ vertical = false, steps = false, children, ...rest }: { vertical?: boolean; steps?: boolean } & ComponentProps<'div'>) {
   const tokens = useGlassTokens('GlassCarousel', 'GlassCarouselControls')
   const ref = useRef<HTMLDivElement>(null)
+  const { direction } = useDirection(rest.dir, ref)
   const [stage, setStage] = useState<'merged' | 'apart' | 'done'>('merged')
   // The body whose glass draws the droplet: the pill of dots, or the steps' own (Twin).
   const BODY = steps ? '[data-glass-carousel-twin]' : '[role=tablist][data-glass-host]'
@@ -1443,7 +1470,7 @@ function Arrives({ vertical = false, steps = false, children, ...rest }: { verti
       drop.style.height = `${at.height}px`
     }
     pill?.dispatchEvent(new Event('glass-measure'))
-  }, [stage, buds, BODY, steps])
+  }, [stage, buds, BODY, steps, direction])
   const budsNow = buds && stage !== 'done'
   return (
     <div ref={ref} data-glass-carousel-arriving={stage === 'done' ? undefined : ''} data-glass-carousel-buds={budsNow ? (steps ? 'steps' : 'dots') : undefined} {...rest}>
@@ -1493,6 +1520,7 @@ const PILL =
 export function GlassCarouselIndicators({ className = '', material: ownMaterial, tint, count, label, ...rest }: GlassCarouselIndicatorsProps) {
   const Intl = useIntl()
   const tokens = useGlassTokens('GlassCarousel', 'GlassCarouselIndicators')
+  const { dir } = useDirection(rest.dir)
   const material = ownMaterial ?? tokens.glassMaterial ?? 'clear'
   const { vertical } = useContext(Shared)
   // A pill that stands up is still the glass of the 48 px buttons beside it: the same rim, bend
@@ -1518,7 +1546,7 @@ export function GlassCarouselIndicators({ className = '', material: ownMaterial,
       {(state) => (
         <>
           {/* The glass layer must be the host's first child. */}
-          <GlassLayer material={material} tint={tint} swell={false} droplet={arrival} restHeight={vertical ? wide : undefined} />
+          <GlassLayer dir={dir} material={material} tint={tint} swell={false} droplet={arrival} restHeight={vertical ? wide : undefined} />
           {Array.from({ length: state.pageCount ?? count ?? 0 }, (_, i) => (
             <CarouselIndicator
               key={i}
@@ -1576,7 +1604,7 @@ const icon = (path: string, size: number | string) => (
 
 /** The arrow of a step: to the slide before or the one after, up and down in a vertical carousel. */
 const chevron = (vertical: boolean, after: boolean, size: number | string) =>
-  vertical ? icon(after ? 'm6 9 6 6 6-6' : 'm18 15-6-6-6 6', size) : <span className="inline-flex rtl:-scale-x-100">{icon(after ? 'm9 18 6-6-6-6' : 'm15 18-6-6 6-6', size)}</span>
+  vertical ? icon(after ? 'm6 9 6 6 6-6' : 'm18 15-6-6-6 6', size) : <span data-glass-carousel-chevron="" className="inline-flex">{icon(after ? 'm9 18 6-6-6-6' : 'm15 18-6-6 6-6', size)}</span>
 
 // In a column, glass casts its shadow on the glass under it: the one above is drawn over the one
 // below (left as written, the lower button's glass lay over the upper one's shadow and cut it off).

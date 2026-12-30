@@ -10,5 +10,6 @@ function LiquidGlassProvider({ adhereContext, ...props }) {
     const adhere = (0, adhere_1.useAdhereTokens)(adhereContext);
     const media = (0, adhere_1.useAdhereMedia)(adhereContext);
     const sources = (0, react_1.useMemo)(() => ({ adhere, media }), [adhere, media]);
-    return (0, jsx_runtime_1.jsx)(provider_1.LiquidGlassProvider, { ...props, sources: sources });
+    const lang = (0, adhere_1.useAdhereLanguage)(adhereContext);
+    return (0, jsx_runtime_1.jsx)(provider_1.LiquidGlassProvider, { ...props, sources: sources, hostLanguage: lang });
 }

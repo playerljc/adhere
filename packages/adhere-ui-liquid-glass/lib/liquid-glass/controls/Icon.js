@@ -4,7 +4,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.iconShapes = exports.iconNames = void 0;
 exports.Icon = Icon;
 const jsx_runtime_1 = require("react/jsx-runtime");
+const react_1 = require("react");
 const context_1 = require("../../theme/context");
+const direction_1 = require("../../theme/direction");
 const engine_1 = require("../../theme/engine");
 exports.iconNames = [
     'sun',
@@ -45,10 +47,12 @@ exports.iconShapes = {
     volume: { paths: ['M11 5 6 9H2.5v6H6l5 4V5Z', 'M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13'] },
     sparkle: { paths: ['M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7Z'] },
 };
-function Icon({ name = 'sparkle', size: ownSize, strokeWidth, color, className }) {
+function Icon({ name = 'sparkle', size: ownSize, strokeWidth, color, className, dir }) {
     const tk = (0, context_1.useGlassTokens)('Icon');
+    const ref = (0, react_1.useRef)(null);
+    const { dir: effectiveDir, isRTL } = (0, direction_1.useDirection)(dir, ref);
     const size = tk.cssLength((0, engine_1.finite)(ownSize, (0, engine_1.finite)(tk.size, tk.dimensions.size, 0, 2048), 0, 2048));
     const shape = exports.iconShapes[name];
-    return ((0, jsx_runtime_1.jsxs)("svg", { "data-adhere-liquid-glass": '', ...tk.attributes, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color ?? tk.color ?? 'currentColor', strokeWidth: (0, engine_1.finite)(strokeWidth, (0, engine_1.finite)(tk.strokeWidth, 2, 0, 24), 0, 24), strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", className: className, children: [shape.circles?.map(([cx, cy, r]) => (0, jsx_runtime_1.jsx)("circle", { cx: cx, cy: cy, r: r }, `${cx}-${cy}-${r}`)), shape.paths.map((d) => ((0, jsx_runtime_1.jsx)("path", { d: d }, d)))] }));
+    return ((0, jsx_runtime_1.jsxs)("svg", { "data-adhere-liquid-glass": '', ...tk.attributes, ref: ref, direction: effectiveDir, width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color ?? tk.color ?? 'currentColor', strokeWidth: (0, engine_1.finite)(strokeWidth, (0, engine_1.finite)(tk.strokeWidth, 2, 0, 24), 0, 24), strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", className: className, children: [shape.circles?.map(([cx, cy, r]) => (0, jsx_runtime_1.jsx)("circle", { cx: cx, cy: cy, r: r }, `${cx}-${cy}-${r}`)), shape.paths.map((d) => ((0, jsx_runtime_1.jsx)("path", { d: d, transform: name === 'arrow-right' && isRTL ? 'translate(24 0) scale(-1 1)' : undefined }, d)))] }));
 }
 exports.default = Icon;

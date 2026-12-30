@@ -8,6 +8,7 @@ import { type GlassSurface } from "./glass-surface.js";
  */
 export declare function paintOptions(back: CanvasRenderingContext2D | null, front: CanvasRenderingContext2D | null, root: HTMLElement, selectedColor: string, through: (own: string) => string, redraw: () => void): void;
 export type GlassLensProps = {
+    dir?: 'ltr' | 'rtl';
     /** @internal */
     glassTokens?: GlassTokenValues & {
         lensMotion?: GlassPhysics['lens'];
@@ -20,5 +21,5 @@ export type GlassLensProps = {
     /** Which glass (see glass-surface.tsx). With `frosted` and `hybrid` the track is a GlassLayer of that surface; the `frosted` lens bends as GlassTabBar's does, the `hybrid` one is the kit's own clear lens. Default: the nearest GlassSurfaceProvider's, else `liquid`. */
     surface?: GlassSurface;
 };
-export declare function GlassLens({ glassTokens, value, orientation, disabled, surface: ownSurface }: GlassLensProps): import("react").JSX.Element;
+export declare function GlassLens({ dir, glassTokens, value, orientation, disabled, surface: ownSurface }: GlassLensProps): import("react").JSX.Element;
 export default GlassLens;

@@ -10,7 +10,9 @@ const root = path.resolve(__dirname, '..');
 
 // 从业务项目视角检查 exports 和声明文件，包括不在主入口静态依赖图中的宿主。
 const api = `
-import { theme, type ComponentsConfig, type LiquidGlassThemeConfig } from '${name}';
+import { theme, useDirection, useLiquidGlass, type GlassDirection,
+  type GlassDirectionMode, type GlassDirectionPriority, type ComponentsConfig,
+  type LiquidGlassThemeConfig, type SweepFrom } from '${name}';
 import { LiquidGlassProvider as Adhere } from '${name}/adhere';
 import { LiquidGlassProvider as Ant } from '${name}/antd';
 import { LiquidGlassProvider as Both } from '${name}/integrations';
@@ -25,10 +27,30 @@ const config: LiquidGlassThemeConfig = {
   },
 };
 const props: Parameters<typeof Both>[0] = {
+  direction: 'auto', wrapper: true, directionPriority: ['locale', 'host'],
   priority: ['antd', 'adhere'], theme: config,
   rem: { breakPoints: { mobile: { maxWidth: 575.98, rootValue: 37.5 }, pc: { minWidth: 576, designWidth: 1440 } } },
 };
 const color: string = theme.getDesignToken(config).colorPrimary;
+const mode: GlassDirectionMode = 'auto';
+const own: GlassDirection = useDirection().direction;
+const rtl: boolean = theme.useDirection().isRTL;
+const order: GlassDirectionPriority = ['host', 'locale'] as const;
+const ant: Parameters<typeof Ant>[0] = { direction: mode, directionPriority: order };
+const local: Parameters<typeof Adhere>[0] = { direction: own, wrapper: true };
+const edge: SweepFrom = 'end';
+const side: Parameters<typeof GlassSwitch>[0] = { dir: 'rtl', labelSide: 'start' };
+const api = useLiquidGlass();
+declare const el: HTMLElement;
+api.sweepFrom(el, edge);
+api.warmSweep(el, 'right')();
+api.pullPage(el, 'start');
+// @ts-expect-error 方向需要完整且不重复的来源顺序
+const duplicate: GlassDirectionPriority = ['locale', 'locale'];
+// @ts-expect-error 不允许只提供一个来源
+const partial: GlassDirectionPriority = ['host'];
+// @ts-expect-error 未知方向
+const badDirection: GlassDirectionMode = 'right';
 const invalid: ComponentsConfig = {
   // @ts-expect-error 对话框的尺寸不属于输入框
   GlassInput: { dimensions: { panelWidth: 40 } },

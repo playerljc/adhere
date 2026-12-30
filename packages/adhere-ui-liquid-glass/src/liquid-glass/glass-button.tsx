@@ -20,6 +20,7 @@
 // and @ui-sdk/react. COPY VERBATIM. MIT.
 
 import { useGlassTokens } from '../theme/context'
+import { DirectionScope, useDirection } from '../theme/direction'
 import { useIntl } from '../intl'
 import { sizeSuffix } from '../theme/formSizes'
 import { Button } from '@ui-sdk/react/button'
@@ -85,6 +86,8 @@ export function GlassButton({
 }: GlassButtonProps) {
   const Intl = useIntl()
   const tokens = useGlassTokens('GlassButton')
+  const child = asChild ? Children.only(children) as ReactElement<{ dir?: string; className?: string; children?: ReactNode; style?: React.CSSProperties }> : null
+  const { dir } = useDirection(rest.dir ?? child?.props.dir)
   const material = ownMaterial ?? tokens.glassMaterial ?? 'clear'
   const pull = ownPull ?? tokens.pull ?? true
   // A pill unless you bring your own corners: any `rounded-*` class replaces `rounded-full`
@@ -108,24 +111,23 @@ export function GlassButton({
   }
   // The glass layer must be the host's first child.
   const content = (label: ReactNode) => (
-    <>
+    <DirectionScope dir={rest.dir ?? child?.props.dir}>
       <GlassLayer material={material} surface={glass} tint={tint} pull={pull} />
       {/* A label or an icon that changes comes in out of a blur, as in every glass button (GlassSwap). */}
       {icon && iconPosition === 'start' && <GlassSwap>{icon}</GlassSwap>}
       <GlassSwap>{label}</GlassSwap>
       {icon && iconPosition === 'end' && <GlassSwap>{icon}</GlassSwap>}
-    </>
+    </DirectionScope>
   )
-  if (asChild) {
-    const child = Children.only(children) as ReactElement<{ className?: string; children?: ReactNode; style?: React.CSSProperties }>
+  if (child) {
     return cloneElement(
       child,
-      { ...rest, style: { ...themed, ...child.props.style, ...style }, 'data-glass-host': '', 'data-glass-tempo': tempo ?? tokens.glassTempo, className: `${classes} ${child.props.className ?? ''} ${className}` } as Record<string, unknown>,
+      { ...rest, dir: rest.dir ?? child.props.dir ?? dir, style: { ...themed, ...child.props.style, ...style }, 'data-glass-host': '', 'data-glass-tempo': tempo ?? tokens.glassTempo, className: `${classes} ${child.props.className ?? ''} ${className}` } as Record<string, unknown>,
       content(child.props.children),
     )
   }
   return (
-    <Button pendingAnnouncement={Intl.get('loading')} data-glass-host="" data-glass-tempo={tempo ?? tokens.glassTempo} style={{ ...themed, ...style }} type={type} className={`${classes} ${className}`} {...rest}>
+    <Button pendingAnnouncement={Intl.get('loading')} data-glass-host="" data-glass-tempo={tempo ?? tokens.glassTempo} style={{ ...themed, ...style }} type={type} className={`${classes} ${className}`} {...rest} dir={rest.dir ?? dir}>
       {content(children)}
     </Button>
   )

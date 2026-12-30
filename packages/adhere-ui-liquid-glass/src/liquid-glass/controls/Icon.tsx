@@ -1,7 +1,11 @@
 'use client'
 
+import { useRef } from 'react'
+
 import { useGlassTokens } from '../../theme/context'
+import { useDirection } from '../../theme/direction'
 import { finite } from '../../theme/engine'
+import type { GlassDirection } from '../../theme/types'
 
 export const iconNames = [
   'sun',
@@ -47,6 +51,7 @@ export const iconShapes: Record<IconName, { paths: string[]; circles?: [number, 
 }
 
 export type IconProps = {
+  dir?: GlassDirection
   name?: IconName
   size?: number
   strokeWidth?: number
@@ -54,12 +59,16 @@ export type IconProps = {
   className?: string
 }
 
-export function Icon({ name = 'sparkle', size: ownSize, strokeWidth, color, className }: IconProps) {
+export function Icon({ name = 'sparkle', size: ownSize, strokeWidth, color, className, dir }: IconProps) {
   const tk = useGlassTokens('Icon')
+  const ref = useRef<SVGSVGElement>(null)
+  const { dir: effectiveDir, isRTL } = useDirection(dir, ref)
   const size = tk.cssLength(finite(ownSize, finite(tk.size, tk.dimensions.size, 0, 2048), 0, 2048))
   const shape = iconShapes[name]
   return (
     <svg
+      ref={ref}
+      direction={effectiveDir}
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -73,7 +82,7 @@ export function Icon({ name = 'sparkle', size: ownSize, strokeWidth, color, clas
     >
       {shape.circles?.map(([cx, cy, r]) => <circle key={`${cx}-${cy}-${r}`} cx={cx} cy={cy} r={r} />)}
       {shape.paths.map((d) => (
-        <path key={d} d={d} />
+        <path key={d} d={d} transform={name === 'arrow-right' && isRTL ? 'translate(24 0) scale(-1 1)' : undefined} />
       ))}
     </svg>
   )

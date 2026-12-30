@@ -8,8 +8,9 @@ import { createToaster, type toast } from '@ui-sdk/react/toast';
 
 import { GlassToaster } from '../liquid-glass/glass-toast';
 import { GlassContext } from './context';
+import { DirectionScope } from './direction';
 import { resolveTheme } from './resolve';
-import type { HostSources, LiquidGlassProviderProps } from './types';
+import type { GlassDirection, HostSources, LiquidGlassProviderProps } from './types';
 import { useRemConfig } from './useRemConfig';
 
 export type { LiquidGlassProviderProps } from './types';
@@ -30,10 +31,19 @@ export function LiquidGlassProvider({
   children,
   theme,
   priority,
+  direction,
+  directionPriority,
+  hostDirection,
+  hostLanguage,
+  wrapper,
   sources,
   rem: config,
   nonce,
-}: LiquidGlassProviderProps & { sources?: HostSources }) {
+}: LiquidGlassProviderProps & {
+  sources?: HostSources;
+  hostDirection?: GlassDirection;
+  hostLanguage?: string;
+}) {
   const outer = useContext(GlassContext);
   const reactId = useId();
   const key = typeof theme?.cssVar === 'object' ? theme.cssVar.key : undefined;
@@ -57,8 +67,16 @@ export function LiquidGlassProvider({
           {css}
         </style>
       )}
-      {children}
-      <LocalNotifications queue={queue} />
+      <DirectionScope
+        dir={direction}
+        priority={directionPriority}
+        host={hostDirection}
+        lang={hostLanguage}
+        wrapper={wrapper}
+      >
+        {children}
+        <LocalNotifications queue={queue} />
+      </DirectionScope>
     </GlassContext.Provider>
   );
 }

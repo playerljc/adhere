@@ -35,6 +35,7 @@
 // press, ARIA); the kit's engine owns the material. Command-Period cancels, as Escape does. Needs @ui-sdk/core and @ui-sdk/react.
 // Without WebGL2 it is a plain frosted panel. COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
 
+import { DirectionScope } from '../theme/direction'
 import { componentOptics } from '../theme/components'
 import { useGlassTokens } from '../theme/context'
 import { useIntl } from '../intl'
@@ -46,6 +47,7 @@ import { announceGlass } from './engine'
 import { GlassButton, type GlassButtonProps } from './glass-button'
 import { GlassCard, type GlassCardProps } from './glass-card'
 import type { GlassOptics } from './glass-layer'
+import { PopupDirectionScope, usePopupDirection, usePopupTriggerProps } from './glass-popup'
 import { usePanelDark } from './glass-surface'
 
 export { createAlertDialogController, createConfirm } from '@ui-sdk/react/alert-dialog'
@@ -56,7 +58,7 @@ export { createDialogController } from '@ui-sdk/react/dialog'
  * `alert` makes it an alert dialog: always modal, a press outside does not close it, and its
  * controller is `createAlertDialogController()` or the `controller` of a `createConfirm()`.
  */
-export type GlassDialogProps = (Omit<DialogProps, 'presentation'> & { alert?: false }) | (AlertDialogProps & { alert: true })
+export type GlassDialogProps = ((Omit<DialogProps, 'presentation'> & { alert?: false }) | (AlertDialogProps & { alert: true })) & { dir?: 'ltr' | 'rtl' }
 
 export type GlassDialogTriggerProps = {
   children?: ReactNode
@@ -146,23 +148,28 @@ export function GlassDialog(props: GlassDialogProps) {
   // The program of its glass is ready before it opens.
   useEffect(() => announceGlass('frame', 'bend', 'pass'), [])
   if (props.alert) {
-    const { alert: _, children, ...options } = props
+    const { alert: _, children, dir, ...options } = props
     return (
       <AlertDialog pendingAnnouncement={Intl.get('loading')} {...options}>
-        <Parts.Provider value={ALERT}>{children}</Parts.Provider>
+        <Parts.Provider value={ALERT}>
+          <PopupDirectionScope dir={dir}>{children}</PopupDirectionScope>
+        </Parts.Provider>
       </AlertDialog>
     )
   }
-  const { alert: _, children, modal = true, ...options } = props
+  const { alert: _, children, dir, modal = true, ...options } = props
   return (
     <Dialog modal={modal} pendingAnnouncement={Intl.get('loading')} {...options}>
-      <Modal.Provider value={modal}>{children}</Modal.Provider>
+      <Modal.Provider value={modal}>
+        <PopupDirectionScope dir={dir}>{children}</PopupDirectionScope>
+      </Modal.Provider>
     </Dialog>
   )
 }
 
 /** The button that opens the dialog: a GlassButton, with its props. Outside the dialog, connect it with `controller`. */
-export function GlassDialogTrigger({ children, asChild = false, className, material, size, icon, iconPosition, tint, pull, ...rest }: GlassDialogTriggerProps) {
+export function GlassDialogTrigger({ children, asChild = false, className, material, size, icon, iconPosition, tint, pull, ...triggerProps }: GlassDialogTriggerProps) {
+  const rest = usePopupTriggerProps(triggerProps)
   const tokens = useGlassTokens('GlassDialog', 'GlassDialogTrigger')
   const { Trigger: DialogTrigger } = useContext(Parts)
   if (asChild) return <DialogTrigger render={Children.only(children) as ReactElement} {...rest} />
@@ -178,7 +185,8 @@ export function GlassDialogTrigger({ children, asChild = false, className, mater
  * 448 design px wide at most (320 design px for an alert); it is never a scroll box itself (the glass is drawn a little past its
  * edge), so long content scrolls in an element of its own inside (`min-h-0 overflow-y-auto`).
  */
-export function GlassDialogContent({ children, className = '', dim: ownDim, tint: ownTint, blur: ownBlur, optics: ownOptics, inline = false, onKeyDown, ...rest }: GlassDialogContentProps) {
+export function GlassDialogContent({ children, className = '', dim: ownDim, tint: ownTint, blur: ownBlur, optics: ownOptics, inline = false, onKeyDown, dir, ...rest }: GlassDialogContentProps) {
+  const effectiveDir = usePopupDirection(dir)
   const tokens = useGlassTokens('GlassDialog', 'GlassDialogContent')
   const dim = ownDim ?? tokens.maskOpacity ?? DIM
   const tint = ownTint ?? tokens.glassTint
@@ -206,7 +214,7 @@ export function GlassDialogContent({ children, className = '', dim: ownDim, tint
   )
   const place = inline ? 'absolute z-50' : 'fixed'
   return (
-    <>
+    <DirectionScope dir={dir}>
       {modal !== false && dim > 0 && (
         <DialogBackdrop
           // The glass pictures the page as it is, not its dim.
@@ -216,6 +224,7 @@ export function GlassDialogContent({ children, className = '', dim: ownDim, tint
         />
       )}
       <DialogContent
+        dir={effectiveDir}
         data-glass-skip=""
         inline={inline}
         onKeyDown={(event) => {
@@ -248,7 +257,7 @@ export function GlassDialogContent({ children, className = '', dim: ownDim, tint
         <span aria-hidden className="pointer-events-none absolute inset-0 -z-[3] rounded-[inherit] shadow-[0_28px_70px_rgb(0_0_0/0.16)]" />
         {children}
       </DialogContent>
-    </>
+    </DirectionScope>
   )
 }
 

@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 
-import { GlassButton, sweepFrom, sweepPage } from '../../es';
+import { GlassButton, useLiquidGlass } from '../../es';
 import { Example } from '../_shared';
 
 export default function Transition() {
   const [evening, setEvening] = useState(false);
+  const { sweepFrom, sweepPage } = useLiquidGlass();
+  const [edge, setEdge] = useState(/** @type {import('../../es').SweepFrom} */ ('center'));
   function turn(event) {
     const change = () => setEvening((value) => !value);
     const started = sweepPage({
-      ...sweepFrom(event.currentTarget),
+      ...sweepFrom(event.currentTarget, edge),
       work: Promise.resolve(),
       change,
-      from: 'center',
       colors: evening
         ? ['#1b568e', '#1c92cb', '#80d7ee', '#d4fff0']
         : ['#312664', '#7557b1', '#db94b3', '#ffdbb0'],
@@ -36,6 +37,22 @@ export default function Transition() {
         }}
       >
         <strong>{evening ? '暮色' : '晴空'}</strong>
+        <label>
+          转场起点{' '}
+          <select
+            value={edge}
+            style={{ color: '#133856' }}
+            onChange={(event) =>
+              setEdge(/** @type {import('../../es').SweepFrom} */ (event.target.value))
+            }
+          >
+            <option value="center">触点中心</option>
+            <option value="start">逻辑起点</option>
+            <option value="end">逻辑终点</option>
+            <option value="left">固定左侧</option>
+            <option value="right">固定右侧</option>
+          </select>
+        </label>
         <GlassButton onClick={turn}>{evening ? '切换到晴空' : '切换到暮色'}</GlassButton>
       </div>
     </Example>

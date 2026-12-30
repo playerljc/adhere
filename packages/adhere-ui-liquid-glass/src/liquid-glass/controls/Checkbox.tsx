@@ -9,6 +9,8 @@ import { useId, useRef, type ReactNode } from 'react'
 import { roundRect, scaleOptics } from './glass/draw'
 import { controlOptics, pressedLens, saturate, stepSpring, type Spring } from './glass/physics'
 import { useGlassTokens } from '../../theme/context'
+import { useDirection } from '../../theme/direction'
+import type { GlassDirection } from '../../theme/types'
 import { useIntl } from '../../intl'
 import { sizeSuffix } from '../../theme/formSizes'
 import { finite, tune } from '../../theme/engine'
@@ -18,6 +20,7 @@ import { useGlassCanvas } from './glass/useGlassCanvas'
 import { controlTheme, focusRing, useElementSize, useSyncedState, type Theme } from './shared'
 
 export type CheckboxProps = {
+  dir?: GlassDirection
   checked?: boolean
   onChange?: (checked: boolean) => void
   label?: string
@@ -173,6 +176,7 @@ const drawCheck: DrawMark = (ctx, progress, cx, cy, b, tokens) => {
 }
 
 export function Checkbox({
+  dir,
   checked = true,
   onChange,
   label: ownLabel,
@@ -194,6 +198,7 @@ export function Checkbox({
   const length = size ? tk.dimensions[`box${sizeSuffix[size]}`] : tk.boxSize ?? tk.dimensions.boxMD
   const relative = typeof length === 'string' && length.endsWith('rem')
   const [boxRef, { width }] = useElementSize<HTMLButtonElement>(relative)
+  const { dir: effectiveDir } = useDirection(dir, boxRef)
   const px = finite(typeof length === 'string' ? parseFloat(length) : length, tk.dimensions.boxMD, 1, 256)
   const box = relative ? width || tk.dimensions.boxMD : tk.pixels(px)
   const cssBox = relative ? `clamp(1px, ${length}, 256px)` : tk.cssLength(px)
@@ -215,7 +220,7 @@ export function Checkbox({
   })
 
   return (
-    <div data-theme={theme ?? tk.mode} className="inline-flex items-start gap-3">
+    <div dir={effectiveDir} data-theme={theme ?? tk.mode} className="inline-flex items-start gap-3">
       <CheckboxControl
         ref={boxRef}
         id={id}

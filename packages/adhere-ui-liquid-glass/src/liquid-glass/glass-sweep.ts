@@ -96,6 +96,8 @@
 
 import { finite, tune as tuneValues } from '../theme/engine'
 import type { GlassTokenValues } from '../theme/context'
+import { currentLocale, domDirection, fixedDirection, localeDirection } from '../theme/resolveDirection'
+import type { GlassDirection } from '../theme/types'
 import { drawDom } from './dom-snapshot'
 import { clamp, getGlassEngine, surfaceColorOf } from './engine'
 import { resolveGather, REST, holdLean, leanCompiled, leanPage, primeLean, warmLean, whileIdle, type PageLean } from './glass-gather'
@@ -150,8 +152,15 @@ import { WaveRenderer, type DotBuffer } from './glass-wave-renderer'
  * its type (a ring for `center`, a front for a side; see glass-wave-model.ts), and `letGo` how long
  * the page takes to let go of its lean as the wave leaves (ms).
  */
-export type SweepFrom = 'top' | 'bottom' | 'left' | 'right' | 'center'
-const FROM: SweepFrom[] = ['top', 'bottom', 'left', 'right', 'center']
+type PhysicalEdge = 'top' | 'bottom' | 'left' | 'right' | 'center'
+export type SweepFrom = PhysicalEdge | 'start' | 'end'
+// These indices are also used by the shader. Resolve logical edges before choosing the renderer.
+const FROM: PhysicalEdge[] = ['top', 'bottom', 'left', 'right', 'center']
+function physicalEdge(from: SweepFrom, dir?: GlassDirection): PhysicalEdge {
+  if (from !== 'start' && from !== 'end') return from
+  const rtl = (dir ?? localeDirection(currentLocale()) ?? domDirection()) === 'rtl'
+  return (from === 'start') === rtl ? 'right' : 'left'
+}
 /** What crosses the screen once the page has been struck: the wave. `band` is the band that plays where there is no WebGL2, not a look to choose. */
 export type SweepLook = 'wave' | 'band'
 /** Any of the wave's own numbers (`glass-wave-model.ts`), over the defaults of its type. Lengths are in points: they grow with the screen. */
@@ -726,7 +735,7 @@ type WaveTurn = Pick<SweepOptions, 'keep' | 'under' | 'span' | 'above' | 'work' 
   point: { x: number; y: number }
   S: typeof SWEEP
   tokens?: GlassTokenValues
-  from: SweepFrom
+  from: PhysicalEdge
   colors: readonly string[] | null
   taken: Pulled | null
   engine: NonNullable<ReturnType<typeof getGlassEngine>>
@@ -1209,6 +1218,8 @@ type Pulled = { scopeId?: string; lean: PageLean; gather: number; haze: number }
 let pulled: Pulled | null = null
 
 export type SweepOptions = {
+  /** Direction of logical start/end for a coordinate-only transition. */
+  dir?: GlassDirection
   /** What the page leans in towards: a point of the viewport, CSS px. */
   at: { x: number; y: number }
   /** The element that was pressed: it is left as it is while the page leans in around it. */
@@ -1254,7 +1265,7 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
   /** The numbers of this turn: `SWEEP`'s, with what this call brings of its own. */
   const S = resolveSweep(tokens, tune)
   const GATHER = resolveGather(tokens)
-  const from = own.from ?? S.from
+  const from = physicalEdge(own.from ?? S.from, own.dir ?? tokens?.direction)
   const given = own.colors !== undefined ? own.colors : S.colors
   // A slide may have the page leaning already: that lean is this sweep's from here on.
   const taken = pulled?.scopeId === tokens?.scopeId ? pulled : null
@@ -1648,11 +1659,13 @@ const slideOf = (el: Element) => el.closest('[data-glass-value]') ?? el
  */
 export function sweepFrom(pressed: Element, from?: SweepFrom, tokens?: GlassTokenValues): Pick<SweepOptions, 'at' | 'keep' | 'under' | 'span' | 'above' | 'from'> {
   const GATHER = resolveGather(tokens)
-  from ??= resolveSweep(tokens).from
   const control = slideOf(pressed)
+  const direction = fixedDirection(control.getAttribute('dir')) ?? tokens?.direction ?? domDirection(control)
+  from = physicalEdge(from ?? resolveSweep(tokens).from, direction)
   const box = control.getBoundingClientRect()
   const ended = from === 'center' && control.matches('[data-glass-value], [role="slider"]')
-  const middle = { x: ended ? box.right - box.height / 2 : box.left + box.width / 2, y: box.top + box.height / 2 }
+  const finishX = direction === 'rtl' ? box.left + box.height / 2 : box.right - box.height / 2
+  const middle = { x: ended ? finishX : box.left + box.width / 2, y: box.top + box.height / 2 }
   let above = 0
   for (const marked of document.querySelectorAll('[data-sweep-above]')) above = Math.max(above, marked.getBoundingClientRect().bottom)
   /** The line the lean stays under: the bottom of what is marked above the control. */

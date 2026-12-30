@@ -17,6 +17,7 @@ const jsx_runtime_1 = require("react/jsx-runtime");
 // badge's positioned parent speeds the flow up. Reduced motion: still, centred text.
 // Without WebGL2 a CSS marquee runs instead. COPY VERBATIM. MIT.
 const context_1 = require("../theme/context");
+const direction_1 = require("../theme/direction");
 const react_2 = require("react");
 const dom_snapshot_1 = require("./dom-snapshot");
 const glass_layer_1 = require("./glass-layer");
@@ -25,7 +26,7 @@ const OPTION_UNITS = 80;
 const OPTICS = (OPTION_UNITS * 1.35) / 120;
 const HOVER_SPEED = 3.5;
 const HOVER_ACCEL = 1.6;
-function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: ownTint, className = '' }) {
+function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: ownTint, className = '', dir }) {
     const tokens = (0, context_1.useGlassTokens)('GlassBadge');
     const dotColor = ownDot ?? tokens.dotColor;
     const speed = tokens.motion === false ? 0 : ownSpeed ?? Math.max(0, tokens.speed ?? 0.4);
@@ -33,6 +34,7 @@ function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: ownTint
     const hoverSpeed = tokens.hoverSpeed ?? HOVER_SPEED;
     const acceleration = tokens.hoverAcceleration ?? HOVER_ACCEL;
     const canvasRef = (0, react_2.useRef)(null);
+    const { dir: effectiveDir, direction, isRTL } = (0, direction_1.useDirection)(dir, canvasRef);
     (0, react_2.useEffect)(() => {
         const canvas = canvasRef.current;
         const host = canvas?.parentElement;
@@ -158,6 +160,7 @@ function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: ownTint
                             back.fillRect(-padX, -padTop, w + 2 * padX, h + padTop + padBottom);
                             back.globalAlpha = 1;
                             back.font = font;
+                            back.direction = direction;
                             back.textBaseline = 'middle';
                             back.fillStyle = ink;
                             const mid = h / 2 + 0.5;
@@ -167,13 +170,15 @@ function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: ownTint
                                 return;
                             }
                             const dotSize = tokens.pixels(tokens.dimensions.dotSize);
-                            const tw = Math.max(1, back.measureText(children).width + 2 * tokens.pixels(tokens.dimensions.textPadding) + dotSize);
-                            back.textAlign = 'left';
+                            const padding = tokens.pixels(tokens.dimensions.textPadding) + dotSize / 2;
+                            const tw = Math.max(1, back.measureText(children).width + 2 * padding);
+                            back.textAlign = 'start';
                             for (let x = -((offset % 1) * tw) - tw; x < w + tw; x += tw) {
+                                const dotX = isRTL ? w - x : x;
                                 back.fillStyle = ink;
-                                back.fillText(children, x + tokens.pixels(tokens.dimensions.textPadding) + dotSize / 2, mid);
+                                back.fillText(children, dotX + (isRTL ? -padding : padding), mid);
                                 back.fillStyle = dot;
-                                back.fillRect(x - dotSize / 2, mid - dotSize / 2, dotSize, dotSize);
+                                back.fillRect(dotX - dotSize / 2, mid - dotSize / 2, dotSize, dotSize);
                             }
                         },
                         refract: 22 * OPTICS * (tokens.glassRefraction ?? 1),
@@ -244,8 +249,8 @@ function GlassBadge({ children, dotColor: ownDot, speed: ownSpeed, tint: ownTint
             parent?.removeEventListener('pointerleave', leave);
             delete host.dataset.glassReady;
         };
-    }, [children, dotColor, speed, tint, hoverSpeed, acceleration, tokens]);
-    return ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-host": "", style: { backgroundColor: tokens.colorPrimary, color: tokens.colorTextLightSolid, ['--glass-badge-height']: tokens.cssLength(`${tokens.dimensions.height}px`), ['--glass-badge-width']: tokens.cssLength(`${tokens.dimensions.width}px`) }, className: `pointer-events-none inline-flex h-(--glass-badge-height) w-(--glass-badge-width) items-center overflow-visible rounded-full bg-[#3291FF] text-xs leading-none font-semibold tracking-[-0.01em] [:where(&)]:text-white ${className}`, children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassStyles, {}), (0, jsx_runtime_1.jsx)("canvas", { ref: canvasRef, "aria-hidden": true, style: { position: 'absolute', maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 } }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "sr-only", children: children }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-fallback": "", className: "flex w-full overflow-hidden rounded-full [mask-image:linear-gradient(to_right,transparent,#000_18%,#000_82%,transparent)] motion-reduce:hidden", children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-marquee": "", style: { animationDuration: speed && (tokens.speed !== undefined || ownSpeed !== undefined) ? `${1 / speed}s` : undefined, animationPlayState: speed ? undefined : 'paused' }, className: "flex w-max shrink-0 items-center", children: Array.from({ length: 4 }, (_, i) => ((0, react_1.createElement)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: i, className: "flex items-center" },
+    }, [children, dotColor, speed, tint, hoverSpeed, acceleration, tokens, direction, isRTL]);
+    return ((0, jsx_runtime_1.jsxs)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, dir: effectiveDir, "data-glass-host": "", style: { backgroundColor: tokens.colorPrimary, color: tokens.colorTextLightSolid, ['--glass-badge-height']: tokens.cssLength(`${tokens.dimensions.height}px`), ['--glass-badge-width']: tokens.cssLength(`${tokens.dimensions.width}px`) }, className: `pointer-events-none inline-flex h-(--glass-badge-height) w-(--glass-badge-width) items-center overflow-visible rounded-full bg-[#3291FF] text-xs leading-none font-semibold tracking-[-0.01em] [:where(&)]:text-white ${className}`, children: [(0, jsx_runtime_1.jsx)(glass_layer_1.GlassStyles, {}), (0, jsx_runtime_1.jsx)("canvas", { ref: canvasRef, "aria-hidden": true, style: { position: 'absolute', maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 } }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "sr-only", children: children }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-fallback": "", className: "flex w-full overflow-hidden rounded-full [mask-image:linear-gradient(to_right,transparent,#000_18%,#000_82%,transparent)] motion-reduce:hidden", children: (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "data-glass-marquee": "", style: { animationDuration: speed && (tokens.speed !== undefined || ownSpeed !== undefined) ? `${1 / speed}s` : undefined, animationPlayState: speed ? undefined : 'paused' }, className: "flex w-max shrink-0 items-center", children: Array.from({ length: 4 }, (_, i) => ((0, react_1.createElement)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, key: i, className: "flex items-center" },
                         (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "px-1", style: { paddingInline: tokens.cssLength(tokens.dimensions.textPadding) }, children: children }),
                         (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, className: "size-1", style: { background: dotColor ?? 'currentColor', width: tokens.cssLength(tokens.dimensions.dotSize), height: tokens.cssLength(tokens.dimensions.dotSize) } })))) }) }), (0, jsx_runtime_1.jsx)("span", { "data-adhere-liquid-glass": '', ...tokens.attributes, "aria-hidden": true, "data-glass-fallback": "", className: "hidden w-full text-center motion-reduce:block", children: children })] }));
 }
